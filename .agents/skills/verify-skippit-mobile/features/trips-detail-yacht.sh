@@ -1,0 +1,52 @@
+# Open a yacht trip in high season, and a trip of another guest.
+# touches: src/app/trips/[id].tsx src/components/booking/product-summary.tsx
+# covers: /trips/[id]
+# expects: a yacht trip names the listing a Yacht, and a trip in the high season shows High season with its refund dates (trips/[id].tsx: TripScreen, product-summary.tsx: ProductSummary) -> Yacht trip
+# expects: another guest's trip shows We could not find this trip (trips/[id].tsx: TripScreen) -> Not yours
+
+s=verify-trips-detail-yacht
+client=$s-client@example.com
+other=$s-other@example.com
+admin=verify-fixture-admin@example.com
+export LC_ALL=C
+
+cleanup() {
+  db.sh "delete from skp_booking where product_fk = (select id from skp_product where name = '$s')" > /dev/null || true
+  yacht.sh delete "$s" > /dev/null || true
+}
+
+settings=$(api.sh --as "$admin" GET /api/admin/settings)
+jq -e '.highSeasonDateFrom and .highSeasonDateTo' > /dev/null <<< "$settings" ||
+  api.sh --as "$admin" PUT /api/admin/settings "$(jq -c '. + {highSeasonDateFrom: "2027-06-01T00:00:00.000Z", highSeasonDateTo: "2027-09-30T00:00:00.000Z"}' <<< "$settings")" > /dev/null
+yacht=$(yacht.sh create "$s" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
+account.sh create "$client" user Verify Client > /dev/null
+account.sh create "$other" user Verify Other > /dev/null
+book() { api.sh --as "$1" POST /api/bookings "$(jq -nc --argjson p "$yacht" --arg f "$2" --arg t "$3" '{product: $p, from: $f, to: $t, guests: 4}')" | jq -er .bookingId; }
+booking=$(book "$client" 2027-07-10 2027-07-13)
+foreign=$(book "$other" 2027-07-14 2027-07-16)
+trip=$(api.sh --as "$client" GET "/api/bookings/$booking" | tee "$EVIDENCE/booking.json")
+jq -e '.isHighSeason' > /dev/null <<< "$trip"
+full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$trip")" '+%-d %B')
+partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$trip")" '+%-d %B')
+
+step "Yacht trip" "Log in and open the yacht trip in July; it names the yacht a Yacht, shows the dates and four guests, then High season with its refund dates."
+app.sh reset
+ui.sh tap 'desc=Profile'
+ui.sh tap 'desc=Log in'
+ui.sh type 'desc=Email' "$client"
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'desc=Log out' > /dev/null
+app.sh open "trips/$booking"
+ui.sh wait "text=Booking #$booking" "text=$s" 'text=Yacht' 'text=Sat, 10 Jul 2027' 'text=Tue, 13 Jul 2027' 'text=4' > /dev/null
+ui.sh shot "$EVIDENCE/yacht-trip.png"
+ui.sh scroll "text=No refund after $partial" > /dev/null
+ui.sh wait 'text=High season' "text=Full refund before $full" "text=Partial refund after $full and before $partial" 'text=3 days trip' > /dev/null
+ui.sh shot "$EVIDENCE/high-season.png"
+
+step "Not yours" "Open another guest's trip; We could not find this trip shows."
+app.sh restart
+app.sh open "trips/$foreign"
+ui.sh wait 'text=We could not find this trip.' > /dev/null
+ui.sh gone "text=Booking #$foreign" > /dev/null
+ui.sh shot "$EVIDENCE/not-found.png"
