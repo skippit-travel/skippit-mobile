@@ -1,6 +1,6 @@
 # Mobile app, Phase 2: skeleton, login, search and profiles
 
-Status: part A in progress.
+Status: part A done; part B next.
 
 Phase 2 of the mobile app plan (`2026-12-10-mobile-app.md`). It is one pull request built in two
 parts by two agents, one after the other:
@@ -17,9 +17,10 @@ parts by two agents, one after the other:
   its JavaScript from Metro (the bundler) at run time, so changing JavaScript needs no new build.
 - **CNG (Continuous Native Generation):** `android/` and `ios/` are generated from `app.config.ts`
   by `expo prebuild` and never committed.
-- **Native mode:** the backend's token flow for the app (Phase 1): every `/authentication/**` call
-  sends `X-Skippit-Client: native` and `X-Skippit-Request: 1`, no `Origin` and no cookies, and the
-  refresh token travels in the JSON body.
+- **Native mode:** the backend's token flow for the app (Phase 1): every request sends
+  `X-Skippit-Client: native`, no `Origin` and no cookies; `/authentication/**` writes also send
+  `X-Skippit-Request: 1`. Every response that issues tokens carries the refresh token in its JSON
+  body.
 - **Single-flight refresh:** at most one refresh request at a time; every caller that needs a fresh
   access token meanwhile waits for that same request.
 
@@ -49,12 +50,12 @@ parts by two agents, one after the other:
 
 - Theme tokens copied from the web app's brand colors (by job: `primary`, `ink`, `tint`, `body`,
   `muted`, `line`, `focus`, `danger` and their shades), radii, spacing; Montserrat for headings and
-  Nunito Sans for text, embedded at build time.
+  Nunito Sans for text, loaded at start from the `@expo-google-fonts` packages.
 - Translations: node-polyglot and `useI18n` like the web app, with the English strings the app
   uses copied under the same keys. Text that only the app shows gets keys under `app.`.
-- API client: `fetch` wrapper that takes only relative paths, adds the native headers to
-  `/authentication` writes and the bearer token to `/api`, and sends no cookies. SWR uses its
-  fetcher.
+- API client: `fetch` wrapper that takes only relative paths, sends the native client header on
+  every request, the request marker on `/authentication` writes and the bearer token to `/api`, and
+  sends no cookies. SWR uses its fetcher.
 - Auth store: refresh token in `expo-secure-store`, access token in memory, single-flight refresh
   before an expired token is used and once after a 401, session restore at start, logout revokes.
 - Screens: log in, register as guest or skipper, check-your-email notice, email confirmation,
@@ -69,7 +70,8 @@ modes and isolation rules, `bin/verify up|down|list|lint|affected|all|<feature>`
 `uiautomator`, and `curl` for backend setup and checks. Isolation level: full. `verify up` starts a
 named backend local stack from a throwaway worktree of the backend at its default branch, builds
 the dev client once, starts the emulator and Metro, and forwards the stack's and Metro's ports into
-the emulator with `adb reverse`.
+the emulator with `adb reverse`, the API through a fault proxy that recipes use to fail chosen
+requests. `PROJECT.md` in the skill holds the build approach, timings and gotchas.
 
 ## Part B
 
@@ -78,8 +80,79 @@ the emulator with `adb reverse`.
 - Yacht and skipper profiles with photo galleries and maps.
 - Recipes for each, the review loop, and the pull request marked ready.
 
+What part B builds on:
+
+- Reads go through `useSWR(paths.x)` or `useSWR([paths.x, query])` with the shared fetcher; add
+  endpoints to `src/actions/paths.ts`. Writes use `api.post/put/del`. With nobody signed in, an
+  `/api` request goes out without a token.
+- Strings go in `src/i18n/lang/i18n.en.ts` under the web app's keys; app-only text under `app.`.
+- The Explore tab (`src/app/(tabs)/index.tsx`) is the placeholder that search replaces.
+- Recipes: copy the shape of `features/auth-login.sh`, write selectors from `bin/ui.sh dump`, and
+  give buttons and fields an accessibility label. `bin/fault.sh` fails chosen requests. A
+  `uiautomator` dump takes 2 s, so wait for several selectors in one `ui.sh wait`.
+- Maps need a Google Maps API key for Android (`react-native-maps`), which is a native change:
+  the next `verify up` builds a new APK (about 3 minutes).
+
 ## Decisions
+
+- **Expo SDK 58 with pnpm's default isolated installs.** SDK 54 and later support isolated
+  `node_modules`, so no hoisting setting is needed.
+- **`@/` import alias through `paths` alone.** TypeScript 6 deprecates `baseUrl`.
+- **Fonts load at start with `useFonts`** from the `@expo-google-fonts` packages, while the splash
+  screen stays up. Changing fonts stays a JavaScript change, with no native build.
+- **`fetch` instead of axios.** The web app uses axios; `fetch` covers what the app needs with one
+  dependency fewer. `ApiError` keeps the status and body, as axios errors do.
+- **expo-router's JavaScript tabs with lucide icons**, the icon set the web app uses. Native tabs
+  are still experimental in this SDK.
+- **`SKIPPIT_ENV` defaults to `local`**, and an unknown value fails the config. The staging API is
+  assumed to be `https://stg.skippit.gr`, behind the same edge as the staging web app: a person
+  should confirm it.
+- **After sign-up, a "Check your email" screen.** The app stays signed in (registration returns
+  tokens). The web app's next steps (profile photo, the skipper wizard) come in later phases; the
+  skipper wizard is Phase 6.
+- **Deep links mirror the web paths:** `skippit://auth/verify/<token>` and
+  `skippit://auth/forgot/change?token=<token>`. Emails keep linking to the web app, whose pages
+  keep working. Opening those `https` links in the app (Android App Links, iOS universal links)
+  needs files on the web domain and comes later.
+- **No guards on the auth screens.** A signed-in person who opens one sees the form; Profile
+  decides what to offer. Nothing needs more yet.
+- **The native client header goes on every request.** The backend also returns a refresh token in
+  the body from the personal settings name, email and password changes, but only in native mode.
+  Sending it only to `/authentication` lost the session after a password change, because the
+  backend deletes the user's refresh tokens then.
+- **Session changes clear only `/api/` entries of SWR's cache.** Signing out drops them without
+  fetching again; a new session fetches them again with its token.
+- **Token handling:** an access token past its expiry is refreshed before the request; a 401 leads
+  to one refresh and one retry; a refresh the backend refuses (4xx) ends the session; a network
+  error or 5xx keeps it, and a first restore then shows the app signed out until the next start.
+- **Sign-up server errors read the backend's `errors[].code`.** The web app reads
+  `validationErrors`, which the backend does not send, so it shows nothing for those errors; the
+  web app needs the same fix.
+- **One generic error message** (`app.request.failed`) for network and unexpected errors.
+- **ESLint 9**: ESLint 10 crashes the React plugin that `eslint-config-expo` uses.
+- **Icon and splash** from the web app's logo mark, with Android adaptive and monochrome layers.
+- **Verify builds a debug dev client and serves JavaScript from Metro.** The APK is cached by a
+  fingerprint of the native inputs, so most changes need no build. No cloud builds (EAS) yet.
+- **The fault proxy stays in the app's path for the whole run**, so a rule applies to connections
+  the app already has open. Token expiry is driven with the device clock (adbd runs as root).
 
 ## Verification
 
+- `pnpm lint` and `pnpm typecheck`: clean. `expo-doctor`: 20 of 20 checks passed.
+- `verify all`, 14 features, on the Android emulator against the backend's local stack: all
+  pass (11 min 36 s; 22 to 72 s each): `app-tabs`, `auth-login`, `auth-register-validation`,
+  `auth-register-errors`, `auth-register-user`, `auth-register-skipper`, `auth-confirm-email`,
+  `auth-forgot-password`, `auth-reset-password`, `auth-change-password`, `auth-session-restore`,
+  `auth-token-refresh`, `auth-token-expiry`, `auth-logout`. `verify uncovered`: none.
+- `auth-change-password` failed at "Stay signed in" with the client before the native-header fix.
+- Not driven: an unreadable secure store (only a restore from backup makes the Android keystore
+  drop the app's key).
+- iOS is not checked: the box has no macOS.
+
 ## Needs from a person
+
+- An Expo account and project, for cloud builds and, from Phase 4, push notifications.
+- An Apple Developer account and an iPhone (TestFlight) to check iOS.
+- The staging API address, to confirm `https://stg.skippit.gr`.
+- For Android App Links and iOS universal links later: the signing certificate fingerprints and
+  the association files on the web domain.
