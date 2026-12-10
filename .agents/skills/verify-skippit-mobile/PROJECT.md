@@ -113,7 +113,8 @@ emulator, the same address as on the host, through adb reverse.
   `skippit://auth/verify/<token>` and `skippit://auth/forgot/change?token=<token>`:
   recipes take the token from the email and open the app link with `bin/app.sh open`.
 - The fault proxy (`bin/fault.sh start <METHOD> <path prefix> <status>...`) answers chosen
-  requests with an error, once each, in order, and logs every request the app sends. It is
+  requests with an error, once each, in order, and logs every request the app sends. A status
+  `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
   always in the app's path, so rules apply to the app's open connections too.
 
 ## Helpers

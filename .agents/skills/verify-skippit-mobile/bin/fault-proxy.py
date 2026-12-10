@@ -3,13 +3,15 @@
 run (launch.sh points the API port at it with adb reverse). It forwards HTTP requests to the backend on localhost and
 logs each as "<METHOD> <path> -> <status>". The rules file holds lines "<METHOD> <path prefix> <status>", answered in
 order: each rule answers the first request with its method and path prefix after the previous rule fired, with its
-status and an empty body, once. A replaced rules file starts its rules over. bin/fault.sh writes the rules: a 401 on
+status and an empty body, once; a status "+<seconds>" instead forwards that request after the delay. A replaced rules
+file starts its rules over. bin/fault.sh writes the rules: a 401 on
 GET /api/settings/personal drives the app's refresh and single retry without waiting for a real expiry, and a 500
 drives the error a backend failure shows. It stays in the path, so the app's open connections never bypass new rules."""
 import http.client
 import os
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 listen_port, backend_port, rules_path, log_path = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4]
@@ -42,7 +44,7 @@ def take_rule(method, path):
         if method != rule_method or not path.startswith(prefix):
             return None
         state['next'] += 1
-        return int(status)
+        return status
 
 
 class Proxy(BaseHTTPRequestHandler):
@@ -51,8 +53,11 @@ class Proxy(BaseHTTPRequestHandler):
     def handle_any(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         status = take_rule(self.command, self.path)
-        if status is not None:
-            self.send_response(status)
+        delayed = status is not None and status.startswith('+')
+        if delayed:
+            time.sleep(float(status[1:]))
+        elif status is not None:
+            self.send_response(int(status))
             self.send_header('Content-Length', '0')
             self.end_headers()
             log(f'{self.command} {self.path} -> {status} (answered by the proxy)')
@@ -69,7 +74,7 @@ class Proxy(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
-        log(f'{self.command} {self.path} -> {response.status}')
+        log(f'{self.command} {self.path} -> {response.status}' + (f' (delayed {status[1:]} s by the proxy)' if delayed else ''))
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_any
 

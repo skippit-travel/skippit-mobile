@@ -141,6 +141,7 @@ export default function ExploreScreen() {
   ) : (
     <View style={styles.empty}>
       <Text style={styles.emptyText}>{results.error ? t('app.request.failed') : t('public.search.no.result')}</Text>
+      {results.error && <TextLink onPress={results.retry}>{t('app.retry')}</TextLink>}
     </View>
   );
 

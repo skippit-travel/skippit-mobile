@@ -83,6 +83,8 @@ function clearSession() {
   setState({ initialized: true, jwt: null, idToken: null });
 }
 
+export const currentSession = () => session;
+
 export function startSession(tokens: Tokens) {
   endSession(true);
   load(tokens);

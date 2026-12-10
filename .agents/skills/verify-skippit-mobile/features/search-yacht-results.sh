@@ -5,8 +5,8 @@
 # expects: a yacht without a main photo shows the placeholder (result-card.tsx: ResultCard) -> Open results
 # expects: the first request asks for page 0 (use-search-results.ts: useSearchResults) -> Open results
 # expects: pulling the list down fetches the results again (use-search-results.ts: refresh) -> Pull to refresh
-# expects: a failed search shows Something went wrong in place of the results (index.tsx: ExploreScreen) -> Show error
-# expects: with no free yacht the list says No one is free for these dates (index.tsx: ExploreScreen) -> Retry to empty
+# expects: a failed search shows Something went wrong and Try again in place of the results (index.tsx: ExploreScreen) -> Show error
+# expects: Try again searches again, and with no free yacht the list says No one is free for these dates (index.tsx: ExploreScreen, use-search-results.ts: retry) -> Retry to empty
 # expects: scrolling to the end of a full page loads page 1 below it (use-search-results.ts: loadMore, isLastPage) -> Next page
 # expects: a failed next page says something went wrong below the cards, and Try again loads it (index.tsx: ExploreScreen, use-search-results.ts: retry) -> Next page
 # expects: More guests counts up and Fewer guests stops at one (guests-field.tsx: GuestsField) -> Next page
@@ -56,15 +56,15 @@ fault.sh start
 ui.sh swipe 'desc=Yachts' down
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 
-step "Show error" "With the next yacht search failing, choose the marina Lavrio; Something went wrong shows in place of the results."
+step "Show error" "With the next yacht search failing, choose the marina Lavrio; Something went wrong and Try again show in place of the results."
 fault.sh start GET /api/search/yachts 500
 ui.sh tap 'desc=Where'
 ui.sh tap 'desc=Lavrio'
-ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
+ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh shot "$EVIDENCE/search-error.png"
 
-step "Retry to empty" "Pull the list down again; the search now succeeds and, with no yacht of the run in Lavrio, says no one is free."
-ui.sh swipe 'desc=Yachts' down
+step "Retry to empty" "Tap Try again; the search now succeeds and, with no yacht of the run in Lavrio, says no one is free."
+ui.sh tap 'text=Try again'
 ui.sh wait "text=$none" > /dev/null
 ui.sh gone 'text=Something went wrong. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/search-empty.png"

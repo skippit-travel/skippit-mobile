@@ -15,12 +15,14 @@ import { colors, fonts, space } from '@/styles/theme';
 import { formatTime } from '@/utils/date';
 import type YachtDef from '@/utils/shapes/yacht-def';
 
-const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
-
 export default function YachtProfileScreen() {
   const { t } = useI18n();
   const params = useLocalSearchParams<TripParams>();
-  const { data: yacht, error, mutate } = useSWR<YachtDef, Error>([paths.productYacht(params.id), { from: params.from, to: params.to }], {
+  const {
+    data: yacht,
+    error,
+    mutate,
+  } = useSWR<YachtDef, Error>([paths.productYacht(params.id), { from: params.from, to: params.to }], {
     keepPreviousData: true,
   });
   if (!yacht) return <ProductLoading error={error} onRetry={() => mutate()} />;
@@ -61,8 +63,8 @@ export default function YachtProfileScreen() {
           facts={[
             { label: t('yacht.check.in.time'), value: yacht.checkInTime && formatTime(yacht.checkInTime) },
             { label: t('yacht.check.out.time'), value: yacht.checkOutTime && formatTime(yacht.checkOutTime) },
-            { label: t('yacht.check.in.days'), value: yacht.checkInDays?.map(dayName).join(', ') },
-            { label: t('yacht.check.out.days'), value: yacht.checkOutDays?.map(dayName).join(', ') },
+            { label: t('yacht.check.in.days'), value: yacht.checkInDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
+            { label: t('yacht.check.out.days'), value: yacht.checkOutDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
           ]}
         />
       </ProductSection>

@@ -1,6 +1,6 @@
 import { ApiError, backendFetch, type Method, type Query } from '@/actions/backend-client';
 import { paths } from '@/actions/paths';
-import { getAccessToken, isTokens, refreshRejectedToken, startSession } from '@/auth/auth-store';
+import { currentSession, getAccessToken, isTokens, refreshRejectedToken, startSession } from '@/auth/auth-store';
 
 export { ApiError } from '@/actions/backend-client';
 export type { Query } from '@/actions/backend-client';
@@ -11,6 +11,7 @@ const TOKEN_REFUSED = [401, 403];
 
 async function request<T>(method: Method, path: string, body?: unknown, query?: Query): Promise<T> {
   const token = API_PATH.test(path) ? await getAccessToken() : null;
+  const sentIn = currentSession();
   const send = (bearer: string | null) => backendFetch<T>(method, path, { body, query, token: bearer });
   let data: T;
   try {
@@ -21,7 +22,7 @@ async function request<T>(method: Method, path: string, body?: unknown, query?: 
     if (!fresh) throw error;
     data = await send(fresh);
   }
-  if (isTokens(data) && path !== paths.authRefresh) startSession(data);
+  if (isTokens(data) && path !== paths.authRefresh && sentIn === currentSession()) startSession(data);
   return data;
 }
 

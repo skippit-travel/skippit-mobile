@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fault.sh start [<METHOD> <path prefix> <status>]...: give the run's fault proxy (bin/fault-proxy.py, which launch.sh puts
+# fault.sh start [<METHOD> <path prefix> <status | +seconds>]...: give the run's fault proxy (bin/fault-proxy.py, which launch.sh puts
 #   between the emulator and the backend) these rules, answered in order, each once, and empty its request log. With no
 #   rules it only empties the log, so a recipe can read which requests the app sent from then on.
 # fault.sh log: print the proxy's request log ("<METHOD> <path> -> <status>").

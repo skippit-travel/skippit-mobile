@@ -46,6 +46,8 @@ code_fingerprint() {
   } | sha256sum | cut -c 1-16
 }
 
+pass_stamp() { echo "$1 $(cat "$skill/features/$2.sh" "$skill"/bin/*.sh "$skill"/bin/*.py "$skill/bin/verify" | sha256sum | cut -c 1-16)"; }
+
 lint() {
   local feature file problems=0 label touched
   for feature in "$@"; do
@@ -129,7 +131,7 @@ drive() {
     run_feature "$feature"
     done=$((done + 1))
     if line=$(line_of "$feature"); then
-      [[ -f $cache/up-code && $(cat "$cache/up-code") == "$code" ]] && echo "$code" > "$cache/passed/$feature"
+      [[ -f $cache/up-code && $(cat "$cache/up-code") == "$code" ]] && pass_stamp "$code" "$feature" > "$cache/passed/$feature"
     else
       failed=1
       rm -f "$cache/passed/$feature"
@@ -154,7 +156,7 @@ changed_files() {
 cites_changed() {
   local cited
   cited=$(sed -n 's/^# expects: .*(\(.*\)) -> .*/\1/p' "$skill/features/$1.sh" | grep -oE '[A-Za-z0-9_.-]+\.(tsx|ts|sh)' | sort -u)
-  [[ -n $cited ]] && xargs -n 1 basename <<< "$2" | grep -qxF -f - <<< "$cited"
+  [[ -n $cited ]] && grep -qxF -f <(xargs -n 1 basename <<< "$2") <<< "$cited"
 }
 
 affected() {
@@ -163,9 +165,9 @@ affected() {
   code=$(code_fingerprint)
   for feature in $(all_features); do
     file=.agents/skills/verify-skippit-mobile/features/$feature.sh
-    if grep -qxF "$file" <<< "$changed" || header "$feature" touches | tr ' ' '\n' | grep -qxF -f - <<< "$changed" ||
+    if grep -qxF "$file" <<< "$changed" || grep -qxF -f <(header "$feature" touches | tr ' ' '\n') <<< "$changed" ||
       cites_changed "$feature" "$changed"; then
-      if [[ -f $cache/passed/$feature && $(cat "$cache/passed/$feature") == "$code" ]]; then skipped+=("$feature"); else selected+=("$feature"); fi
+      if [[ -f $cache/passed/$feature && $(cat "$cache/passed/$feature") == "$(pass_stamp "$code" "$feature")" ]]; then skipped+=("$feature"); else selected+=("$feature"); fi
     fi
   done
   ((${#skipped[@]})) && echo "verify: passed on this code already: ${skipped[*]}"
