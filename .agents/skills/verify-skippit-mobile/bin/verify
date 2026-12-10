@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# verify: drive this project's feature recipes on the run's environment (one Android emulator, so one feature at a time).
+# verify up                 start or reuse the run's environment (launch.sh, then doctor.sh)
+# verify down               remove the run's environment (cleanup.sh)
+# verify affected [--dry]   drive the features whose recipe a change against the default branch edited, and the features
+#                           whose '# touches:' or '# expects:' lines name a file it edited, but none that passed on this
+#                           code already; --base <ref> picks another base; --dry only lists them
+# verify all                drive every feature
+# verify <feature>...       drive those features
+# verify list               every feature with its summary
+# verify lint [feature...]  check the recipe rules
+# verify uncovered          screens (bin/entrypoints.sh) that no feature's '# covers:' line names
+# Options: --deadline SECONDS per feature (default 180).
+set -uo pipefail
+
+skill=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$skill/../../.." && pwd)
+cache=$skill/.cache
+deadline=180 budget=90 base="" dry=""
+
+args=()
+while (($#)); do
+  case $1 in
+    --deadline) deadline=${2:?--deadline needs seconds}; shift 2 ;;
+    --base) base=${2:?--base needs a ref}; shift 2 ;;
+    --dry) dry=1; shift ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+set -- "${args[@]}"
+[[ "$deadline" =~ ^[0-9]+$ ]] || { echo "verify: --deadline takes seconds" >&2; exit 2; }
+
+all_features() {
+  local file
+  for file in "$skill"/features/*.sh; do [[ -f "$file" ]] && basename "$file" .sh; done
+}
+header() { sed -n "s/^# $2:[[:space:]]*//p" "$skill/features/$1.sh"; }
+summary_of() { sed -n '1s/^# *//p' "$skill/features/$1.sh"; }
+
+# A fingerprint of the code the run tests: HEAD, the uncommitted diff and untracked files, outside the skill.
+code_fingerprint() {
+  {
+    git -C "$root" rev-parse HEAD
+    git -C "$root" diff HEAD -- . ":(exclude).agents" ":(exclude).plans"
+    git -C "$root" ls-files -o --exclude-standard -- . ":(exclude).agents" ":(exclude).plans" | sort | while read -r file; do sha256sum "$root/$file"; done
+  } | sha256sum | cut -c 1-16
+}
+
+pass_stamp() { echo "$1 $(cat "$skill/features/$2.sh" "$skill"/bin/*.sh "$skill"/bin/*.py "$skill/bin/verify" | sha256sum | cut -c 1-16)"; }
+
+lint() {
+  local feature file problems=0 label touched
+  for feature in "$@"; do
+    file=$skill/features/$feature.sh
+    [[ -f $file ]] || { echo "$feature: no recipe features/$feature.sh"; problems=1; continue; }
+    sed -n 1p "$file" | grep -q '^# [A-Z]' || { echo "$feature: line 1 must say what the feature lets a user do"; problems=1; }
+    grep -q '^# touches: ' "$file" || { echo "$feature: no '# touches:' line"; problems=1; }
+    grep -q '^# covers: ' "$file" || { echo "$feature: no '# covers:' line"; problems=1; }
+    grep -q '^# expects: ' "$file" || { echo "$feature: no '# expects:' line"; problems=1; }
+    for touched in $(header "$feature" touches); do
+      [[ -f $root/$touched ]] || { echo "$feature: '# touches:' names $touched, which does not exist"; problems=1; }
+    done
+    while IFS= read -r line; do
+      [[ $line == *' -> '* ]] || { echo "$feature: an '# expects:' line has no ' -> <step label>': $line"; problems=1; continue; }
+      [[ ${line##* -> } == 'not driven: '* ]] && continue
+      while IFS= read -r label; do
+        label=${label# } label=${label% }
+        grep -qF "step \"$label\"" "$file" || { echo "$feature: '# expects:' names step \"$label\", which the recipe does not have"; problems=1; }
+      done < <(tr ',' '\n' <<< "${line##* -> }")
+    done < <(sed -n 's/^# expects: //p' "$file")
+    grep -q 'waitForTimeout\|^ *sleep [0-9]' "$file" && { echo "$feature: wait for state with wait_for or ui.sh wait, never a fixed sleep"; problems=1; }
+  done
+  return $problems
+}
+
+uncovered() {
+  local covered
+  covered=$(for feature in $(all_features); do header "$feature" covers | tr ',' '\n'; done | sed 's/^ *//; s/ *$//' | sort -u)
+  "$skill/bin/entrypoints.sh" | while read -r point; do grep -qxF -- "$point" <<< "$covered" || echo "$point"; done
+}
+
+line_of() {
+  local feature=$1 dir=$cache/drive/$1 step="" result="" status seconds intent="" tail="" server="" errors=$cache/evidence/$1/server-errors.txt
+  status=$(cat "$dir/status") seconds=$(cat "$dir/seconds")
+  [[ -e "$dir/step" ]] && step=$(cat "$dir/step")
+  [[ -e "$dir/result" ]] && result=$(head -n 1 "$dir/result")
+  grep -q -x cleanup-failed "$dir/result" 2> /dev/null && tail="; clean up failed"
+  [[ -s "$errors" ]] && server="; server errors: $(head -n 1 "$errors" | cut -c 1-160) ($errors)"
+  [[ -s "$dir/intent" ]] && intent=" ($(head -c 160 "$dir/intent"))"
+  if ((status == 0)) && [[ "$result" == pass ]]; then
+    local slow=""
+    ((seconds > budget)) && slow=", slow: over ${budget}s, split or speed it up"
+    echo "$feature: pass (${seconds}s$slow)$tail"
+    [[ -z "$tail" ]]
+    return
+  elif ((status == 124 || status == 137)); then
+    echo "$feature: timeout after ${seconds}s at \"$step\" ($dir/log)$server$tail"
+  else
+    local verdict=fail command said
+    header "$feature" "known failure" | grep -q -x -F "$step" && verdict="known failure"
+    command=$(head -n 1 "$dir/error" 2> /dev/null | cut -c 1-120)
+    said=$(sed '/^== Clean up/,$d' "$dir/log" | grep -v -e '^== ' -e '^[[:space:]]*$' | tail -n 1 | cut -c 1-240)
+    echo "$feature: $verdict at \"$step\"$intent: ${command:-?} -> ${said:-no output} (${seconds}s, $dir/log)$server$tail"
+  fi
+  return 1
+}
+
+run_feature() {
+  local feature=$1 dir=$cache/drive/$1 evidence=$cache/evidence/$1 start=$SECONDS limit status
+  limit=$(header "$feature" deadline)
+  limit=${limit:-$deadline}
+  rm -rf "${dir:?}" "${evidence:?}"
+  mkdir -p "$dir" "$evidence"
+  VERIFY_RUNNER=$$ VERIFY_FEATURE=$feature VERIFY_DIR=$dir EVIDENCE=$evidence VERIFY_SKILL=$skill VERIFY_ROOT=$root \
+    VERIFY_RUN_ID=$(cat "$cache/run-id") timeout -k 30 "$limit" bash "$skill/bin/lib.sh" "$skill/features/$feature.sh" > "$dir/log" 2>&1 < /dev/null
+  status=$?
+  echo $((SECONDS - start)) > "$dir/seconds"
+  echo "$status" > "$dir/status"
+}
+
+drive() {
+  local feature total=$# done=0 failed=0 code
+  (($#)) || { echo "verify: no features to drive" >&2; return 2; }
+  [[ -f "$cache/run-id" ]] || { echo "verify: no environment; run 'bin/verify up' first" >&2; return 2; }
+  lint "$@" || { echo "verify: fix the recipes above first" >&2; return 2; }
+  VERIFY_RUN_ID=$(cat "$cache/run-id") "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1 ||
+    { echo "verify: doctor.sh failed, see $cache/doctor.log:" >&2; grep FAIL "$cache/doctor.log" >&2; return 2; }
+  code=$(code_fingerprint)
+  mkdir -p "$cache/passed"
+  for feature in "$@"; do
+    run_feature "$feature"
+    done=$((done + 1))
+    if line=$(line_of "$feature"); then
+      [[ -f $cache/up-code && $(cat "$cache/up-code") == "$code" ]] && pass_stamp "$code" "$feature" > "$cache/passed/$feature"
+    else
+      failed=1
+      rm -f "$cache/passed/$feature"
+    fi
+    echo "[$done/$total] $line"
+    if ((failed)) && ! VERIFY_RUN_ID=$(cat "$cache/run-id") "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1; then
+      echo "verify: doctor.sh failed after $feature, so no other feature starts; see $cache/doctor.log" >&2
+      return 1
+    fi
+  done
+  return $failed
+}
+
+changed_files() {
+  local ref merge
+  ref=${base:-origin/main}
+  merge=$(git -C "$root" merge-base "$ref" HEAD) || { echo "verify: no merge base of $ref; pass --base <ref>" >&2; return 1; }
+  { git -C "$root" diff --name-only "$merge"; git -C "$root" ls-files -o --exclude-standard; } | sort -u
+}
+
+# cites_changed <feature> <changed files>: true when an '# expects:' source of the feature names a changed file by its base name.
+cites_changed() {
+  local cited
+  cited=$(sed -n 's/^# expects: .*(\(.*\)) -> .*/\1/p' "$skill/features/$1.sh" | grep -oE '[A-Za-z0-9_.-]+\.(tsx|ts|sh)' | sort -u)
+  [[ -n $cited ]] && grep -qxF -f <(xargs -n 1 basename <<< "$2") <<< "$cited"
+}
+
+affected() {
+  local changed feature file selected=() skipped=() code untouched
+  changed=$(changed_files) || return 2
+  code=$(code_fingerprint)
+  for feature in $(all_features); do
+    file=.agents/skills/verify-skippit-mobile/features/$feature.sh
+    if grep -qxF "$file" <<< "$changed" || grep -qxF -f <(header "$feature" touches | tr ' ' '\n') <<< "$changed" ||
+      cites_changed "$feature" "$changed"; then
+      if [[ -f $cache/passed/$feature && $(cat "$cache/passed/$feature") == "$(pass_stamp "$code" "$feature")" ]]; then skipped+=("$feature"); else selected+=("$feature"); fi
+    fi
+  done
+  ((${#skipped[@]})) && echo "verify: passed on this code already: ${skipped[*]}"
+  untouched=$(grep -v -e '^\.agents/' -e '^\.plans/' -e '^assets/' -e '\.md$' <<< "$changed" | while read -r file; do
+    grep -qwF -- "$file" "$skill"/features/*.sh 2> /dev/null || echo "$file"
+  done)
+  [[ -z $untouched ]] || { echo "verify: changed files no feature names in '# touches:' (add them where a feature checks their behavior):"; sed 's/^/  /' <<< "$untouched"; }
+  ((${#selected[@]})) || { echo "verify: no feature to drive"; return 0; }
+  echo "verify: affected: ${selected[*]}"
+  [[ -n $dry ]] && return 0
+  drive "${selected[@]}"
+}
+
+up_env() {
+  [[ -f "$cache/run-id" ]] || echo "verify-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')" > "$cache/run-id"
+  local run_id since=$EPOCHSECONDS began=$SECONDS
+  run_id=$(cat "$cache/run-id")
+  if ! VERIFY_RUN_ID=$run_id "$skill/bin/launch.sh" > "$cache/launch.log" 2>&1 < /dev/null; then
+    echo "verify: $run_id did not start ($cache/launch.log):" >&2
+    tail -n 20 "$cache/launch.log" >&2
+    VERIFY_RUN_ID=$run_id "$skill/bin/server-errors.sh" "$since" 2> /dev/null | head -n 20 >&2
+    echo "verify: run 'bin/verify down' to remove what it started" >&2
+    return 1
+  fi
+  VERIFY_RUN_ID=$run_id "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1 ||
+    { echo "verify: doctor.sh failed after launch, see $cache/doctor.log" >&2; return 1; }
+  code_fingerprint > "$cache/up-code"
+  echo "up: $run_id ($((SECONDS - began))s)"
+}
+
+down_env() {
+  local run_id
+  run_id=$(cat "$cache/run-id" 2> /dev/null || echo none)
+  VERIFY_RUN_ID=$run_id "$skill/bin/cleanup.sh" || { echo "verify: cleanup.sh failed; the run's record stays in $cache" >&2; return 1; }
+  rm -f "$cache/run-id" "$cache/up-code"
+  rm -rf "${cache:?}/passed"
+  echo "down"
+}
+
+cd "$root"
+mkdir -p "$cache"
+command=${1:-}
+[[ $# -gt 0 ]] && shift
+case $command in
+  up) up_env ;;
+  down) down_env ;;
+  list) for feature in $(all_features); do echo "$feature: $(summary_of "$feature")"; done ;;
+  lint) if (($#)); then lint "$@"; else lint $(all_features); fi && echo "lint: ok" ;;
+  uncovered) uncovered ;;
+  affected) affected ;;
+  all) drive $(all_features) ;;
+  "" | -h | --help) sed -n '2,13s/^# \{0,1\}//p' "$0" ;;
+  *)
+    for feature in "$command" "$@"; do
+      [[ -f "$skill/features/$feature.sh" ]] || { echo "verify: no feature $feature (verify list)" >&2; exit 2; }
+    done
+    drive "$command" "$@"
+    ;;
+esac

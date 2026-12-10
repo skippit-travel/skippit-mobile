@@ -1,0 +1,184 @@
+# skippit-mobile: project facts for verify-skippit-mobile
+
+Read this once before the first command. Paths are relative to
+`.agents/skills/verify-skippit-mobile/` unless they start with `src/`.
+
+## Drivers
+
+- The app: the box's Android emulator (`emulator-5554`, AVD `tourikos`), driven with `adb` and
+  `uiautomator` through `bin/ui.sh` and `bin/app.sh`.
+- The backend: `curl` through `bin/api.sh`, `bin/account.sh`, `bin/mail.sh` and `bin/db.sh`.
+- No iOS: the box has no macOS. iOS stays a manual check on a real device.
+
+## Isolation
+
+Level: full. The run owns everything it uses and removes it on `verify down`:
+
+- The backend: a detached git worktree of the skippit-backend clone at `origin/main` in
+  `.cache/backend/<run id>`, never the clone's own checkout, and its local stack started from
+  that worktree with `local-stack/stack up --app --stubs --name <run id>` (Docker project
+  `skippit-<run id>`). The developer's default stack is never touched.
+- The emulator: started by `verify up` with the android-emulator skill's flags
+  (`-read-only`, so the AVD image never changes). `verify up` refuses to start when
+  `emulator-5554` already runs and the run did not start it. `verify down` stops it with
+  `adb emu kill`, and stops the adb server only when the run started it.
+- Metro: `expo start` on a spare port, marked with `VERIFY_SKIPPIT_MOBILE_RUN=<run id>` in its
+  environment, so cleanup finds it and nothing else.
+- The fault proxy: `bin/fault-proxy.py` on a spare port, marked the same way.
+- adb reverse rules for the API and Metro ports live in the run's emulator only.
+- The run id is in `.cache/run-id`; `VERIFY_RUN_ID` overrides it for helpers run by hand.
+
+## Environment
+
+`verify up` runs `bin/launch.sh`:
+
+1. `bin/build.sh`: a debug dev client APK (expo-dev-client), built once per fingerprint of
+   `package.json`, `pnpm-lock.yaml`, `app.config.ts` and `assets/`, and cached as
+   `.cache/apk/app-<fingerprint>.apk`. A JavaScript change needs no build: Metro serves it.
+   The build is `expo prebuild --clean --platform android`, then Gradle `assembleDebug` with
+   `--no-daemon`, Kotlin in-process, x86_64 only, `-Xmx2g`, and `taskset -c 0-5`.
+2. The backend worktree and stack, then `stack env` saved to `.cache/runs/<run id>/stack.env`.
+3. The emulator, with autofill off.
+4. Metro with `SKIPPIT_ENV=local` and `SKIPPIT_API_URL` set to the stack's API, 4 workers.
+5. The fault proxy in front of the backend, `adb root`, then `adb reverse` of the API port to
+   the proxy, of the Metro port and of the media store port (photo URLs point at
+   `localhost:<STORAGE_PORT>`), and the APK installed.
+6. `bin/seed.sh`: the reference data search needs (Greece, the Cyclades region, the marina
+   Lavrio `LAV` with its coordinates, high-season settings, the fixture admin).
+7. `bin/app.sh launch`: the app opened on Metro through the dev client's deep link, until the
+   tab bar shows.
+
+Measured on this box:
+
+| Step | Time |
+| --- | --- |
+| APK build after `prebuild --clean`, Gradle cache warm | 170 s |
+| APK build, incremental | 103 s |
+| `expo prebuild --clean` | 3 s |
+| First `verify up` (backend images built, APK built) | about 6 min |
+| `verify up` reusing the run | 25 to 40 s |
+| Metro's first bundle (3716 modules) | 3 s |
+| One `uiautomator dump` | 2 s |
+| One recipe | 23 to 86 s |
+
+The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
+emulator, the same address as on the host, through adb reverse.
+
+## Sign-in and data
+
+- `bin/account.sh create <email> [user|business|admin] [first] [last]` registers an account in
+  native mode (admin: a user that also gets `role.admin` in the database), confirms it with the token from its email and prints its id. The password is
+  `$PASSWORD` (`Verify-Pass-1234`). Registering and confirming each store a refresh token, so
+  compare refresh token counts with a count taken after `account.sh create`.
+- `bin/account.sh register` registers without confirming (status `PENDING`).
+- The app has no test sign-in shortcut: recipes log in through the log-in form, which takes
+  about 15 s.
+- Accounts cannot be deleted. Names start with `verify-<feature>-`, and features that need a
+  fresh account add `${EPOCHSECONDS: -5}` to the email.
+- Tables: `skp_user` (`status`, `confirmed_email`, `confirmation_token`,
+  `forgot_password_token`, `forgot_password_token_expires_at`, `password_last_changed`),
+  `skp_refresh_token` (`token`, `user_fk`, `expiration`), `skp_user_role_assoc` (`user_fk`,
+  `role_fk`; 1 is `role.admin`, 2 is `role.business`, 3 is `role.user`).
+- `bin/skipper.sh create <prefix> [--from --to --amount]`: an ACTIVE skipper listing of
+  `<prefix>-owner@example.com` through the REST API, with a user photo, one gallery photo, the
+  ICC qualification, English and Greek, both licences, region Cyclades and bookable dates.
+  `skipper.sh delete` marks it DELETED. `bin/booking.sh create <prefix>` adds a booking request.
+- `bin/yacht.sh create <prefix> [--from --to] [--images N] [--location] [--bare]`: a yacht
+  copied by SQL from the Nausys stub's yacht (the backend has no yacht listing API), 200 EUR a
+  day. Photos are squares of distinct colors. `yacht.sh delete` removes its rows.
+- Search fixtures use bookable windows 39 to 55 days ahead, so the calendar pages at most two
+  months, and recipes delete their listings in `cleanup()`: a leftover listing in the window
+  changes another recipe's result count.
+- Fixtures through `db.sh`: deleting an account's `skp_refresh_token` rows revokes its
+  sessions (auth-session-restore); a booking set to `APPROVED`/`PAYMENT_CONFIRMED` in the past
+  counts as a completed trip; `skp_crew_area_group_assoc` gives a skipper an area group;
+  deleting one `skp_availability_date` row makes that day unavailable; `skp_yacht.main_image`
+  sets a yacht's search photo (search returns only `{uploadType}` without it).
+
+## Timers
+
+- Access token, 600 s: drive an expired one with `bin/clock.sh ahead 660` (the device clock;
+  adbd runs as root) and `clock.sh reset` in `cleanup()`.
+- Refresh token, 7 days: drive a refused one by deleting its row with `db.sh`, or with a
+  fault proxy rule; never by waiting.
+- Password reset token, 1 hour: the backend answers 404 for an expired token and for a used
+  one alike, and the recipe drives the used one. Backdate
+  `forgot_password_token_expires_at` with `db.sh` if a feature ever needs the expiry itself.
+
+## Stubs
+
+- Mailpit receives every email (`$MAIL`). `bin/mail.sh link|token|text|count`.
+- Email links point at the web app (`http://localhost:3000/auth/verify/<token>` and
+  `/auth/forgot/change?token=<token>`). The app opens the same paths as
+  `skippit://auth/verify/<token>` and `skippit://auth/forgot/change?token=<token>`:
+  recipes take the token from the email and open the app link with `bin/app.sh open`.
+- The fault proxy (`bin/fault.sh start <METHOD> <path prefix> <status>...`) answers chosen
+  requests with an error, once each, in order, and logs every request the app sends. A status
+  `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
+  always in the app's path, so rules apply to the app's open connections too.
+
+## Helpers
+
+- `bin/app.sh launch|restart|reset|stop|open <path>`: `reset` clears the app's data (signed
+  out, nothing stored) and launches it; `restart` keeps the data, like a person reopening the
+  app.
+- `bin/ui.sh wait|gone|has|tap|type|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
+  selectors `text=`, `text~=`, `desc=`, `desc~=`, `id=`, optionally ending in `@<n>`. `wait`
+  takes several selectors and checks them on one screen tree, which saves 2 s per selector.
+  `scroll <selector> [swipes] [up]` swipes until the node is on screen, reading the tree
+  between swipes. `swipe <selector> left|right|down` pages a gallery or pulls to refresh.
+  `fling [count]` flings toward the end of a list without reading the tree: 8 flings cross the
+  11 search cards in 1 s, where `scroll` takes about 25 s.
+- `bin/dates.sh <check-in> <check-out>`: in the open "Choose your dates" sheet, pages to each
+  day's month and taps it. Days are `desc=Monday, June 7, 2027`; a disabled day reports
+  `enabled` false.
+- Buttons, fields, checkboxes and result cards carry their label as content-desc
+  (`desc=Log in`; a card's is the listing name). Texts,
+  headings, error messages and standalone text links are `text=` nodes. Tabs are
+  `desc=Explore`, `desc=Trips`, `desc=Messages`, `desc=Profile`.
+- `bin/api.sh [--as <email>] <METHOD> <path> [body]`: the backend the way the app calls it
+  (native mode). `API_STATUS_OK="200 403"` accepts error statuses.
+- `bin/db.sh "<sql>"`, `bin/mail.sh`, `bin/account.sh`, `bin/fault.sh`, `bin/clock.sh`.
+- `bin/observe.sh` and `bin/server-errors.sh` run on a failure: screen, tree, last API
+  response, the app's JavaScript log, backend errors and Metro's log.
+
+## Focused checks
+
+- `pnpm lint` and `pnpm typecheck` from the repository root.
+- `pnpm dlx expo-doctor@latest` after dependency or config changes.
+
+## Gotchas
+
+- Memory: the box kills a command over its memory limit. Metro with one worker per CPU and
+  Gradle with one native compiler per CPU each crossed it, hence 4 Metro workers, `taskset`
+  and `--no-daemon` for Gradle. The emulator takes about 3.5 GB.
+- The dev client's launch link must carry `__expo_disable_onboarding=1`,
+  `__expo_disable_fab=1` and `__expo_disable_auto_launch=1`; without the last, the dev menu
+  opens over the app after `pm clear`.
+- `adb root` restarts adbd, which drops every adb reverse rule: `launch.sh` runs it before
+  the reverses.
+- The register form is taller than the screen once its errors show: `ui.sh scroll` to a
+  message or button below the fold before waiting for it.
+- The soft keyboard shows while a field has focus, and auth screens and sheets shrink above
+  it. uiautomator still lists nodes under the keyboard, so `ui.sh wait` finds them: `ui.sh
+  scroll` (it hides the keyboard) to a message before a screenshot that must show it.
+- `useSWRImmutable` keeps an email confirmation's result for the life of the app process:
+  reopening the same link in the same process shows the earlier result. Restart the app to
+  open a used link fresh.
+- The emulator once shut down on its own during a drive, with no memory kill recorded;
+  `verify up` starts a new one.
+- A deep link to the route that is already open (`app.sh open "yachts/<id>?from=..."` on a
+  yacht profile) updates that screen's params and keeps its scroll position: wait for texts
+  that are on screen there, not the name at the top.
+- A new user photo deletes the account's previous one, so `yacht.sh` uploads each photo from
+  its own owner account (`<prefix>-owner-N@example.com`).
+- `bin/server-errors.sh` reports the last 200 lines of Metro's log whenever it changed during
+  the drive, so an app crash from an earlier drive can show again in a later failure. Check
+  the Metro log's order before chasing it.
+- `! command` never fails a recipe under `set -e`: assert absence with `ui.sh gone` or
+  `test "$(grep -c ...)" = 0`.
+- The yacht map: Android draws Google Maps only when the app was built with
+  `GOOGLE_MAPS_ANDROID_API_KEY`; the run has none, so the location shows the marina name in its
+  place. Setting the key changes `app.config.ts`'s output, which needs a new APK build.
+- The search results load more pages through `swr/infinite`, which does not read the
+  `SWRConfig` provider in the app's bundle: `useSearchResults` passes the fetcher itself.

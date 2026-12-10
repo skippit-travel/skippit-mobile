@@ -33,6 +33,23 @@ Every phase is one pull request and is checked end to end before it is called do
 - iOS: checked on a real phone through TestFlight once an Apple Developer account exists. Getting
   the account early (by Phase 2) lets every later phase be checked on iOS too.
 
+## Status
+
+| Phase | Status | Pull requests |
+| --- | --- | --- |
+| Plan | merged | [skippit-mobile#1](https://github.com/skippit-travel/skippit-mobile/pull/1) |
+| 1. Backend support | merged | [skippit-backend#64](https://github.com/skippit-travel/skippit-backend/pull/64) |
+| 2. Skeleton, login, search, profiles | in progress | |
+| 3. Booking, payment, trips | not started | |
+| 4. Messages and push | not started | |
+| 5. Settings and social login | not started | |
+| 6. Business side | not started | |
+| 7. Release | not started | |
+
+Phase 1 details: the backend's `.plans/2026-12-10-mobile-backend-support.md`. Native clients send
+`X-Skippit-Client: native` and no `Origin`; chat for native clients is the raw STOMP endpoint
+`/chat/native`.
+
 ## Phases
 
 ### Phase 1: Backend support for mobile (`skippit-backend`)
