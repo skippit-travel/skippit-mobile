@@ -5,8 +5,19 @@ export const paths = {
   authRegister: '/authentication/register',
   authConfirm: '/authentication/confirm',
   authForgot: '/authentication/forgot',
+  authGoogleIdToken: '/authentication/google/id-token',
+  authFacebookIdToken: '/authentication/facebook/id-token',
+  authFacebookLogin: '/authentication/facebook/login',
+  authAppleIdToken: '/authentication/apple/id-token',
 
+  users: '/api/users',
+  media: '/api/media',
+  mediaFile: (id?: number) => `/api/media/${id}`,
+
+  settingsImage: '/api/settings/image',
   settingsPersonal: '/api/settings/personal',
+  settingsPersonalName: '/api/settings/personal/name',
+  settingsPersonalEmail: '/api/settings/personal/email',
   settingsPersonalPassword: '/api/settings/personal/password',
 
   commonsLocations: '/api/commons/locations',

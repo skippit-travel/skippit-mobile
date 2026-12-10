@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import { logout, useAuthenticated } from '@/auth/auth-store';
+import Avatar from '@/components/general/avatar';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import useUserPhoto from '@/hooks/use-user-photo';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import type SettingsDef from '@/utils/shapes/settings-def';
@@ -14,6 +16,7 @@ export default function ProfileScreen() {
   const { t } = useI18n();
   const { initialized, isAuthenticated } = useAuthenticated();
   const { data: settings, error, mutate } = useSWR<SettingsDef, Error>(isAuthenticated ? paths.settingsPersonal : null);
+  const { photo } = useUserPhoto();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function onLogout() {
@@ -42,12 +45,16 @@ export default function ProfileScreen() {
     );
   }
 
+  const name = [settings?.firstName, settings?.lastName].filter(Boolean).join(' ');
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       {settings && (
-        <View style={styles.account}>
-          <Heading>{`${settings.firstName ?? ''} ${settings.lastName ?? ''}`.trim()}</Heading>
-          <Text style={styles.email}>{settings.email}</Text>
+        <View style={[styles.account, styles.row]}>
+          <Avatar name={name || settings.email} photo={photo} size={64} />
+          <View style={styles.details}>
+            {name !== '' && <Heading>{name}</Heading>}
+            {settings.email && <Text style={styles.email}>{settings.email}</Text>}
+          </View>
         </View>
       )}
       {!settings && error && (
@@ -58,7 +65,7 @@ export default function ProfileScreen() {
       )}
       {!settings && !error && <ActivityIndicator color={colors.primary} />}
       <View style={styles.actions}>
-        <Button variant="outline" label={t('settings.change.password')} onPress={() => router.push('/settings/password')} />
+        <Button variant="outline" label={t('settings.personal.security.title')} onPress={() => router.push('/settings/personal')} />
         <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>
     </ScrollView>
@@ -69,6 +76,8 @@ const styles = StyleSheet.create({
   loading: { flex: 1 },
   screen: { gap: space(6), padding: space(5) },
   account: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.tint },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(4) },
+  details: { flex: 1, gap: space(1) },
   email: { fontFamily: fonts.sans, fontSize: 16, color: colors.body },
   actions: { gap: space(3) },
 });

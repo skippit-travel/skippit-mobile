@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import AuthScreen, { authStyles } from '@/components/auth/auth-screen';
+import SocialLogin from '@/components/auth/social-login';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import TextField from '@/components/general/text-field';
 import { TextLink } from '@/components/general/typography';
 import useForm, { type FormErrors } from '@/hooks/use-form';
 import useI18n from '@/i18n/use-i18n';
+import { leaveAuth } from '@/utils/leave-auth';
 
 type LoginValues = { username: string; password: string };
 
@@ -31,8 +33,7 @@ export default function LoginScreen() {
       setError(undefined);
       try {
         await api.post(paths.authToken, { grant_type: 'password', scope: 'token idtoken', username, password });
-        if (redirect && /^\/(?!\/)/.test(redirect)) router.dismissTo(redirect as Href);
-        else router.dismissAll();
+        leaveAuth(redirect);
       } catch (err) {
         setError(err instanceof ApiError ? t(`auth.login.${err.status}`, { _: t('app.request.failed') }) : t('app.request.failed'));
       }
@@ -70,6 +71,7 @@ export default function LoginScreen() {
         <Alert tone="error" messages={error ? [error] : []} />
         <Button label={t('auth.login.login')} onPress={onSubmit} disabled={submitting} />
       </View>
+      <SocialLogin roles={['role.user']} redirect={redirect} />
     </AuthScreen>
   );
 }

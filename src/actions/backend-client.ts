@@ -26,6 +26,11 @@ function queryString(query: Query = {}) {
   return pairs.length ? `?${pairs.join('&')}` : '';
 }
 
+function writeBody(body: unknown) {
+  if (body === undefined || typeof body === 'string' || body instanceof FormData) return body;
+  return JSON.stringify(body);
+}
+
 async function readBody(response: Response) {
   const text = await response.text();
   if (!text) return null;
@@ -42,7 +47,7 @@ export async function backendFetch<T>(method: Method, path: string, { body, quer
   }
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Skippit-Client': 'native' };
   if (typeof body === 'string') headers['Content-Type'] = 'text/plain';
-  else if (body !== undefined) headers['Content-Type'] = 'application/json';
+  else if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && AUTHENTICATION_PATH.test(path)) headers['X-Skippit-Request'] = '1';
   if (token) headers.Authorization = `Bearer ${token}`;
   const timeout = new AbortController();
@@ -51,7 +56,7 @@ export async function backendFetch<T>(method: Method, path: string, { body, quer
     const response = await fetch(`${config.apiUrl}${path}${queryString(query)}`, {
       method,
       headers,
-      body: typeof body === 'string' || body === undefined ? body : JSON.stringify(body),
+      body: writeBody(body),
       credentials: 'omit',
       signal: timeout.signal,
     });

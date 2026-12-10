@@ -11,6 +11,7 @@ export const colors = {
   line: '#dae2ec',
   focus: '#2e7bd6',
   danger: '#b4123c',
+  dangerHover: '#960f32',
   dangerTint: '#fdeef2',
 };
 
