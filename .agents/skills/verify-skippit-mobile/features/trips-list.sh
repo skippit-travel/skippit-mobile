@@ -1,10 +1,11 @@
 # Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh and a failed load.
-# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/hooks/use-trips-page.ts
+# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/hooks/use-trips-page.ts src/app/payments/bank.tsx
 # covers: /trips
 # expects: a guest without bookings sees No trips yet (trips.tsx: TripsList) -> Empty
 # expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status, the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (trips.tsx: TripsList) -> More trips
 # expects: when the trips fail to load, Try again loads them (trips.tsx: TripsList) -> Load fails
+# expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
 
 s=verify-trips-list
 client=$s-client@example.com
@@ -13,6 +14,7 @@ log=$VERIFY_RUN_DIR/fault-proxy.log
 
 cleanup() {
   fault.sh stop
+  db.sh "delete from skp_booking where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
 }
 
@@ -66,3 +68,11 @@ ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /de
 ui.sh shot "$EVIDENCE/load-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh wait "desc=$name #${ids[11]}" > /dev/null
+
+step "Failed payment" "Open the newest trip's payment step over Trips and pay while the backend fails the payment once; the failure shows and Trips loads its list again."
+app.sh open "payments/bank?bookingId=${ids[11]}"
+card.sh 4111111111111111
+fault.sh start POST /api/payments/braintree/checkout 500
+ui.sh tap 'desc=Pay now'
+ui.sh wait 'text=We couldn’t confirm the payment. Check your trips before you try again.' 30 > /dev/null
+wait_for 10 grep -q '^GET /api/user/bookings?page=0 -> 200' "$log"
