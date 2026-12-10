@@ -29,6 +29,14 @@ const facebookClientToken = process.env.FACEBOOK_CLIENT_TOKEN || undefined;
 const facebookEnabled = facebookAppId !== undefined && facebookClientToken !== undefined;
 const appleSignInEnabled = process.env.APPLE_SIGN_IN_ENABLED === 'true';
 
+const facebookAdPermissions = [
+  'com.google.android.gms.permission.AD_ID',
+  'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+  'android.permission.ACCESS_ADSERVICES_AD_ID',
+  'android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE',
+  'android.permission.ACCESS_ADSERVICES_TOPICS',
+];
+
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 
 type Plugins = NonNullable<ExpoConfig['plugins']>;
@@ -61,6 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'gr.skippit.app',
     googleServicesFile,
+    blockedPermissions: facebookAdPermissions,
     adaptiveIcon: {
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',

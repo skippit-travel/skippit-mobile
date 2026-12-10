@@ -1,6 +1,6 @@
 # Mobile app, Phase 5: settings and social login
 
-Status: in progress.
+Status: built, in review.
 
 Phase 5 of the mobile app plan (`2026-12-10-mobile-app.md`): a person changes their name, email,
 password and profile photo, deletes their account, and logs in with Google, Facebook or Apple. It
@@ -112,4 +112,61 @@ the backend stack's Google, Facebook or Apple fake, a cancellation, or an SDK fa
 
 ## Needs from a person
 
-See [Configuration](#configuration-a-person-provides). To be completed with the console steps.
+None of these block the merge: a provider without its values has no button. Set the values in the
+environment of the build and of Metro (see
+[Configuration](#configuration-a-person-provides)). The backend's values are its own settings.
+
+### Google
+
+In the Google Cloud console, in the project the web app's login already uses:
+
+1. **APIs & Services > Credentials > Create credentials > OAuth client ID > Android**: package
+   `gr.skippit.app` and the SHA-1 of the key that signs the build. Make one client per key: the
+   development build's, the EAS build's (`eas credentials` prints it) and, once the app is on
+   Google Play, Play's own app signing key. Nothing is copied from these; Google only checks them.
+2. **Create credentials > OAuth client ID > iOS**: bundle ID `gr.skippit.app`. Its client ID is
+   `GOOGLE_IOS_CLIENT_ID`.
+3. The existing client of type Web: its client ID is `GOOGLE_WEB_CLIENT_ID`. The backend must use
+   the same one.
+4. Backend: `SKIPPIT_SECURITY_PROVIDER_GOOGLE_AUDIENCES` set to the web and the iOS client IDs,
+   comma-separated.
+
+### Facebook
+
+In the Meta developer console, in the app the web app's login already uses:
+
+1. **App settings > Basic**: the App ID is `FACEBOOK_APP_ID`. **App settings > Advanced > Security >
+   Client token** is `FACEBOOK_CLIENT_TOKEN`.
+2. **App settings > Basic > Add platform > Android**: package `gr.skippit.app`, class
+   `gr.skippit.app.MainActivity`, and the key hash of each signing key (the base64 form of the
+   SHA-1 above).
+3. **Add platform > iOS**: bundle ID `gr.skippit.app`.
+4. **Use cases > Authentication and account creation**: the `email` permission is on, and the app
+   is in Live mode.
+
+### Apple
+
+1. Apple Developer > **Identifiers** > `gr.skippit.app` > tick **Sign In with Apple**, save, and let
+   EAS recreate the provisioning profile. Then set `APPLE_SIGN_IN_ENABLED=true`.
+2. Backend: `SKIPPIT_SECURITY_PROVIDER_APPLE_AUDIENCES=gr.skippit.app` (empty keeps Apple login
+   off).
+
+### Before the App Store review
+
+- **Apple token revocation.** Apple asks an app that deletes accounts to revoke the person's Sign
+  in with Apple token. That needs a Sign in with Apple key and the login's authorization code on
+  the backend, so it waits until the Apple account exists.
+- **What deletion keeps.** The backend marks the account deleted and keeps its row, so its
+  personal data stays and its email cannot be used again. Whether to erase the data is a product
+  and legal decision.
+
+## Verification results
+
+- Driven on the Android emulator with the recipes `settings-*` and `social-*`: every screen and
+  error above, with ID tokens minted by the backend stack's Google and Apple fakes and Facebook
+  access tokens its Facebook fake accepts.
+- Driven once by hand, with placeholder Google and Facebook values in a real build: both real
+  SDKs open their login (Google's account dialog, Facebook's in the browser), and going back counts
+  as a cancellation. Without any value, the log-in screen has no buttons and no "or" line.
+- Not driven: a login through the real SDKs, and everything on iOS, so also Sign in with Apple and
+  Facebook's Limited Login.
