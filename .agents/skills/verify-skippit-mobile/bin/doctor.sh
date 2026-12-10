@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# doctor.sh: read-only check that the environment is this run's and healthy: the run's record, the emulator this run
+# started (booted, the app installed, both ports reversed), Metro of this run answering, the backend stack's services
+# running, the backend API and Mailpit answering. Never adopts anything.
+set -uo pipefail
+source "$(dirname "$0")/common.sh"
+source "$VERIFY_SKILL/bin/env.sh"
+[[ -f $RUN/stack.env ]] || { echo "doctor: FAIL: no run $VERIFY_RUN_ID recorded; run bin/verify up" >&2; exit 1; }
+project=$(recorded backend-project)
+port=$(recorded metro-port)
+failed=0
+alive "$RUN/emulator.pid" && echo "doctor: ok: emulator of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the emulator this run started is gone" >&2; failed=1; }
+probe "emulator booted" device_ready || failed=1
+probe "app $PACKAGE installed" adb shell pm path "$PACKAGE" || failed=1
+probe "API and Metro ports reversed into the emulator" bash -c "out=\$(adb reverse --list); grep -q 'tcp:$API_PORT tcp:$API_PORT' <<< \"\$out\" && grep -q 'tcp:$port tcp:$port' <<< \"\$out\"" || failed=1
+alive "$RUN/metro.pid" && echo "doctor: ok: Metro of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: Metro of this run is gone" >&2; failed=1; }
+probe "Metro at $METRO" bash -c "curl -fsS --max-time 5 '$METRO/status' | grep -q running" || failed=1
+for service in app postgres minio mailpit; do
+  [[ -n $(running "$project" "$service") ]] || { echo "doctor: FAIL: $service of $project is not running" >&2; failed=1; }
+done
+probe "backend API at $API" bash -c "out=\$(curl -fsS --max-time 10 '$API/api/commons/languages'); grep -q '\"code\"' <<< \"\$out\"" || failed=1
+probe "Mailpit API at $MAIL" curl -fsS --max-time 5 "$MAIL/api/v1/messages?limit=1" || failed=1
+exit $failed
