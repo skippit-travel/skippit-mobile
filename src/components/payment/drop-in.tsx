@@ -29,6 +29,7 @@ const page = (clientToken: string) => `<!doctype html>
       .catch(() => send({ type: 'failed' }));
   }
   function requestNonce() {
+    if (!instance) return send({ type: 'invalid' });
     instance.requestPaymentMethod()
       .then(payload => send({ type: 'nonce', nonce: payload.nonce }))
       .catch(() => send({ type: 'invalid' }));
@@ -49,6 +50,8 @@ const DropIn = ({ ref, clientToken, onMessage }: Props) => (
     ref={ref}
     source={{ html: page(clientToken), baseUrl: config.webUrl }}
     onMessage={(event: WebViewMessageEvent) => onMessage(JSON.parse(event.nativeEvent.data) as DropInMessage)}
+    onRenderProcessGone={() => onMessage({ type: 'failed' })}
+    onContentProcessDidTerminate={() => onMessage({ type: 'failed' })}
     style={styles.webView}
   />
 );

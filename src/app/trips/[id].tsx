@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
+import LogInPrompt from '@/components/auth/log-in-prompt';
 import BookingBadges from '@/components/booking/booking-badges';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
 import ProductSummary from '@/components/booking/product-summary';
-import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import FactList from '@/components/product/fact-list';
 import OfferBreakdown from '@/components/product/offer-breakdown';
@@ -36,17 +36,7 @@ export default function TripScreen() {
   }
 
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  if (!isAuthenticated) {
-    return (
-      <View style={styles.message}>
-        <Paragraph>{t('app.trips.signed.out')}</Paragraph>
-        <Button
-          label={t('header.login')}
-          onPress={() => router.push({ pathname: '/auth/login', params: { redirect: `/trips/${id}` } })}
-        />
-      </View>
-    );
-  }
+  if (!isAuthenticated) return <LogInPrompt text={t('app.trips.signed.out')} redirect={`/trips/${id}`} />;
   if (!booking && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!booking) {
     if (error instanceof ApiError && error.status === 404) return <Paragraph style={styles.message}>{t('app.trip.not.found')}</Paragraph>;
@@ -67,7 +57,7 @@ export default function TripScreen() {
       <View style={styles.header}>
         <Heading>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
-        <ProductSummary product={booking.product} from={booking.from} to={booking.to} />
+        <ProductSummary product={booking.product} query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }} />
       </View>
       <ProductSection title={t('BookingDetailsContent.trip')}>
         <FactList
@@ -98,7 +88,7 @@ export default function TripScreen() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  message: { gap: space(4), padding: space(5) },
+  message: { gap: space(2), padding: space(5) },
   scroll: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(6) },
   header: { gap: space(4), paddingBottom: space(6) },
   season: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },

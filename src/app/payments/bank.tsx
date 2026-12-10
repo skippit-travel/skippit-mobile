@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import useSWR from 'swr';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
+import { useAuthenticated } from '@/auth/auth-store';
+import LogInPrompt from '@/components/auth/log-in-prompt';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
@@ -28,12 +30,15 @@ export default function PaymentScreen() {
   const { t } = useI18n();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const webView = useRef<DropInHandle>(null);
+  const { initialized, isAuthenticated } = useAuthenticated();
   const {
     data: clientToken,
     error: tokenError,
-    isValidating,
     mutate: retryToken,
-  } = useSWR<string, Error>(paths.braintreeClientToken, { revalidateOnReconnect: false });
+  } = useSWR<string, Error>(isAuthenticated ? paths.braintreeClientToken : null, {
+    revalidateIfStale: false,
+    revalidateOnReconnect: false,
+  });
   const [ready, setReady] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -44,7 +49,8 @@ export default function PaymentScreen() {
 
   function onRetry() {
     setStartFailed(false);
-    retryToken();
+    setReady(false);
+    if (tokenError) retryToken();
   }
 
   function onPay() {
@@ -55,7 +61,11 @@ export default function PaymentScreen() {
 
   async function onMessage(message: DropInMessage) {
     if (message.type === 'ready') return setReady(true);
-    if (message.type === 'failed') return setStartFailed(true);
+    if (message.type === 'failed') {
+      setStartFailed(true);
+      setReady(false);
+      return setPaying(false);
+    }
     if (message.type === 'invalid') return setPaying(false);
     try {
       await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
@@ -68,6 +78,9 @@ export default function PaymentScreen() {
       setPaying(false);
     }
   }
+
+  if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
+  if (!isAuthenticated) return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
@@ -83,7 +96,7 @@ export default function PaymentScreen() {
       )}
       {!unavailable && (
         <View style={styles.form}>
-          {clientToken && !isValidating && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
+          {clientToken && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
           {!ready && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         </View>
       )}

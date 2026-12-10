@@ -253,6 +253,7 @@ const en = {
   'app.yacht.equipment.other': 'Other',
   'app.book.signed.out': 'Log in to send your booking request.',
   'app.trips.signed.out': 'Log in to see your trips.',
+  'app.payment.signed.out': 'Log in to pay for your booking.',
   'app.trip.not.found': 'We could not find this trip.',
 };
 

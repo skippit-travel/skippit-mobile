@@ -2,11 +2,11 @@
 # touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/components/general/text-field.tsx src/hooks/use-trips-page.ts src/utils/date.ts
 # covers: /book/[product]/[id]
 # expects: Your trip shows check-in and check-out as weekday dates, the departure marina and the guests (book/[product]/[id].tsx: BookScreen) -> Review request
-# expects: Price details shows the skipper with Skipper · New member and the days, Skippit fees, VAT and total of the backend's overview (product-summary.tsx: ProductSummary, book/[product]/[id].tsx: BookScreen) -> Review request
+# expects: Price details shows the skipper as Skipper (the booking overview has no trip count) and the days, Skippit fees, VAT and total of the backend's overview (product-summary.tsx: ProductSummary, book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: the message field has its description, and the cancellation policy lists the full, partial and no refund dates (text-field.tsx: TextField, cancellation-policy.tsx: CancellationPolicy) -> Review request
 # expects: the note says the booking is confirmed when the host accepts and nothing is charged until then (book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: a request the backend refuses shows We could not send your booking request and keeps the screen (book/[product]/[id].tsx: onRequest) -> Request fails
-# expects: Back does nothing while the request is sent, so the payment step follows the request (book/[product]/[id].tsx: BookScreen) -> Send request
+# expects: Back and the listing link do nothing while the request is sent, so the payment step follows the request (book/[product]/[id].tsx: BookScreen) -> Send request
 # expects: the keyboard keeps the message field and Request to book in view while typing (book/[product]/[id].tsx: BookScreen) -> Request fails
 # expects: Request to book sends the dates, guests, departure and message; the message opens the conversation with the skipper, and the payment step replaces the booking step (book/[product]/[id].tsx: onRequest) -> Send request
 
@@ -41,7 +41,7 @@ ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
 app.sh open "$link"
 ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Lavrio' 'text=2' > /dev/null
-ui.sh wait "text=$name" 'text=Skipper · New member' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
+ui.sh wait "text=$name" 'text=Skipper' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
 ui.sh shot "$EVIDENCE/review.png"
 ui.sh scroll 'text=No refund after '"$partial" > /dev/null
 ui.sh wait 'desc=Message your skipper' 'text=Say hello, share why you are travelling and anything special about your trip.' "text=Full refund before $full" "text=Partial refund after $full and before $partial" > /dev/null
@@ -60,10 +60,12 @@ ui.sh shot "$EVIDENCE/request-failed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
 step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, and back leaves the payment step for Explore."
+ui.sh scroll "desc=$name" 8 up > /dev/null
 fault.sh start POST /api/bookings +4
 ui.sh tap 'desc=Request to book'
+ui.sh tap "desc=$name"
 adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'desc=Message your skipper' > /dev/null
+ui.sh wait 'text=Your trip' > /dev/null
 ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
 ui.sh shot "$EVIDENCE/payment.png"
 booking=$(db.sh "select date_from::date || ' ' || date_to::date || ' ' || guests || ' ' || departure_fk || ' ' || book_status || ' ' || payment_status || ' ' || conversation_fk from skp_booking where product_fk = $id" | tee "$EVIDENCE/booking.txt")

@@ -7,6 +7,7 @@ import useSWR from 'swr';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
+import LogInPrompt from '@/components/auth/log-in-prompt';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
 import ProductSummary from '@/components/booking/product-summary';
 import Alert from '@/components/general/alert';
@@ -72,6 +73,8 @@ export default function BookScreen() {
       const next = { bookingId: String(created.bookingId) };
       router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
     } catch {
+      refreshTrips();
+      mutate();
       setFailed(true);
       setSending(false);
     }
@@ -80,16 +83,7 @@ export default function BookScreen() {
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
 
   if (!isAuthenticated) {
-    return (
-      <View style={styles.signedOut}>
-        <Heading>{t('BookRequest.title')}</Heading>
-        <Paragraph>{t('app.book.signed.out')}</Paragraph>
-        <Button
-          label={t('header.login')}
-          onPress={() => router.push({ pathname: '/auth/login', params: { redirect: String(screenHref(params)) } })}
-        />
-      </View>
-    );
+    return <LogInPrompt title={t('BookRequest.title')} text={t('app.book.signed.out')} redirect={String(screenHref(params))} />;
   }
 
   const unavailable = !from || !to || !guests || (error instanceof ApiError && error.status === 404);
@@ -119,7 +113,7 @@ export default function BookScreen() {
               />
             </ProductSection>
             <ProductSection title={t('OverviewOffer.offer')}>
-              <ProductSummary product={overview.product} from={overview.requestParams.from} to={overview.requestParams.to} />
+              <ProductSummary product={overview.product} query={{ from, to, guests, departure }} disabled={sending} />
               {offer && <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={offer} />}
             </ProductSection>
             {skipper && (
@@ -149,7 +143,11 @@ export default function BookScreen() {
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
         <Alert tone="error" messages={failed ? [t('BookRequest.failed')] : []} />
-        <Button label={t('BookRequest.submit')} disabled={!overview?.offer || unavailable || !!meInfo?.isOwner || sending} onPress={onRequest} />
+        <Button
+          label={t('BookRequest.submit')}
+          disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
+          onPress={onRequest}
+        />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -157,7 +155,6 @@ export default function BookScreen() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  signedOut: { flex: 1, gap: space(4), padding: space(5), backgroundColor: colors.white },
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(6), gap: space(2) },
   unavailable: { paddingVertical: space(4), fontFamily: fonts.sansBold, fontSize: 16, color: colors.danger },

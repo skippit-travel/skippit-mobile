@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CircleCheck } from 'lucide-react-native';
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
+import { useAuthenticated } from '@/auth/auth-store';
+import LogInPrompt from '@/components/auth/log-in-prompt';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import useI18n from '@/i18n/use-i18n';
@@ -13,7 +15,8 @@ import type BookingDef from '@/utils/shapes/booking-def';
 export default function BookSuccessScreen() {
   const { t } = useI18n();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
-  const { data: booking, error, mutate } = useSWR<BookingDef, Error>(paths.booking(bookingId));
+  const { initialized, isAuthenticated } = useAuthenticated();
+  const { data: booking, error, mutate } = useSWR<BookingDef, Error>(isAuthenticated ? paths.booking(bookingId) : null);
 
   function onView() {
     router.dismissAll();
@@ -21,6 +24,8 @@ export default function BookSuccessScreen() {
     router.push({ pathname: '/trips/[id]', params: { id: bookingId } });
   }
 
+  if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
+  if (!isAuthenticated) return <LogInPrompt text={t('app.trips.signed.out')} redirect={`/book/success?bookingId=${bookingId}`} />;
   if (!booking && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!booking) {
     return (

@@ -8,26 +8,29 @@ import type { BookingProductDef } from '@/utils/shapes/booking-def';
 export const productThumbnail = (product: BookingProductDef) =>
   product.type === 'SKIPPER' ? product.user?.photo?.thumbnail : product.image?.thumbnail;
 
-type Props = { product: BookingProductDef; from: string; to: string };
+type Props = { product: BookingProductDef; query: { from: string; to: string; guests?: string; departure?: string }; disabled?: boolean };
 
-const ProductSummary = ({ product, from, to }: Props) => {
+const ProductSummary = ({ product, query, disabled }: Props) => {
   const { t } = useI18n();
   const skipper = product.type === 'SKIPPER';
   const photo = productThumbnail(product);
   const Placeholder = skipper ? CircleUser : Sailboat;
-  const role = skipper
-    ? [
-        t('ProductSummary.skipper'),
-        product.completedTrips
-          ? t('BusinessProfileTeaser.completedTrips', { smart_count: product.completedTrips })
-          : t('BusinessProfileTeaser.newMember'),
-      ].join(' · ')
-    : t('ProductSummary.yacht');
-  const params = { id: String(product.id), from, to };
+  const role = !skipper
+    ? t('ProductSummary.yacht')
+    : product.completedTrips === undefined
+      ? t('ProductSummary.skipper')
+      : [
+          t('ProductSummary.skipper'),
+          product.completedTrips
+            ? t('BusinessProfileTeaser.completedTrips', { smart_count: product.completedTrips })
+            : t('BusinessProfileTeaser.newMember'),
+        ].join(' · ');
+  const params = { id: String(product.id), ...query };
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={product.name}
+      disabled={disabled}
       onPress={() => router.push(skipper ? { pathname: '/profiles/[id]', params } : { pathname: '/yachts/[id]', params })}
       style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
     >

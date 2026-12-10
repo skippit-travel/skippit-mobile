@@ -5,6 +5,7 @@
 # expects: the listing's owner sees the request with Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Log in to book
 # expects: dates the listing is not free on show Not available and keep Request to book disabled, also when their price showed before they were taken (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a booking link without guests shows Not available (book/[product]/[id].tsx: BookScreen) -> Not available
+# expects: a skipper booking link without a departure shows the price but keeps Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
 # expects: a yacht request has no departure and no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
 # expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message (book/[product]/[id].tsx: onRequest) -> Skip payment
@@ -45,7 +46,7 @@ ui.sh wait 'text=Your trip' "text=$name" > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/owner.png"
 
-step "Not available" "Leave the booking step, let another guest take its dates and open it again; Not available replaces the price shown before and Request to book stays disabled. A link without guests is not available either."
+step "Not available" "Leave the booking step, let another guest take its dates and open it again; Not available replaces the price shown before and Request to book stays disabled. A link without guests is not available either, and one without a departure keeps Request to book disabled."
 adb shell input keyevent KEYCODE_BACK
 ui.sh gone 'text=Your trip' > /dev/null
 api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" > /dev/null
@@ -57,6 +58,9 @@ ui.sh shot "$EVIDENCE/not-available.png"
 app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=LAV"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
+app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&guests=2"
+ui.sh wait 'text=Your trip' 'text=1 day trip' > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
 
 step "Price fails" "Open the booking step while the price fails once; Something went wrong shows, and Try again shows the trip."
 fault.sh start GET /api/bookings/overview 500

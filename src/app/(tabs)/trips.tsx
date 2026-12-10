@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { useAuthenticated, useIdToken } from '@/auth/auth-store';
-import Button from '@/components/general/button';
+import LogInPrompt from '@/components/auth/log-in-prompt';
 import { Paragraph, TextLink } from '@/components/general/typography';
 import TripCard from '@/components/trips/trip-card';
 import useTripsPage, { refreshTrips } from '@/hooks/use-trips-page';
@@ -76,14 +75,7 @@ export default function TripsScreen() {
   const { initialized, isAuthenticated } = useAuthenticated();
   const { id: userId } = useIdToken();
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  if (!isAuthenticated) {
-    return (
-      <View style={styles.message}>
-        <Paragraph>{t('app.trips.signed.out')}</Paragraph>
-        <Button label={t('header.login')} onPress={() => router.push('/auth/login')} />
-      </View>
-    );
-  }
+  if (!isAuthenticated) return <LogInPrompt text={t('app.trips.signed.out')} />;
   return <TripsList key={userId} />;
 }
 
