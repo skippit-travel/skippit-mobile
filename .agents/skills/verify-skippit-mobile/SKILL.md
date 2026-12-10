@@ -117,7 +117,7 @@ account.sh create "$user" user Verify Login > /dev/null
 
 step "Refuse empty form" "Choose Log in with both fields empty; Enter your email shows and no session starts."
 app.sh reset
-ui.sh tap 'desc=Profile, tab, 4 of 4'
+ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
 ui.sh tap 'desc=Log in'
 ui.sh wait 'text=Enter your email' > /dev/null

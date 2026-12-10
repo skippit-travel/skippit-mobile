@@ -27,7 +27,7 @@ fault.sh start POST /authentication/forgot 500
 ui.sh type 'desc=Email' "$user"
 ui.sh tap 'desc=Send reset link'
 ui.sh wait 'text=We could not send the reset link. Please try again.' 'desc=Send reset link' > /dev/null
-ui.sh shot "$EVIDENCE/failure.png"
+ui.sh shot "$EVIDENCE/send-failed.png"
 fault.sh log | grep -q 'POST /authentication/forgot -> 500'
 fault.sh stop
 
