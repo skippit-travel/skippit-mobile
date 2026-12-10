@@ -18,7 +18,7 @@ export default function ProfileScreen() {
     try {
       await logout();
     } catch {
-      NativeAlert.alert(t('header.logout.revoke.failed'));
+      NativeAlert.alert(t('header.user.menu.logout'), t('header.logout.revoke.failed'));
     }
   }
 
