@@ -48,9 +48,16 @@ const TripsList = () => {
     );
   }
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />;
+  const refreshFailed = error && (
+    <View style={styles.more}>
+      <Paragraph>{t('app.request.failed')}</Paragraph>
+      <TextLink onPress={() => refreshTrips()}>{t('app.retry')}</TextLink>
+    </View>
+  );
   if (!first.content.length) {
     return (
       <ScrollView contentContainerStyle={styles.message} refreshControl={refreshControl}>
+        {refreshFailed}
         <Paragraph>{t('UserBookingsList.empty')}</Paragraph>
       </ScrollView>
     );
@@ -65,6 +72,7 @@ const TripsList = () => {
       }}
       onEndReachedThreshold={0.5}
       refreshControl={refreshControl}
+      ListHeaderComponent={refreshFailed}
       contentContainerStyle={styles.list}
     />
   );

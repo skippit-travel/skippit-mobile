@@ -4,7 +4,7 @@ import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Lock } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import useSWR from 'swr';
+import useSWR, { SWRConfig } from 'swr';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
@@ -18,6 +18,8 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 
 type Failure = 'declined' | 'notPayable' | 'unconfirmed';
+
+const cachePerVisit = { provider: () => new Map() };
 
 function failureOf(error: unknown): Failure {
   if (!(error instanceof ApiError)) return 'unconfirmed';
@@ -33,7 +35,11 @@ export default function PaymentScreen() {
 
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!isAuthenticated) return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
-  return <PaymentForm bookingId={bookingId} />;
+  return (
+    <SWRConfig value={cachePerVisit}>
+      <PaymentForm bookingId={bookingId} />
+    </SWRConfig>
+  );
 }
 
 function PaymentForm({ bookingId }: { bookingId: string }) {
@@ -42,7 +48,6 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
   const {
     data: clientToken,
     error: tokenError,
-    isValidating,
     mutate: retryToken,
   } = useSWR<string, Error>(paths.braintreeClientToken, { revalidateOnReconnect: false });
   const [ready, setReady] = useState(false);
@@ -101,7 +106,7 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
       )}
       {!unavailable && (
         <View style={styles.form}>
-          {clientToken && !isValidating && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
+          {clientToken && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
           {!ready && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         </View>
       )}

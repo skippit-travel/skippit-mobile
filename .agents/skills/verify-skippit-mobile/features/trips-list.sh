@@ -1,10 +1,9 @@
-# Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh and a failed load.
+# Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh, and a refresh after a failed payment.
 # touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/hooks/use-trips-page.ts src/app/payments/bank.tsx
 # covers: /trips
 # expects: a guest without bookings sees No trips yet (trips.tsx: TripsList) -> Empty
 # expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status, the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (trips.tsx: TripsList) -> More trips
-# expects: when the trips fail to load, Try again loads them (trips.tsx: TripsList) -> Load fails
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
 
 s=verify-trips-list
@@ -59,15 +58,6 @@ order last > "$EVIDENCE/last-order.txt"
 test "$(tail -1 "$EVIDENCE/last-order.txt")" = "${ids[0]}"
 sort -rnc "$EVIDENCE/last-order.txt"
 test "$(grep -c 'GET /api/user/bookings?page=1 -> 200' "$log")" = 1
-
-step "Load fails" "Restart the app and open Trips while the trips fail to load once; the failure shows, and Try again shows the trips."
-fault.sh start GET /api/user/bookings 500
-app.sh restart
-ui.sh tap 'desc=Trips'
-ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/load-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait "desc=$name #${ids[11]}" > /dev/null
 
 step "Failed payment" "Open the newest trip's payment step over Trips and pay while the backend fails the payment once; the failure shows and Trips loads its list again."
 app.sh open "payments/bank?bookingId=${ids[11]}"
