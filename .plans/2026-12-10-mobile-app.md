@@ -90,7 +90,8 @@ Needs from a person: an Expo account (for cloud builds) and, ideally, an Apple D
   charged only after the host approves.
 - Braintree payment through its native SDK. If no maintained React Native binding fits, use
   Braintree's web drop-in inside a WebView instead.
-- Trips list and detail, cancellation, bank transfer instructions.
+- Trips list and detail. Guest cancellation and bank transfer are dropped: neither the web app nor
+  the backend has them (the web's "bank" page is the card payment page).
 
 Needs from a person: Braintree sandbox keys for the app, unless the local stack's fake covers it.
 

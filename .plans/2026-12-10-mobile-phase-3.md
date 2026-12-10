@@ -82,8 +82,8 @@ New recipes: `book-request`, `book-request-rules`, `book-request-timeout`, `book
 `book-payment-declined`, `book-payment-errors`, `book-payment-web-process`, `trips-list`,
 `trips-errors`, `trips-detail` and `trips-detail-yacht`; `app-tabs`, `profiles-skipper` and
 `profiles-yacht` follow the new Trips tab and booking step. `verify up` writes
-the WebView flags on the run's emulator and forwards the stub's TLS port. Until the backend pull
-request merges, the run uses its branch through `VERIFY_BACKEND_REF`. `bin/card.sh` types a card
+the WebView flags on the run's emulator and forwards the stub's TLS port. The stub's Drop-in support is in backend `main`
+(skippit-backend#67). `bin/card.sh` types a card
 into the Drop-in one key at a time, because its fields reformat while typing.
 
 Each payment recipe drives the real Drop-in against the stub: the card becomes a stub nonce, the

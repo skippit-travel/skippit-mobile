@@ -129,9 +129,7 @@ emulator, the same address as on the host, through adb reverse.
   keep PayPal's analytics unreached. `bin/card.sh 4111111111111111` fills an authorized card,
   `4000111111111115` a declined one. `curl localhost:$BRAINTREE_STUB_PORT/cards`, `/sales`,
   `/settles` and `/voids` list what the stub received; every sale's transaction id is
-  `stubtx01`. The Drop-in support is in the backend branch `chore/braintree-stub-dropin`
-  until it reaches `main`: until then start the run with
-  `VERIFY_BACKEND_REF=chore/braintree-stub-dropin verify up`.
+  `stubtx01`.
 
 ## Helpers
 
