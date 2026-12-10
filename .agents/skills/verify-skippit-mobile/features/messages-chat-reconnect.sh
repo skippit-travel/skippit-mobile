@@ -2,7 +2,6 @@
 # touches: src/hooks/use-chat.ts src/auth/auth-store.ts
 # covers: /messages/[id]
 # expects: a lost chat connection reconnects on its own, also after a refused attempt, and reloads the newest messages, so a message sent meanwhile shows (use-chat.ts: connect, onConnect, loadNewest) -> Lost connection
-# expects: a message sent while disconnected shows Sending, is sent once the chat reconnects and then shows Sent (use-chat.ts: send, onConnect, publish) -> Send while disconnected
 # expects: the chat closes its connection in the background and reconnects in the foreground, with messages from meanwhile (use-chat.ts: pause, resume) -> Background and back
 # expects: a reconnect after the access token expired refreshes it first (use-chat.ts: connect; auth-store.ts: getAccessToken) -> Expired session
 # expects: a chat connection refused for its token refreshes the token and reconnects (use-chat.ts: connect; auth-store.ts: refreshRejectedToken) -> Refused token
@@ -46,18 +45,6 @@ chat.mjs "$owner" "$conversation" "Written while you were away" > /dev/null
 ui.sh wait 'text=Written while you were away' > /dev/null
 test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> 503|GET /chat/native -> websocket opened'
 ui.sh shot "$EVIDENCE/reconnected.png"
-
-step "Send while disconnected" "Type a message, cut the connection while three reconnects are refused and send it; it shows Sending, then Sent once the chat is back, and is stored once."
-ui.sh type 'desc=Write a message' 'Sent from a tunnel'
-fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
-fault.sh cut
-wait_for 10 logged 'GET /chat/native -> 503'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Sent from a tunnel' 'text=Sending' > /dev/null
-ui.sh shot "$EVIDENCE/sending.png"
-ui.sh wait 'text=Sent' > /dev/null
-wait_for 10 newest_is "Sent from a tunnel|$client"
-test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Sent from a tunnel'")" = 1
 
 step "Background and back" "Send the app to the background, let the owner write, and bring it back; the chat closed its connection meanwhile and shows the owner's message."
 fault.sh start

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowDown, Info, SendHorizontal } from 'lucide-react-native';
@@ -27,7 +27,7 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
   const { t } = useI18n();
   const headerHeight = useHeaderHeight();
   const { bottom } = useSafeAreaInsets();
-  const { messages, loaded, hasMore, failed, hasNew, loadOlder, retry, send, setFollowing } = useChat(conversationId);
+  const { messages, loaded, hasMore, failed, hasNew, loadOlder, retry, send, setFollowing } = useChat(conversationId, useIsFocused());
   const [text, setText] = useState('');
   const [atBottom, setAtBottom] = useState(true);
   const list = useRef<FlatList<ChatMessage>>(null);
@@ -57,12 +57,14 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
             data={messages}
             keyExtractor={message => message.uuid ?? String(message.id)}
             renderItem={({ item }) => <MessageBubble message={item} mine={item.sender.id === me} showStatus={item === lastMine} />}
+            maintainVisibleContentPosition={atBottom ? undefined : { minIndexForVisible: 0 }}
             onEndReached={() => {
-              if (hasMore && !failed) void loadOlder();
+              if (hasMore && failed !== 'older') void loadOlder();
             }}
             onEndReachedThreshold={0.3}
+            ListHeaderComponent={failed === 'newest' ? <RequestFailed onRetry={retry} style={styles.older} /> : undefined}
             ListFooterComponent={
-              failed ? (
+              failed === 'older' ? (
                 <RequestFailed onRetry={retry} style={styles.older} />
               ) : hasMore ? (
                 <ActivityIndicator color={colors.primary} style={styles.older} />

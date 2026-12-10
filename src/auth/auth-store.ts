@@ -174,7 +174,7 @@ export function refreshRejectedToken(rejected: string) {
 }
 
 export async function logout() {
-  const bearer = hasPushDevice() ? await getAccessToken() : null;
+  const bearer = (await hasPushDevice()) ? await getAccessToken() : null;
   const token = refreshTokenValue;
   clearSession();
   if (bearer) await unregisterPushDevice(bearer);

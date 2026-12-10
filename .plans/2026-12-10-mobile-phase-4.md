@@ -55,10 +55,14 @@ status change. Tapping it opens the conversation or the trip. It builds on Phase
   connection per open chat, held in an external store read with `useSyncExternalStore`, like the
   web's `use-chat`.
 - Each connect reads a valid access token (refreshing an expired one). A refused `CONNECT` forces
-  one refresh before the next try. The client reconnects after a lost connection, and after each
-  reconnect reloads the newest page, so messages sent meanwhile appear.
-- The app going to the background closes the open chat's connection; coming back reopens it.
-- A message written while disconnected stays "Sending" and goes out when the connection is back.
+  one refresh before the next try. The client reconnects after a lost connection, and after every
+  connect reloads the newest page, so messages sent before the subscription appear.
+- The app going to the background closes the open chat's connection; coming back reopens it. A
+  chat covered by another screen (the trip opened from it) also counts as closed, so its pushes
+  show.
+- A message written while disconnected stays "Sending" and goes out when the connection is back,
+  also after leaving the chat and opening it again.
+- Scrolled up, the messages being read stay in place when a new one arrives.
 
 ### Push
 
@@ -116,19 +120,21 @@ the app's handler in the foreground, and a tap goes through the same launch path
   (backend pull request), instead of one request per conversation or an app-side read store.
 - `@stomp/stompjs` over React Native's WebSocket, with `forceBinaryWSFrames` and
   `appendMissingNULLonIncoming`, the settings React Native needs; one connection per open chat.
-- After a reconnect the chat reloads the newest page and drops its own messages that were
-  published but never echoed back. A message published at the moment the connection drops is
+- After a connect the chat reloads the newest page and drops its own messages that were
+  published on an earlier connection but never echoed back. A message published at the moment the connection drops is
   either saved, and in the reloaded page, or lost; the backend sends no acknowledgement that
   would tell which.
 - A failed older page waits for Try again; scrolling does not retry it.
 - The user id for "mine" comes from the access token's `jti` (the backend's user id), because a
   session started by sign-up carries no id token.
-- The permission is asked once per install, right after a sign-in, and remembered in the secure
-  store: Android reports an unasked permission as denied with "can ask again", the same as one
-  refused once.
+- The permission is asked once per install, right after a sign-in. On Android the app remembers
+  the ask in the secure store: Android reports an unasked permission as denied with "can ask
+  again", the same as one refused once. iOS reports both states correctly.
 - Push registration is best effort: a failure is ignored and the next sign-in or app start
-  registers again. Logout deletes the device with the session's last access token before it
-  revokes the refresh token.
+  registers again. Logout waits for a registration in progress, then deletes the token this
+  install registered, with the session's last access token, before it revokes the refresh token.
+  A logout that cannot reach the backend leaves the device registered until the next sign-in on
+  it moves the token to that account; removing it for good needs backend support.
 - In the foreground every push shows as a notification except a message for the open chat.
 - Notification taps and links share `+native-intent.tsx`: `pushPath` turns a push's data into
   the path a link opens; a cold start reads the tap from `getLastNotificationResponse`.

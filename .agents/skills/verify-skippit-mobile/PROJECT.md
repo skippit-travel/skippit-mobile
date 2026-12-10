@@ -228,6 +228,8 @@ emulator, the same address as on the host, through adb reverse.
   step needs a fresh open.
 - Android groups an app's notifications once two are showing, and a tap on a grouped row
   expands the group instead of opening the app: tap or clear each notification before the next.
+- A notification shown in the foreground drops down as a heads-up over the app's header for a
+  few seconds and takes taps there: `ui.sh gone` on its text waits until it is put away.
 - A dev build's cold start from a notification tap shows the dev client's launcher or its dev
   menu before the app; `push-message` steps past both. A release build opens the app at once.
 - Lists that load more pages ask for the next page as soon as the end is within half a screen:

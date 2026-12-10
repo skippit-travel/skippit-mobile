@@ -16,15 +16,16 @@ const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, fa
 const RECONNECT_DELAY_MS = 3000;
 const chatUrl = `${config.apiUrl.replace(/^http/, 'ws')}${paths.chatNative}`;
 const newUuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const subscribeNothing = () => () => undefined;
 
 function createChat(conversationId: string) {
+  const session = currentSession();
   let state = EMPTY_STATE;
   let following = true;
   let loading = false;
   let generation = 0;
   let client: Client | null = null;
   let paused = false;
-  let connectedBefore = false;
   let unsent: ChatMessage[] = [];
   let reading: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
@@ -39,21 +40,31 @@ function createChat(conversationId: string) {
     reading = api.put(paths.conversationRead(conversationId)).catch(() => undefined);
   }
 
-  async function loadNewest() {
+  async function loadNewest(unconfirmed: ChatMessage[]) {
     const started = ++generation;
     loading = true;
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
       if (started !== generation) return;
       const ids = new Set(slice.content.map(message => message.id));
+      const uuids = new Set(slice.content.map(message => message.uuid));
       const newestLoaded = slice.content[0]?.insertedAt ?? '';
-      const kept = state.messages.filter(message => message.pending || (!ids.has(message.id) && message.insertedAt > newestLoaded));
+      const kept = state.messages.filter(message =>
+        message.pending
+          ? !unconfirmed.includes(message) && !uuids.has(message.uuid)
+          : !ids.has(message.id) && message.insertedAt > newestLoaded,
+      );
       setState({ messages: [...kept, ...slice.content], loaded: true, hasMore: !slice.last, failed: null });
     } catch {
       if (started === generation) setState({ failed: 'newest' });
     } finally {
       if (started === generation) loading = false;
     }
+  }
+
+  function reload() {
+    // a message published on an earlier connection and never echoed was saved, and is in the page, or was lost
+    return loadNewest(state.messages.filter(message => message.pending && !unsent.includes(message)));
   }
 
   async function loadOlder() {
@@ -75,7 +86,8 @@ function createChat(conversationId: string) {
   function onMessage(frame: IMessage) {
     const message: MessageDef = JSON.parse(frame.body);
     if (message.uuid && state.messages.some(item => item.pending && item.uuid === message.uuid)) {
-      setState({ messages: state.messages.map(item => (item.pending && item.uuid === message.uuid ? message : item)) });
+      const others = state.messages.filter(item => item.id !== message.id);
+      setState({ messages: others.map(item => (item.pending && item.uuid === message.uuid ? message : item)) });
       return;
     }
     if (state.messages.some(item => item.id === message.id)) return;
@@ -93,7 +105,6 @@ function createChat(conversationId: string) {
   }
 
   function connect() {
-    const session = currentSession();
     let token: string | null = null;
     const stomp: Client = new Client({
       brokerURL: chatUrl,
@@ -108,13 +119,8 @@ function createChat(conversationId: string) {
       onConnect: () => {
         stomp.subscribe(paths.chatTopic(conversationId), onMessage);
         stomp.subscribe(paths.chatUpdatesTopic(conversationId), onUpdate);
-        if (connectedBefore) {
-          // a message published before the connection dropped is either saved, and in the reloaded page, or lost
-          setState({ messages: state.messages.filter(message => !message.pending || unsent.includes(message)) });
-          void loadNewest();
-          markRead();
-        }
-        connectedBefore = true;
+        void reload();
+        markRead();
         const queued = unsent;
         unsent = [];
         queued.forEach(publish);
@@ -128,12 +134,10 @@ function createChat(conversationId: string) {
   }
 
   function start() {
-    state = EMPTY_STATE;
     following = true;
-    connectedBefore = false;
     paused = false;
-    unsent = [];
-    void loadNewest();
+    setState({ hasNew: false });
+    void reload();
     markRead();
     connect();
   }
@@ -147,6 +151,7 @@ function createChat(conversationId: string) {
   }
 
   return {
+    session,
     subscribe(listener: () => void) {
       listeners.add(listener);
       if (listeners.size === 1) start();
@@ -169,7 +174,7 @@ function createChat(conversationId: string) {
       connect();
     },
     loadOlder,
-    retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
+    retry: () => (state.failed === 'older' ? loadOlder() : reload()),
     send(content: string, sender: UserTeaserDef) {
       const message: ChatMessage = { uuid: newUuid(), content, sender, status: 'SENT', insertedAt: new Date().toISOString(), pending: true };
       following = true;
@@ -193,7 +198,7 @@ AppState.addEventListener('change', appState => {
 
 function getChat(conversationId: string) {
   const existing = chats.get(conversationId);
-  if (existing) return existing;
+  if (existing?.session === currentSession()) return existing;
   const chat = createChat(conversationId);
   chats.set(conversationId, chat);
   return chat;
@@ -201,8 +206,8 @@ function getChat(conversationId: string) {
 
 export const isChatOpen = (conversationId: string) => chats.get(conversationId)?.isOpen() ?? false;
 
-export default function useChat(conversationId: string) {
+export default function useChat(conversationId: string, focused: boolean) {
   const chat = getChat(conversationId);
-  const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
+  const state = useSyncExternalStore(focused ? chat.subscribe : subscribeNothing, chat.getSnapshot);
   return { ...state, loadOlder: chat.loadOlder, retry: chat.retry, send: chat.send, setFollowing: chat.setFollowing };
 }

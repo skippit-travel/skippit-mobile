@@ -48,9 +48,9 @@ ui.sh wait 'text=We could not find this conversation.' > /dev/null
 ui.sh gone 'desc=Write a message' > /dev/null
 ui.sh shot "$EVIDENCE/not-found.png"
 
-step "History fails" "Reopen the app and the conversation while its messages fail to load once; the failure shows above the composer, and Try again shows them."
+step "History fails" "Reopen the app and the conversation while its messages fail to load, both on opening and on the chat connection's reload; the failure shows above the composer, and Try again shows them."
 app.sh restart
-fault.sh start GET "/api/conversations/$conversation/messages" 500
+fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500
 app.sh open "messages/$conversation"
 ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' > /dev/null
 ui.sh shot "$EVIDENCE/history-failed.png"
