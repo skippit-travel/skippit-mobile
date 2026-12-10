@@ -1,5 +1,5 @@
 # Open a skipper's profile: photo, facts, bio, photos, languages, licences and qualifications, trips, CV and the departure the booking needs.
-# touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/chip-list.tsx src/components/search/location-sheet.tsx
+# touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/chip-list.tsx src/components/search/location-sheet.tsx src/hooks/use-check-availability.ts
 # covers: /profiles/[id]
 # expects: an unknown skipper says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown skipper
 # expects: the profile shows the name and the facts line with the skipper type, New member and the member-since month (profiles/[id].tsx: SkipperProfileScreen) -> Open profile
@@ -8,6 +8,7 @@
 # expects: Qualifications lists each qualification by title, with no Download CV without a CV (profiles/[id].tsx: SkipperProfileScreen) -> Open profile
 # expects: with a completed trip, an area group and a CV the facts count the trip, Travels to names the area and Download CV opens the file outside the app (profiles/[id].tsx: SkipperProfileScreen) -> Trips and CV
 # expects: Request to book without a departure opens the departure list, and with one chosen it opens the booking step, which asks to log in and then shows the dates, guests and departure (product-screen.tsx: ProductScreen, location-sheet.tsx: LocationSheet) -> Departure
+# expects: after sending the request, Back from the payment step returns to the profile, which now shows the booked dates as Not available (use-check-availability.ts: refreshAvailability) -> Back to the listing
 
 s=verify-profiles-skipper
 owner=$s-owner@example.com
@@ -79,3 +80,10 @@ ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Lavrio' 'text=2' > /dev/null
 ui.sh shot "$EVIDENCE/book.png"
+
+step "Back to the listing" "Send the request and press Back on the payment step; the profile shows the booked dates as Not available."
+ui.sh tap 'desc=Request to book'
+ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
+adb shell input keyevent KEYCODE_BACK
+ui.sh wait 'desc=Download CV' 'text=Not available' > /dev/null
+ui.sh shot "$EVIDENCE/listing-booked.png"

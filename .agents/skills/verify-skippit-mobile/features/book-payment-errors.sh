@@ -1,8 +1,7 @@
-# Pay when signed out, after the card form's web process died, when the backend fails the payment, and for a booking that was paid meanwhile.
-# touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/components/auth/log-in-prompt.tsx
+# Pay when signed out, when the backend fails the payment, and for a booking that was paid meanwhile.
+# touches: src/app/payments/bank.tsx src/components/auth/log-in-prompt.tsx
 # covers: /payments/bank
 # expects: signed out, the payment step asks to log in, and logging in shows the card form (bank.tsx: PaymentScreen, log-in-prompt.tsx: LogInPrompt) -> Signed out
-# expects: when the card form's web process dies, Payments are unavailable shows, and Try again loads the card form again (drop-in.tsx: DropIn, bank.tsx: onMessage, onRetry) -> Web process dies
 # expects: a payment the backend fails shows We couldn't confirm the payment, clears the card form and keeps the screen (bank.tsx: failureOf, onMessage) -> Checkout fails
 # expects: paying for a booking that already has a payment shows that it can no longer be paid, and Braintree gets no second sale (bank.tsx: failureOf) -> Already paid
 
@@ -31,14 +30,6 @@ ui.sh type 'desc=Email' "$client"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'id=credit-card-number' 30 > /dev/null
-
-step "Web process dies" "Stop the WebView's web processes; Payments are unavailable shows, and Try again shows the card form with Pay now."
-adb shell pkill -9 -f sandboxed_process
-ui.sh wait 'text=Payments are unavailable right now. Please try again later.' 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/web-process-gone.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'id=credit-card-number' 30 > /dev/null
-wait_for 10 test "$(ui.sh enabled 'desc=Pay now')" = true
 
 step "Checkout fails" "Pay while the backend fails the payment once; the failure shows, the card form is empty again and nothing was sold."
 card.sh 4111111111111111

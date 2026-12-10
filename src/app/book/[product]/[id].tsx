@@ -17,6 +17,7 @@ import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import FactList from '@/components/product/fact-list';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
+import { refreshAvailability } from '@/hooks/use-check-availability';
 import { refreshTrips } from '@/hooks/use-trips-page';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
@@ -50,7 +51,7 @@ export default function BookScreen() {
   const { data: meInfo } = useSWR<{ isOwner?: boolean }>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<'failed' | 'unconfirmed'>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
@@ -58,7 +59,7 @@ export default function BookScreen() {
   async function onRequest() {
     if (!overview?.offer || !from || !to) return;
     setSending(true);
-    setFailed(false);
+    setFailure(undefined);
     try {
       const created = await api.post<CreatedBookingDef>(paths.bookings, {
         product: Number(id),
@@ -69,13 +70,15 @@ export default function BookScreen() {
         message: skipper ? message : undefined,
       });
       refreshTrips();
+      refreshAvailability(id);
       allowLeaving();
       const next = { bookingId: String(created.bookingId) };
       router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
-    } catch {
+    } catch (error) {
       refreshTrips();
+      refreshAvailability(id);
       mutate();
-      setFailed(true);
+      setFailure(error instanceof ApiError && error.status < 500 ? 'failed' : 'unconfirmed');
       setSending(false);
     }
   }
@@ -142,7 +145,7 @@ export default function BookScreen() {
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failed ? [t('BookRequest.failed')] : []} />
+        <Alert tone="error" messages={failure ? [t(failure === 'failed' ? 'BookRequest.failed' : 'app.book.unconfirmed')] : []} />
         <Button
           label={t('BookRequest.submit')}
           disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}

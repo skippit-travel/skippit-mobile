@@ -29,32 +29,36 @@ function failureOf(error: unknown): Failure {
 export default function PaymentScreen() {
   const { t } = useI18n();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
-  const webView = useRef<DropInHandle>(null);
   const { initialized, isAuthenticated } = useAuthenticated();
-  const {
-    data: clientToken,
-    error: tokenError,
-    mutate: retryToken,
-  } = useSWR<string, Error>(isAuthenticated ? paths.braintreeClientToken : null, {
+
+  if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
+  if (!isAuthenticated) return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
+  return <PaymentForm bookingId={bookingId} />;
+}
+
+function PaymentForm({ bookingId }: { bookingId: string }) {
+  const { t } = useI18n();
+  const webView = useRef<DropInHandle>(null);
+  const { data: clientToken, error: tokenError, mutate: retryToken } = useSWR<string, Error>(paths.braintreeClientToken, {
     revalidateIfStale: false,
     revalidateOnReconnect: false,
   });
   const [ready, setReady] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
-  const [paying, setPaying] = useState(false);
+  const [payStep, setPayStep] = useState<'nonce' | 'checkout'>();
   const [failure, setFailure] = useState<Failure>();
   const unavailable = !!tokenError || startFailed;
-  const allowLeaving = usePreventRemove(paying);
+  const allowLeaving = usePreventRemove(!!payStep);
   const headerHeight = useHeaderHeight();
 
   function onRetry() {
     setStartFailed(false);
     setReady(false);
-    if (tokenError) retryToken();
+    retryToken(undefined);
   }
 
   function onPay() {
-    setPaying(true);
+    setPayStep('nonce');
     setFailure(undefined);
     webView.current?.injectJavaScript(requestNonce);
   }
@@ -64,9 +68,10 @@ export default function PaymentScreen() {
     if (message.type === 'failed') {
       setStartFailed(true);
       setReady(false);
-      return setPaying(false);
+      return setPayStep(step => (step === 'checkout' ? step : undefined));
     }
-    if (message.type === 'invalid') return setPaying(false);
+    if (message.type === 'invalid') return setPayStep(undefined);
+    setPayStep('checkout');
     try {
       await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
       refreshTrips();
@@ -75,12 +80,9 @@ export default function PaymentScreen() {
     } catch (error) {
       setFailure(failureOf(error));
       webView.current?.injectJavaScript(clearCard);
-      setPaying(false);
+      setPayStep(undefined);
     }
   }
-
-  if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  if (!isAuthenticated) return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
@@ -102,7 +104,7 @@ export default function PaymentScreen() {
       )}
       {!unavailable && (
         <SafeAreaView edges={['bottom']} style={styles.bar}>
-          <Button label={t('BankPage.pay')} disabled={!ready || paying} onPress={onPay} />
+          <Button label={t('BankPage.pay')} disabled={!ready || !!payStep} onPress={onPay} />
           <View style={styles.secure}>
             <Lock size={14} color={colors.muted} />
             <Text style={styles.secureText}>{t('BankPage.secure')}</Text>

@@ -252,6 +252,7 @@ const en = {
   'app.product.not.found': 'We could not find this listing.',
   'app.yacht.equipment.other': 'Other',
   'app.book.signed.out': 'Log in to send your booking request.',
+  'app.book.unconfirmed': 'We couldn’t confirm your booking request. Check your trips before you try again.',
   'app.trips.signed.out': 'Log in to see your trips.',
   'app.payment.signed.out': 'Log in to pay for your booking.',
   'app.trip.not.found': 'We could not find this trip.',
