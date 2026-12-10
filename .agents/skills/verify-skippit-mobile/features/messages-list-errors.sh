@@ -50,23 +50,10 @@ conversations=$(for n in $(seq 1 11); do
   echo "$id"
 done)
 
-step "List refresh fails" "With eleven conversations started, pull down while the refresh fails once, then tap Try again; the newest conversations replace the empty text."
-fault.sh start GET /api/conversations 500
-ui.sh swipe "$empty" down
-ui.sh wait "$failed" 'text=Try again' > /dev/null
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Conversation 11, message 1' > /dev/null
-ui.sh gone "$failed" > /dev/null
-fault.sh start GET /api/conversations 500
-ui.sh swipe 'text=Conversation 11, message 1' down
-ui.sh wait "$failed" 'text=Try again' 'text=Conversation 11, message 1' > /dev/null
-ui.sh shot "$EVIDENCE/refresh-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh gone "$failed" > /dev/null
-ui.sh wait 'text=Conversation 11, message 1' > /dev/null
-
-step "Next page fails" "Fling to the end while the second page fails once; the failure shows at the end, and Try again shows the oldest conversation."
+step "Next page fails" "With eleven conversations started, pull the list down while the second page fails once; the failure shows at the end of the list, and Try again shows the oldest conversation."
 fault.sh start GET '/api/conversations?page=1' 500
+ui.sh swipe "$empty" down
+ui.sh wait 'text=Conversation 11, message 1' > /dev/null
 ui.sh fling 4
 ui.sh scroll 'text=Try again' 4
 ui.sh wait "$failed" > /dev/null
@@ -74,3 +61,13 @@ ui.sh shot "$EVIDENCE/page-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh scroll 'text=Conversation 1, message 1' 4
 ui.sh gone "$failed" > /dev/null
+
+step "List refresh fails" "Back at the top, pull down while the first page fails once; the conversations stay with the failure above them, and Try again removes it."
+ui.sh scroll 'text=Conversation 11, message 1' 6 up
+fault.sh start GET '/api/conversations?page=0' 500
+ui.sh swipe 'text=Conversation 11, message 1' down
+ui.sh wait "$failed" 'text=Try again' 'text=Conversation 11, message 1' > /dev/null
+ui.sh shot "$EVIDENCE/refresh-failed.png"
+ui.sh tap 'text=Try again'
+ui.sh gone "$failed" > /dev/null
+ui.sh wait 'text=Conversation 11, message 1' > /dev/null

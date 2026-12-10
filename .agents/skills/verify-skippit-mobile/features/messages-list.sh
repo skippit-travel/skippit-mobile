@@ -10,13 +10,14 @@
 # expects: the newest conversation comes first (messages.tsx: ConversationsPage) -> Pull to refresh
 # expects: a card opens its conversation, and coming back shows it read, as the backend stored it (conversation-card.tsx: ConversationCard, use-conversations-page.ts: refreshConversations) -> Open and come back
 # expects: a card whose last message is mine is not marked Unread (conversation-card.tsx: ConversationCard) -> Last message mine
-# expects: the list loads ten conversations first and the next ten when the end is reached, and stops after the last page (messages.tsx: ConversationsList, ConversationsPage) -> Next page
+# expects: the list loads ten conversations first and the next ten once its end is within half a screen, and stops after the last page (messages.tsx: ConversationsList, ConversationsPage) -> Next page
 
 s=verify-messages-list
 client=$s-client@example.com
 owner=$s-owner@example.com
 
 cleanup() {
+  fault.sh stop
   db.sh "delete from skp_booking where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
   for id in ${older:-} ${conversation:-}; do conversation.sh delete "$id" || true; done
   skipper.sh delete "$s" > /dev/null || true
@@ -57,14 +58,16 @@ dates="$(date -d "$from" +%d) - $(date -d "$to" '+%d %b'), ${to:0:4}"
 time=$(adb shell "date -d @$(date -d "$(jq -er .lastMessage.insertedAt <<< "$teaser")" +%s) +%H:%M" | tr -d '\r')
 
 step "Pull to refresh" "Pull Messages down after a booking started a conversation; it comes first, marked Unread, with the owner's name, the reply, its time and the booked dates."
+fault.sh start
 ui.sh swipe 'text=No messages yet. Conversations start when a booking is requested.' down
 ui.sh wait "desc=$name, Unread" 'text=See you on board' "text=$time" "text=$dates" > /dev/null
 ui.sh shot "$EVIDENCE/unread.png"
-test "$(ui.sh has 'text=Conversation 10, message 1')" = true
+ui.sh dump "$EVIDENCE/list.xml"
+test "$(grep -o 'text="See you on board"\|text="Conversation 10, message 1"' "$EVIDENCE/list.xml" | head -1)" = 'text="See you on board"'
 api.sh --as "$client" GET '/api/conversations?page=0' | jq -e --argjson id "$conversation" '.content[0].id == $id and .content[0].lastMessage.status == "SENT"' > /dev/null
 
 step "Open and come back" "Open the unread card and go back; the card is no longer Unread and the owner's reply is stored as READ."
-ui.sh tap "desc=$name, Unread@0"
+ui.sh tap "desc=$name, Unread"
 ui.sh wait 'text=See you on board' 'text=Hello from the client' 'desc=Write a message' > /dev/null
 adb shell input keyevent KEYCODE_BACK
 ui.sh wait "desc=$name" 'text=See you on board' > /dev/null
@@ -81,8 +84,7 @@ adb shell input keyevent KEYCODE_BACK
 ui.sh wait "desc=$name" 'text=Thanks, see you' > /dev/null
 ui.sh shot "$EVIDENCE/mine.png"
 
-step "Next page" "Fling to the end of the list; the eleventh, oldest conversation loads from the second page and no third page is asked for."
-fault.sh start
+step "Next page" "Fling to the end of the list; the eleventh, oldest conversation came with the second page and no third page was asked for."
 ui.sh fling 4
 ui.sh scroll 'text=Conversation 1, message 1' 4
 fault.sh log > "$EVIDENCE/requests.txt"
