@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router, useNavigation } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
-import { socialLogin, socialProviders, type SocialProvider } from '@/auth/social-login';
+import { providerNames, socialLogin, socialProviders, type SocialProvider } from '@/auth/social-login';
 import SocialButton from '@/components/auth/social-button';
 import Alert from '@/components/general/alert';
 import useI18n from '@/i18n/use-i18n';
@@ -12,8 +12,6 @@ import { leaveAuth } from '@/utils/leave-auth';
 import type SettingsDef from '@/utils/shapes/settings-def';
 
 type Props = { roles: string[]; redirect?: string };
-
-const providerNames: Record<SocialProvider, string> = { google: 'Google', facebook: 'Facebook', apple: 'Apple' };
 
 const isNameMissing = () =>
   api.get<SettingsDef>(paths.settingsPersonal).then(

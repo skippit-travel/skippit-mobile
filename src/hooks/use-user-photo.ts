@@ -8,8 +8,5 @@ type NoPhoto = { original?: undefined };
 export default function useUserPhoto() {
   const { isAuthenticated } = useAuthenticated();
   const { data, mutate } = useSWR<ImageDef | NoPhoto>(isAuthenticated ? paths.settingsImage : null);
-  return {
-    photo: data?.original ? data : undefined,
-    setPhoto: (photo: ImageDef | undefined) => mutate(photo ?? {}, { revalidate: false }),
-  };
+  return { photo: data?.original ? data : undefined, reload: () => mutate() };
 }

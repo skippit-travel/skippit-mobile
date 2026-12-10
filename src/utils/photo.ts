@@ -3,7 +3,6 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
-import type ImageDef from '@/utils/shapes/image-def';
 
 const MAX_SIZE = 1440;
 
@@ -19,5 +18,5 @@ export async function uploadUserPhoto(asset: ImagePickerAsset) {
   const form = new FormData();
   form.append('uploadType', 'USER');
   form.append('file', new File(uri));
-  return api.post<ImageDef>(paths.media, form);
+  return api.post(paths.media, form);
 }

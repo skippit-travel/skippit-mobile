@@ -21,7 +21,7 @@ const squarePhoto: ImagePickerOptions = { mediaTypes: 'images', allowsEditing: t
 
 const UserPhoto = ({ name }: { name?: string }) => {
   const { t } = useI18n();
-  const { photo, setPhoto } = useUserPhoto();
+  const { photo, reload } = useUserPhoto();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -40,7 +40,9 @@ const UserPhoto = ({ name }: { name?: string }) => {
   const upload = (pick: () => Promise<ImagePickerResult>) =>
     save(async () => {
       const { assets } = await pick();
-      if (assets) await setPhoto(await uploadUserPhoto(assets[0]));
+      if (!assets) return;
+      await uploadUserPhoto(assets[0]);
+      await reload();
     }, 'upload.failed');
 
   async function onTake() {
@@ -55,7 +57,7 @@ const UserPhoto = ({ name }: { name?: string }) => {
   const onDelete = (id?: number) =>
     save(async () => {
       await api.del(paths.mediaFile(id));
-      await setPhoto(undefined);
+      await reload();
     }, 'upload.delete.failed');
 
   return (

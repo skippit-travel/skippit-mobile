@@ -85,7 +85,7 @@ provider answer.
 
 ### Backend (skippit-backend)
 
-`DELETE /api/users` answers 500 for every account. It is fixed, and it also ends every session of
+`DELETE /api/users` answers 500 for every account. skippit-backend#69 fixes it, and it also ends every session of
 the account and removes its push devices, in one transaction.
 
 ### Verification

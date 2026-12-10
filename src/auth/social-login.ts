@@ -1,5 +1,4 @@
 import { Platform } from 'react-native';
-import { CodedError } from 'expo';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import api from '@/actions/api';
@@ -8,6 +7,8 @@ import { paths } from '@/actions/paths';
 import { config } from '@/utils/config';
 
 export type SocialProvider = 'google' | 'facebook' | 'apple';
+export const providerNames: Record<SocialProvider, string> = { google: 'Google', facebook: 'Facebook', apple: 'Apple' };
+
 type Credential = { idToken: string; firstName?: string; lastName?: string } | { fbAccessToken: string };
 
 const isIos = Platform.OS === 'ios';
@@ -55,7 +56,7 @@ async function signInWithApple(): Promise<Credential | null> {
     if (!identityToken) throw new Error('Apple sent no ID token');
     return { idToken: identityToken, firstName: fullName?.givenName ?? undefined, lastName: fullName?.familyName ?? undefined };
   } catch (error) {
-    if (error instanceof CodedError && error.code === 'ERR_REQUEST_CANCELED') return null;
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_REQUEST_CANCELED') return null;
     throw error;
   }
 }

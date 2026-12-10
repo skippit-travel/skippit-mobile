@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { AppleAuthenticationButton, AppleAuthenticationButtonStyle, AppleAuthenticationButtonType } from 'expo-apple-authentication';
-import { isAppleSdkUsed, type SocialProvider } from '@/auth/social-login';
+import { isAppleSdkUsed, providerNames, type SocialProvider } from '@/auth/social-login';
 import SocialIcon from '@/components/auth/social-icon';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
@@ -20,7 +20,7 @@ const SocialButton = ({ provider, onPress, disabled }: Props) => {
       />
     );
   }
-  const label = t(`auth.social.${provider}`);
+  const label = t('app.auth.social.continue', { provider: providerNames[provider] });
   return (
     <Pressable
       accessibilityRole="button"
