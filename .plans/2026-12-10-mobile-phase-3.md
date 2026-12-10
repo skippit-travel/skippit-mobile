@@ -78,8 +78,9 @@ The stub change is its own pull request in skippit-backend.
 ### Verification
 
 New recipes: `book-request`, `book-request-rules`, `book-request-timeout`, `book-payment`,
-`book-payment-declined`, `book-payment-errors`, `book-payment-web-process`, `trips-list`, `trips-detail` and `trips-detail-yacht`; `app-tabs`,
-`profiles-skipper` and `profiles-yacht` follow the new Trips tab and booking step. `verify up` writes
+`book-payment-declined`, `book-payment-errors`, `book-payment-web-process`, `trips-list`,
+`trips-errors`, `trips-detail` and `trips-detail-yacht`; `app-tabs`, `profiles-skipper` and
+`profiles-yacht` follow the new Trips tab and booking step. `verify up` writes
 the WebView flags on the run's emulator and forwards the stub's TLS port. Until the backend pull
 request merges, the run uses its branch through `VERIFY_BACKEND_REF`. `bin/card.sh` types a card
 into the Drop-in one key at a time, because its fields reformat while typing.
