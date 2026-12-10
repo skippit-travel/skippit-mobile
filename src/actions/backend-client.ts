@@ -39,13 +39,10 @@ export async function backendFetch<T>(method: Method, path: string, { body, quer
   if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
     throw new Error(`Backend requests take a relative endpoint path, got "${path}"`);
   }
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Skippit-Client': 'native' };
   if (typeof body === 'string') headers['Content-Type'] = 'text/plain';
   else if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (method !== 'GET' && AUTHENTICATION_PATH.test(path)) {
-    headers['X-Skippit-Request'] = '1';
-    headers['X-Skippit-Client'] = 'native';
-  }
+  if (method !== 'GET' && AUTHENTICATION_PATH.test(path)) headers['X-Skippit-Request'] = '1';
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${config.apiUrl}${path}${queryString(query)}`, {
     method,

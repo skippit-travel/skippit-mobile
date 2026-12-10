@@ -120,8 +120,9 @@ barrel files: import each module from its own path.
 ## Gotchas
 
 - `backend-client.ts` refuses absolute URLs, so the bearer token never reaches another host. It
-  adds `X-Skippit-Request: 1` and `X-Skippit-Client: native` to every non-GET `/authentication`
-  request and sends no cookies: the backend then returns the refresh token in the body and
+  sends `X-Skippit-Client: native` on every request, adds `X-Skippit-Request: 1` to every
+  non-GET `/authentication` request and sends no cookies: the backend then returns the refresh
+  token in the body (also from `/api/settings/personal` name, email and password changes) and
   skips its Origin check. Never send an `Origin` header.
 - Every response that carries tokens (`token_type: "Bearer"`: login, register, confirm,
   password change) starts a new session in `api.ts`, and the refresh token is replaced in the
