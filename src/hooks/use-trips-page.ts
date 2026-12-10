@@ -5,6 +5,6 @@ import type PageDef from '@/utils/shapes/page-def';
 
 export const refreshTrips = () => mutate(key => Array.isArray(key) && key[0] === paths.userBookings);
 
-export default function useTripsPage(page: number, enabled = true) {
-  return useSWR<PageDef<BookingDef>, Error>(enabled ? [paths.userBookings, { page }] : null);
+export default function useTripsPage(page: number) {
+  return useSWR<PageDef<BookingDef>, Error>([paths.userBookings, { page }]);
 }

@@ -3,13 +3,16 @@
 # covers: /book/[product]/[id], /book/success
 # expects: signed out, the booking step asks to log in, and logging in comes back to the same booking step (book/[product]/[id].tsx: BookScreen, login.tsx: LoginScreen) -> Log in to book
 # expects: the listing's owner sees the request with Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Log in to book
-# expects: dates the listing is not free on show Not available and keep Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
+# expects: dates the listing is not free on show Not available and keep Request to book disabled, also when their price showed before they were taken (book/[product]/[id].tsx: BookScreen) -> Not available
+# expects: a booking link without guests shows Not available (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
 # expects: a yacht request has no departure and no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
 # expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message (book/[product]/[id].tsx: onRequest) -> Skip payment
+# expects: a login link whose redirect is not an app path logs in and stays in the app (login.tsx: LoginScreen) -> Outside redirect
 
 s=verify-book-request-rules
 owner=$s-owner@example.com
+client=$s-client@example.com
 admin=verify-fixture-admin@example.com
 export LC_ALL=C
 from=$(date -d '+125 days' +%F)
@@ -20,12 +23,13 @@ cleanup() {
   fault.sh stop
   api.sh --as "$admin" PUT /api/admin/settings "$(jq -c '.skipPayment = false' <<< "$settings")" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
-  db.sh "delete from skp_booking where product_fk = (select id from skp_product where name = '$s-yacht')" > /dev/null || true
+  db.sh "delete from skp_booking where product_fk = (select id from skp_yacht where name = '$s-yacht')" > /dev/null || true
   yacht.sh delete "$s-yacht" > /dev/null || true
 }
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 yacht=$(yacht.sh create "$s-yacht" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
+account.sh create "$client" user Verify Client > /dev/null
 name=$(api.sh --as "$owner" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=LAV" | jq -er .product.name)
 
 step "Log in to book" "Open the booking step signed out; it asks to log in, and logging in as the listing's owner comes back to it with Request to book disabled."
@@ -41,12 +45,18 @@ ui.sh wait 'text=Your trip' "text=$name" > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/owner.png"
 
-step "Not available" "Open the booking step for days the skipper is not free; Not available shows and Request to book stays disabled."
-app.sh open "book/skippers/$id?from=$(date -d '+200 days' +%F)&to=$(date -d '+202 days' +%F)&guests=2&departure=LAV"
+step "Not available" "Leave the booking step, let another guest take its dates and open it again; Not available replaces the price shown before and Request to book stays disabled. A link without guests is not available either."
+adb shell input keyevent KEYCODE_BACK
+ui.sh gone 'text=Your trip' > /dev/null
+api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" > /dev/null
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/not-available.png"
+app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=LAV"
+ui.sh wait 'text=Not available' > /dev/null
+ui.sh gone 'text=Your trip' > /dev/null
 
 step "Price fails" "Open the booking step while the price fails once; Something went wrong shows, and Try again shows the trip."
 fault.sh start GET /api/bookings/overview 500
@@ -69,3 +79,13 @@ ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Request sent' 'desc=View your trip' 30 > /dev/null
 ui.sh shot "$EVIDENCE/skipped-payment.png"
 test "$(db.sh "select guests || ' ' || coalesce(conversation_fk::text, 'none') from skp_booking where product_fk = $yacht")" = '3 none'
+
+step "Outside redirect" "Signed out, open the login with a redirect to a website and log in; the app stays open on its tabs."
+app.sh reset
+app.sh open 'auth/login?redirect=https%3A%2F%2Fexample.com%2F'
+ui.sh type 'desc=Email' "$client"
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'desc=Explore' 'desc=Profile' > /dev/null
+adb shell dumpsys window | grep mCurrentFocus | grep -q gr.skippit.app
+ui.sh shot "$EVIDENCE/outside-redirect.png"

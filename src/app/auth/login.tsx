@@ -31,7 +31,7 @@ export default function LoginScreen() {
       setError(undefined);
       try {
         await api.post(paths.authToken, { grant_type: 'password', scope: 'token idtoken', username, password });
-        if (redirect) router.dismissTo(redirect as Href);
+        if (redirect && /^\/(?!\/)/.test(redirect)) router.dismissTo(redirect as Href);
         else router.dismissAll();
       } catch (err) {
         setError(err instanceof ApiError ? t(`auth.login.${err.status}`, { _: t('app.request.failed') }) : t('app.request.failed'));

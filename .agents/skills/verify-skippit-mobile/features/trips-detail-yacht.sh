@@ -1,6 +1,7 @@
 # Open a yacht trip in high season, and a trip of another guest.
-# touches: src/app/trips/[id].tsx src/components/booking/product-summary.tsx
+# touches: src/app/trips/[id].tsx src/components/booking/product-summary.tsx src/app/auth/login.tsx
 # covers: /trips/[id]
+# expects: signed out, a trip link asks to log in, and logging in opens the trip (trips/[id].tsx: TripScreen) -> Yacht trip
 # expects: a yacht trip names the listing a Yacht, and a trip in the high season shows High season with its refund dates (trips/[id].tsx: TripScreen, product-summary.tsx: ProductSummary) -> Yacht trip
 # expects: another guest's trip shows We could not find this trip (trips/[id].tsx: TripScreen) -> Not yours
 
@@ -10,7 +11,7 @@ other=$s-other@example.com
 export LC_ALL=C
 
 cleanup() {
-  db.sh "delete from skp_booking where product_fk = (select id from skp_product where name = '$s')" > /dev/null || true
+  db.sh "delete from skp_booking where product_fk = (select id from skp_yacht where name = '$s')" > /dev/null || true
   yacht.sh delete "$s" > /dev/null || true
 }
 
@@ -25,15 +26,15 @@ jq -e '.isHighSeason' > /dev/null <<< "$trip"
 full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$trip")" '+%-d %B')
 partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$trip")" '+%-d %B')
 
-step "Yacht trip" "Log in and open the yacht trip in July; it names the yacht a Yacht, shows the dates and four guests, then High season with its refund dates."
+step "Yacht trip" "Open the yacht trip in July signed out and log in from it; it names the yacht a Yacht, shows the dates and four guests, then High season with its refund dates."
 app.sh reset
-ui.sh tap 'desc=Profile'
+app.sh open "trips/$booking"
+ui.sh wait 'text=Log in to see your trips.' > /dev/null
+ui.sh shot "$EVIDENCE/signed-out.png"
 ui.sh tap 'desc=Log in'
 ui.sh type 'desc=Email' "$client"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
-app.sh open "trips/$booking"
 ui.sh wait "text=Booking #$booking" "text=$s" 'text=Yacht' 'text=Sat, 10 Jul 2027' 'text=Tue, 13 Jul 2027' 'text=4' > /dev/null
 ui.sh shot "$EVIDENCE/yacht-trip.png"
 ui.sh scroll "text=No refund after $partial" > /dev/null

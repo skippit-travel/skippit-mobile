@@ -68,7 +68,7 @@ const PUBLIC_API = /^\/api\/(commons|search|product|availability)(\/|$)/;
 
 const isUserData = (key: unknown) => {
   const path = Array.isArray(key) ? key[0] : key;
-  return typeof path === 'string' && path.startsWith('/api/') && !PUBLIC_API.test(path);
+  return typeof path === 'string' && path.startsWith('/api/') && (!PUBLIC_API.test(path) || path.endsWith('/me-info'));
 };
 
 function endSession(revalidate: boolean) {

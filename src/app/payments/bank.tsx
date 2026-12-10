@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Lock } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import useSWR from 'swr';
@@ -8,7 +9,7 @@ import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
-import { Heading, Paragraph } from '@/components/general/typography';
+import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import DropIn, { clearCard, requestNonce, type DropInHandle, type DropInMessage } from '@/components/payment/drop-in';
 import { refreshTrips } from '@/hooks/use-trips-page';
 import useI18n from '@/i18n/use-i18n';
@@ -31,12 +32,20 @@ export default function PaymentScreen() {
     data: clientToken,
     error: tokenError,
     isValidating,
+    mutate: retryToken,
   } = useSWR<string, Error>(paths.braintreeClientToken, { revalidateOnReconnect: false });
   const [ready, setReady] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const [paying, setPaying] = useState(false);
   const [failure, setFailure] = useState<Failure>();
   const unavailable = !!tokenError || startFailed;
+  const allowLeaving = usePreventRemove(paying);
+  const headerHeight = useHeaderHeight();
+
+  function onRetry() {
+    setStartFailed(false);
+    retryToken();
+  }
 
   function onPay() {
     setPaying(true);
@@ -51,6 +60,7 @@ export default function PaymentScreen() {
     try {
       await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
       refreshTrips();
+      allowLeaving();
       router.replace({ pathname: '/book/success', params: { bookingId } });
     } catch (error) {
       setFailure(failureOf(error));
@@ -60,12 +70,17 @@ export default function PaymentScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <View style={styles.header}>
         <Heading>{t('BankPage.title')}</Heading>
         <Alert tone="error" messages={failure ? [t(`BankPage.${failure}`)] : []} />
       </View>
-      {unavailable && <Paragraph style={styles.unavailable}>{t('BankPage.unavailable')}</Paragraph>}
+      {unavailable && (
+        <View style={styles.unavailable}>
+          <Paragraph>{t('BankPage.unavailable')}</Paragraph>
+          <TextLink onPress={onRetry}>{t('app.retry')}</TextLink>
+        </View>
+      )}
       {!unavailable && (
         <View style={styles.form}>
           {clientToken && !isValidating && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
@@ -81,14 +96,14 @@ export default function PaymentScreen() {
           </View>
         </SafeAreaView>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   header: { gap: space(3), paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(3) },
-  unavailable: { paddingHorizontal: space(5) },
+  unavailable: { gap: space(2), paddingHorizontal: space(5) },
   form: { flex: 1, paddingHorizontal: space(3) },
   loading: { ...StyleSheet.absoluteFill },
   bar: { gap: space(2), paddingHorizontal: space(5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.line },

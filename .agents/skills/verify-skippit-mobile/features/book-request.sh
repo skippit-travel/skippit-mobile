@@ -6,6 +6,8 @@
 # expects: the message field has its description, and the cancellation policy lists the full, partial and no refund dates (text-field.tsx: TextField, cancellation-policy.tsx: CancellationPolicy) -> Review request
 # expects: the note says the booking is confirmed when the host accepts and nothing is charged until then (book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: a request the backend refuses shows We could not send your booking request and keeps the screen (book/[product]/[id].tsx: onRequest) -> Request fails
+# expects: Back does nothing while the request is sent, so the payment step follows the request (book/[product]/[id].tsx: BookScreen) -> Send request
+# expects: the keyboard keeps the message field and Request to book in view while typing (book/[product]/[id].tsx: BookScreen) -> Request fails
 # expects: Request to book sends the dates, guests, departure and message; the message opens the conversation with the skipper, and the payment step replaces the booking step (book/[product]/[id].tsx: onRequest) -> Send request
 
 s=verify-book-request
@@ -49,6 +51,7 @@ ui.sh shot "$EVIDENCE/review-policy.png"
 
 step "Request fails" "Write a message and send the request while the backend fails it once; the failure shows and the screen stays."
 ui.sh type 'desc=Message your skipper' "$message"
+ui.sh shot "$EVIDENCE/message-keyboard.png"
 ui.sh hide-keyboard
 fault.sh start POST /api/bookings 500
 ui.sh tap 'desc=Request to book'
@@ -56,8 +59,11 @@ ui.sh wait 'text=We could not send your booking request. Please try again.' 'des
 ui.sh shot "$EVIDENCE/request-failed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
-step "Send request" "Send the request again; the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, and back leaves the payment step for Explore."
+step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, and back leaves the payment step for Explore."
+fault.sh start POST /api/bookings +4
 ui.sh tap 'desc=Request to book'
+adb shell input keyevent KEYCODE_BACK
+ui.sh wait 'desc=Message your skipper' > /dev/null
 ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
 ui.sh shot "$EVIDENCE/payment.png"
 booking=$(db.sh "select date_from::date || ' ' || date_to::date || ' ' || guests || ' ' || departure_fk || ' ' || book_status || ' ' || payment_status || ' ' || conversation_fk from skp_booking where product_fk = $id" | tee "$EVIDENCE/booking.txt")

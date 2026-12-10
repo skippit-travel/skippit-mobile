@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import useSWR from 'swr';
 import api, { ApiError } from '@/actions/api';
@@ -43,12 +44,14 @@ export default function BookScreen() {
     error,
     mutate,
   } = useSWR<BookingOverviewDef, Error>(
-    isAuthenticated && from && to ? [paths.bookingsOverview, { product: id, from, to, guests, departure }] : null
+    isAuthenticated && from && to && guests ? [paths.bookingsOverview, { product: id, from, to, guests, departure }] : null
   );
   const { data: meInfo } = useSWR<{ isOwner?: boolean }>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const allowLeaving = usePreventRemove(sending);
+  const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
 
   async function onRequest() {
@@ -65,6 +68,7 @@ export default function BookScreen() {
         message: skipper ? message : undefined,
       });
       refreshTrips();
+      allowLeaving();
       const next = { bookingId: String(created.bookingId) };
       router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
     } catch {
@@ -88,10 +92,10 @@ export default function BookScreen() {
     );
   }
 
-  const unavailable = !from || !to || (error instanceof ApiError && error.status === 404);
+  const unavailable = !from || !to || !guests || (error instanceof ApiError && error.status === 404);
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Heading>{t('BookRequest.title')}</Heading>
         {unavailable && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
@@ -102,7 +106,7 @@ export default function BookScreen() {
           </View>
         )}
         {!overview && !error && !unavailable && <ActivityIndicator color={colors.primary} />}
-        {overview && (
+        {overview && !unavailable && (
           <>
             <ProductSection title={t('BookRequest.details.title')}>
               <FactList
@@ -145,9 +149,9 @@ export default function BookScreen() {
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
         <Alert tone="error" messages={failed ? [t('BookRequest.failed')] : []} />
-        <Button label={t('BookRequest.submit')} disabled={!overview?.offer || !!meInfo?.isOwner || sending} onPress={onRequest} />
+        <Button label={t('BookRequest.submit')} disabled={!overview?.offer || unavailable || !!meInfo?.isOwner || sending} onPress={onRequest} />
       </SafeAreaView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
