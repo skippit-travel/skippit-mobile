@@ -15,6 +15,7 @@ to=$(date -d '+141 days' +%F)
 
 cleanup() {
   fault.sh stop
+  db.sh "delete from skp_booking where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
 }
 
@@ -59,6 +60,7 @@ ui.sh shot "$EVIDENCE/approved.png"
 transaction=$(db.sh "select braintree_id from skp_booking where id = $booking")
 curl -fsS "$stub/settles" | jq -e --argjson n "$settles" --arg t "$transaction" 'length == $n + 1 and last == $t' > /dev/null
 adb shell input keyevent KEYCODE_BACK
+ui.sh gone "text=Booking #$booking" > /dev/null
 ui.sh wait "desc=$name #$booking" 'text=Approved' 'text=Payment confirmed' > /dev/null
 ui.sh shot "$EVIDENCE/trips-approved.png"
 ui.sh tap "desc=$name #$booking"
