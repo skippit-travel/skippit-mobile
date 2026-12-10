@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # doctor.sh: read-only check that the environment is this run's and healthy: the run's record, the emulator this run
-# started (booted, the app installed, both ports reversed), Metro of this run answering, the backend stack's services
-# running, the backend API and Mailpit answering. Never adopts anything.
+# started (booted, the app installed, both ports reversed), the fault proxy and Metro of this run answering, the backend
+# stack's services running, the backend API and Mailpit answering. Never adopts anything.
 set -uo pipefail
 source "$(dirname "$0")/common.sh"
 source "$VERIFY_SKILL/bin/env.sh"
 [[ -f $RUN/stack.env ]] || { echo "doctor: FAIL: no run $VERIFY_RUN_ID recorded; run bin/verify up" >&2; exit 1; }
 project=$(recorded backend-project)
 port=$(recorded metro-port)
+proxy_port=$(recorded fault-proxy-port)
 failed=0
 alive "$RUN/emulator.pid" && echo "doctor: ok: emulator of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the emulator this run started is gone" >&2; failed=1; }
 probe "emulator booted" device_ready || failed=1
 probe "app $PACKAGE installed" adb shell pm path "$PACKAGE" || failed=1
-probe "API and Metro ports reversed into the emulator" bash -c "out=\$(adb reverse --list); grep -q 'tcp:$API_PORT tcp:$API_PORT' <<< \"\$out\" && grep -q 'tcp:$port tcp:$port' <<< \"\$out\"" || failed=1
+probe "API port (through the fault proxy) and Metro port reversed into the emulator" bash -c "out=\$(adb reverse --list); grep -q 'tcp:$API_PORT tcp:$proxy_port' <<< \"\$out\" && grep -q 'tcp:$port tcp:$port' <<< \"\$out\"" || failed=1
+alive "$RUN/fault-proxy.pid" && echo "doctor: ok: fault proxy of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the fault proxy of this run is gone" >&2; failed=1; }
+probe "fault proxy at port $proxy_port" curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/" || failed=1
 alive "$RUN/metro.pid" && echo "doctor: ok: Metro of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: Metro of this run is gone" >&2; failed=1; }
 probe "Metro at $METRO" bash -c "curl -fsS --max-time 5 '$METRO/status' | grep -q running" || failed=1
 for service in app postgres minio mailpit; do

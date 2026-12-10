@@ -14,6 +14,7 @@ Commands (timeouts in seconds; every failure names what it waited for and saves 
   type <selector> <text> [timeout]   tap the field, clear it and type the text
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
+  selected <selector> [timeout=20]   print true or false: the node's selected state (the chosen tab)
   scroll <selector> [swipes=8] [up]  swipe until the node shows: toward the end of the list, or its start with up
   shot <file.png>                    save a screenshot
   dump <file.xml>                    save the screen tree
@@ -147,8 +148,8 @@ def main(argv):
         type_text(args[0], args[1], float(args[2]) if len(args) > 2 else 20)
     elif command == 'text':
         print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get('text', ''))
-    elif command == 'checked':
-        print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get('checked', 'false'))
+    elif command in ('checked', 'selected'):
+        print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get(command, 'false'))
     elif command == 'scroll':
         hide_keyboard()
         previous = None

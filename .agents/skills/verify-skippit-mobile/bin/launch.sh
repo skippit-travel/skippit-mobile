@@ -7,7 +7,9 @@
 #    keeps what did not change.
 # 3. The box's Android emulator (emulator-5554), started with the android-emulator skill's flags; autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local and SKIPPIT_API_URL set to the stack's API.
-# 5. adb reverse of the API and Metro ports, so the app reaches both at localhost inside the emulator; the APK installed.
+# 5. The fault proxy (bin/fault-proxy.py) in front of the backend; adbd as root (recipes set the device clock), then
+#    adb reverse of the API port to the proxy and of the Metro port, so the app reaches both at the same localhost
+#    addresses inside the emulator; the APK installed.
 # 6. The app opened on Metro until its tab bar shows (bin/app.sh launch).
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -73,7 +75,24 @@ until curl -fsS --max-time 5 "http://localhost:$port/status" 2> /dev/null | grep
   sleep 1
 done
 
-adb reverse "tcp:$API_PORT" "tcp:$API_PORT" > /dev/null
+if ! alive "$RUN/fault-proxy.pid"; then
+  proxy_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  echo "$proxy_port" > "$RUN/fault-proxy-port"
+  : > "$RUN/fault-rules"
+  (exec env "$MARKER=$VERIFY_RUN_ID" setsid python3 "$VERIFY_SKILL/bin/fault-proxy.py" "$proxy_port" "$API_PORT" \
+    "$RUN/fault-rules" "$RUN/fault-proxy.log" > "$LOGS/fault-proxy.out" 2>&1 < /dev/null &
+    echo "$! $(proc_start $!)" > "$RUN/fault-proxy.pid")
+fi
+proxy_port=$(cat "$RUN/fault-proxy-port")
+until=$((SECONDS + 20))
+until curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/"; do
+  ((SECONDS < until)) || { echo "launch: the fault proxy did not answer on port $proxy_port:" >&2; cat "$LOGS/fault-proxy.out" >&2; exit 1; }
+  sleep 0.5
+done
+
+adb root > /dev/null # restarting adbd as root drops every adb reverse, so it comes first
+timeout 60 adb wait-for-device
+adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
 if [[ $(recorded installed) != "$apk" ]] || ! adb shell pm path "$PACKAGE" > /dev/null 2>&1; then
   echo "launch: installing $(basename "$apk")"

@@ -1,0 +1,37 @@
+# Stay signed in when the backend refuses an access token: the app refreshes it once and retries, or signs out.
+# touches: src/actions/api.ts src/auth/auth-store.ts
+# covers: /profile
+# expects: a 401 on an API request refreshes the session once and retries the request with the new token (api.ts: request, auth-store.ts: refreshRejectedToken) -> Retry after 401
+# expects: a 401 whose refresh the backend refuses signs the app out (api.ts: request, auth-store.ts: refreshToken, clearSession) -> Sign out after refused refresh
+
+user=verify-auth-token-refresh-1@example.com
+account.sh create "$user" user Verify Refresh > /dev/null
+calls() { fault.sh log | grep -E '/authentication/refresh|/api/settings/personal' | sed 's/ (answered by the proxy)//' | paste -sd '|'; }
+cleanup() { fault.sh stop; }
+
+log_in() {
+  app.sh reset
+  ui.sh tap 'desc=Profile'
+  ui.sh tap 'desc=Log in'
+  ui.sh type 'desc=Email' "$user"
+  ui.sh type 'desc=Password' "$PASSWORD"
+  ui.sh tap 'desc=Log in'
+  ui.sh wait 'text=Verify Refresh' > /dev/null
+}
+
+step "Retry after 401" "Log in and reopen the app while the backend refuses the first profile request with 401; the app refreshes, retries, and Profile shows Verify Refresh."
+log_in
+fault.sh start GET /api/settings/personal 401
+app.sh restart
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Verify Refresh' "text=$user" > /dev/null
+calls | tee "$EVIDENCE/retry-calls.txt"
+test "$(calls)" = 'POST /authentication/refresh -> 200|GET /api/settings/personal -> 401|POST /authentication/refresh -> 200|GET /api/settings/personal -> 200'
+
+step "Sign out after refused refresh" "Reopen the app while the backend refuses the profile request with 401 and then the refresh with 404; Profile shows signed out."
+fault.sh start GET /api/settings/personal 401 POST /authentication/refresh 404
+app.sh restart
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+ui.sh shot "$EVIDENCE/refused-refresh.png"
+test "$(calls)" = 'POST /authentication/refresh -> 200|GET /api/settings/personal -> 401|POST /authentication/refresh -> 404'

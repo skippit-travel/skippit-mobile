@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""fault-proxy.py <listen port> <backend port> <log file> <METHOD> <path prefix> <status>: forward HTTP requests to the
-backend on localhost, but answer the first request with that method and path prefix with that status and an empty body,
-once. Every request is logged as "<METHOD> <path> -> <status>". Run it through bin/fault.sh, which points the emulator's
-API port at it with adb reverse: a 401 on GET /api/settings/personal drives the app's refresh and single retry without
-waiting for a real expiry, and a 500 drives the error a backend failure shows."""
+"""fault-proxy.py <listen port> <backend port> <rules file> <log file>: the emulator's way to the backend for the whole
+run (launch.sh points the API port at it with adb reverse). It forwards HTTP requests to the backend on localhost and
+logs each as "<METHOD> <path> -> <status>". The rules file holds lines "<METHOD> <path prefix> <status>", answered in
+order: each rule answers the first request with its method and path prefix after the previous rule fired, with its
+status and an empty body, once. A replaced rules file starts its rules over. bin/fault.sh writes the rules: a 401 on
+GET /api/settings/personal drives the app's refresh and single retry without waiting for a real expiry, and a 500
+drives the error a backend failure shows. It stays in the path, so the app's open connections never bypass new rules."""
 import http.client
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-listen_port, backend_port, log_path, method, prefix, status = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5], int(sys.argv[6])
+listen_port, backend_port, rules_path, log_path = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4]
 lock = threading.Lock()
-state = {'refused': False}
+state = {'version': None, 'rules': [], 'next': 0}
 HOP = {'connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length'}
 
 
@@ -20,16 +23,35 @@ def log(line):
         file.write(line + '\n')
 
 
+def take_rule(method, path):
+    with lock:
+        try:
+            stat = os.stat(rules_path)
+            version = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+        except FileNotFoundError:
+            version = None
+        if version != state['version']:
+            rules = []
+            if version is not None:
+                with open(rules_path) as file:
+                    rules = [line.split() for line in file if line.strip()]
+            state.update(version=version, rules=rules, next=0)
+        if state['next'] >= len(state['rules']):
+            return None
+        rule_method, prefix, status = state['rules'][state['next']]
+        if method != rule_method or not path.startswith(prefix):
+            return None
+        state['next'] += 1
+        return int(status)
+
+
 class Proxy(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
     def handle_any(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
-        with lock:
-            refuse = not state['refused'] and self.command == method and self.path.startswith(prefix)
-            if refuse:
-                state['refused'] = True
-        if refuse:
+        status = take_rule(self.command, self.path)
+        if status is not None:
             self.send_response(status)
             self.send_header('Content-Length', '0')
             self.end_headers()

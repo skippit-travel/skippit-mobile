@@ -31,7 +31,7 @@ project_resources() {
     docker "$kind" ls -q $([[ $kind == container ]] && echo -a) --filter "label=com.docker.compose.project=$1"
   done
 }
-emulator_pid() { pgrep -u "$(id -u)" -f -- '-avd tourikos' | head -n 1; }
+emulator_pid() { pgrep -u "$(id -u)" -f -- 'qemu-system.* -avd tourikos' | head -n 1; }
 device_ready() { [[ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" == 1 ]]; }
 # The skippit-backend clone next to this repo's main clone (SKIPPIT_BACKEND overrides it). Only its git refs and worktree
 # list are touched: the run's stack runs in a worktree of its own under .cache/backend/.
