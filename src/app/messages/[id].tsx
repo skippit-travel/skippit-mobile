@@ -47,45 +47,47 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      {!loaded && !failed && <ActivityIndicator color={colors.primary} style={styles.loading} />}
-      {!loaded && failed && <RequestFailed onRetry={retry} style={styles.failed} />}
-      {loaded && (
-        <FlatList
-          ref={list}
-          inverted
-          data={messages}
-          keyExtractor={message => message.uuid ?? String(message.id)}
-          renderItem={({ item }) => <MessageBubble message={item} mine={item.sender.id === me} showStatus={item === lastMine} />}
-          onEndReached={() => {
-            if (hasMore) void loadOlder();
-          }}
-          onEndReachedThreshold={0.3}
-          ListFooterComponent={
-            failed ? (
-              <RequestFailed onRetry={retry} style={styles.older} />
-            ) : hasMore ? (
-              <ActivityIndicator color={colors.primary} style={styles.older} />
-            ) : undefined
-          }
-          onScroll={event => {
-            const isAtBottom = event.nativeEvent.contentOffset.y < BOTTOM_THRESHOLD;
-            if (isAtBottom === atBottom) return;
-            setAtBottom(isAtBottom);
-            setFollowing(isAtBottom);
-          }}
-          contentContainerStyle={styles.messages}
-        />
-      )}
-      {!atBottom && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasNew ? t('ScrollToBottom.new') : t('ScrollToBottom.label')}
-          onPress={scrollToBottom}
-          style={[styles.toBottom, hasNew && styles.toBottomNew]}
-        >
-          {hasNew ? <Text style={styles.toBottomText}>{t('ScrollToBottom.new')}</Text> : <ArrowDown size={18} color={colors.ink} />}
-        </Pressable>
-      )}
+      <View style={styles.messagesArea}>
+        {!loaded && !failed && <ActivityIndicator color={colors.primary} style={styles.loading} />}
+        {!loaded && failed && <RequestFailed onRetry={retry} style={styles.failed} />}
+        {loaded && (
+          <FlatList
+            ref={list}
+            inverted
+            data={messages}
+            keyExtractor={message => message.uuid ?? String(message.id)}
+            renderItem={({ item }) => <MessageBubble message={item} mine={item.sender.id === me} showStatus={item === lastMine} />}
+            onEndReached={() => {
+              if (hasMore && !failed) void loadOlder();
+            }}
+            onEndReachedThreshold={0.3}
+            ListFooterComponent={
+              failed ? (
+                <RequestFailed onRetry={retry} style={styles.older} />
+              ) : hasMore ? (
+                <ActivityIndicator color={colors.primary} style={styles.older} />
+              ) : undefined
+            }
+            onScroll={event => {
+              const isAtBottom = event.nativeEvent.contentOffset.y < BOTTOM_THRESHOLD;
+              if (isAtBottom === atBottom) return;
+              setAtBottom(isAtBottom);
+              setFollowing(isAtBottom);
+            }}
+            contentContainerStyle={styles.messages}
+          />
+        )}
+        {!atBottom && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hasNew ? t('ScrollToBottom.new') : t('ScrollToBottom.label')}
+            onPress={scrollToBottom}
+            style={[styles.toBottom, hasNew && styles.toBottomNew]}
+          >
+            {hasNew ? <Text style={styles.toBottomText}>{t('ScrollToBottom.new')}</Text> : <ArrowDown size={18} color={colors.ink} />}
+          </Pressable>
+        )}
+      </View>
       <View style={[styles.composer, { paddingBottom: space(3) + bottom }]}>
         <TextInput
           accessibilityLabel={t('ChatBox.input.placeholder')}
@@ -171,6 +173,7 @@ export default function ConversationScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   loading: { flex: 1 },
+  messagesArea: { flex: 1 },
   failed: { flex: 1, padding: space(5) },
   messages: { gap: space(4), paddingHorizontal: space(4), paddingVertical: space(5) },
   older: { paddingVertical: space(3) },
@@ -190,7 +193,7 @@ const styles = StyleSheet.create({
   toBottom: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: 80,
+    bottom: space(4),
     minWidth: 40,
     height: 40,
     alignItems: 'center',
