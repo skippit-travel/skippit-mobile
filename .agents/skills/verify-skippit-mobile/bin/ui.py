@@ -12,6 +12,7 @@ Commands (timeouts in seconds; every failure names what it waited for and saves 
   has <selector>                     exit 0 when the node shows now, 1 when not
   tap <selector> [timeout=20]        hide the keyboard, wait for the node and tap the middle of its bounds
   type <selector> <text> [timeout]   tap the field, wait for the keyboard, clear it until it is empty and type the text
+  keys <selector> <text> [timeout]   as type, one key at a time, for web fields that reformat while typing (the Drop-in)
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
   selected <selector> [timeout=20]   print true or false: the node's selected state (the chosen tab)
@@ -119,7 +120,7 @@ def tap(selector, timeout=20.0):
     return node
 
 
-def type_text(selector, text, timeout=20.0):
+def type_text(selector, text, timeout=20.0, one_by_one=False):
     node = tap(selector, timeout)
     until = time.time() + 3
     while not keyboard_shown() and time.time() < until:
@@ -134,8 +135,8 @@ def type_text(selector, text, timeout=20.0):
             raise SystemExit(f'ui: {selector} still holds {left!r} after clearing it (screen tree: {STATE_DIR}/ui-last.xml)')
         adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', *(['KEYCODE_DEL'] * len(left)))
         node = wait(selector, timeout)
-    if text:
-        quoted = "'" + text.replace("'", "'\\''").replace(' ', '%s') + "'"
+    for chunk in (list(text) if one_by_one else [text] if text else []):
+        quoted = "'" + chunk.replace("'", "'\\''").replace(' ', '%s') + "'"
         adb('shell', 'input', 'text', quoted)
 
 
@@ -158,8 +159,8 @@ def main(argv):
         return 0 if find(dump(), args[0]) is not None else 1
     elif command == 'tap':
         tap(args[0], float(args[1]) if len(args) > 1 else 20)
-    elif command == 'type':
-        type_text(args[0], args[1], float(args[2]) if len(args) > 2 else 20)
+    elif command in ('type', 'keys'):
+        type_text(args[0], args[1], float(args[2]) if len(args) > 2 else 20, command == 'keys')
     elif command == 'text':
         print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get('text', ''))
     elif command in ('checked', 'selected', 'enabled'):
