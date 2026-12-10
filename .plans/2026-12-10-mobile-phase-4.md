@@ -123,9 +123,11 @@ the app's handler in the foreground, and a tap goes through the same launch path
 - `@stomp/stompjs` over React Native's WebSocket, with `forceBinaryWSFrames` and
   `appendMissingNULLonIncoming`, the settings React Native needs; one connection per open chat.
 - After a connect the chat reloads the newest page and merges it: older pages stay when the page
-  reaches them. Its own messages published on an earlier connection but never echoed back were
-  either saved or lost on a connection that died; pages carry no uuid, so the chat looks for each
-  among the page's new messages by sender and content, and sends the missing ones again.
+  reaches them. Pages carry no uuid, so a message still waiting for its echo counts as saved when
+  the page holds the same text from its sender, saved after it was sent. One published on an
+  earlier connection and missing from a page that reaches back to before it was sent was lost on a
+  dead connection and goes out again; when the page does not reach back that far, it was most
+  likely saved and the chat drops it rather than risk sending it twice.
 - A failed older page waits for Try again; scrolling does not retry it.
 - The user id for "mine" comes from the access token's `jti` (the backend's user id), because a
   session started by sign-up carries no id token.

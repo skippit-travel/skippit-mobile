@@ -60,7 +60,12 @@ function load(tokens: Tokens) {
   if (tokens.refresh_token) storeRefreshToken(tokens.refresh_token);
   setState({
     initialized: true,
-    jwt: { accessToken: tokens.access_token, expiration: decoded.exp, authorities: decoded.authorities.split(','), userId: Number(decoded.jti) },
+    jwt: {
+      accessToken: tokens.access_token,
+      expiration: decoded.exp,
+      authorities: decoded.authorities.split(','),
+      userId: Number(decoded.jti),
+    },
     idToken: tokens.id_token ?? state.idToken,
   });
 }

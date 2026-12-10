@@ -8,11 +8,11 @@ import { refreshConversations } from '@/hooks/use-conversations-page';
 import { config } from '@/utils/config';
 import type { MessageDef, UserTeaserDef } from '@/utils/shapes/conversation-def';
 
-export type ChatMessage = MessageDef & { pending?: boolean };
-type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; failed: 'newest' | 'older' | null; hasNew: boolean };
+export type ChatMessage = MessageDef & { pending?: boolean; sentAfter?: string };
+type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; failed: 'newest' | 'older' | null };
 type MessagesSlice = { content: MessageDef[]; last: boolean };
 
-const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, failed: null, hasNew: false };
+const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, failed: null };
 const RECONNECT_DELAY_MS = 3000;
 const chatUrl = `${config.apiUrl.replace(/^http/, 'ws')}${paths.chatNative}`;
 const newUuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -21,12 +21,12 @@ const subscribeNothing = () => () => undefined;
 function createChat(conversationId: string) {
   const session = currentSession();
   let state = EMPTY_STATE;
-  let following = true;
-  let loading = false;
+  let loadingOlder = false;
   let generation = 0;
   let client: Client | null = null;
   let paused = false;
   let unsent: ChatMessage[] = [];
+  let published = new Set<ChatMessage>();
   let reading: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
 
@@ -34,33 +34,39 @@ function createChat(conversationId: string) {
     state = { ...state, ...update };
     listeners.forEach(listener => listener());
   };
+  const oldestSaved = () => state.messages.findLast(message => !message.pending);
 
   function markRead() {
     // best effort: opening the conversation again marks it read again
     reading = api.put(paths.conversationRead(conversationId)).catch(() => undefined);
   }
 
-  async function loadNewest(unconfirmed: ChatMessage[]) {
+  async function loadNewest() {
+    const earlier = state.messages.filter(message => message.pending && !unsent.includes(message) && !published.has(message));
     const started = ++generation;
-    loading = true;
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
       if (started !== generation) return;
-      const known = new Set(state.messages.map(message => message.id));
-      const fresh = slice.content.filter(message => !known.has(message.id));
-      // pages carry no uuid: a message published on an earlier connection and never echoed was saved if the page brings it, else it was lost
-      const lost = unconfirmed.filter(message => {
-        const saved = fresh.findIndex(item => item.sender.id === message.sender.id && item.content === message.content);
-        if (saved === -1) return true;
-        fresh.splice(saved, 1);
-        return false;
+      const copies = [...slice.content];
+      // pages carry no uuid: a published message is saved when the page has its sender's same text from after it was sent
+      const confirmed = state.messages.filter(message => {
+        if (!message.pending || unsent.includes(message)) return false;
+        const copy = copies.findIndex(
+          item => item.sender.id === message.sender.id && item.content === message.content && item.insertedAt > (message.sentAfter ?? '')
+        );
+        if (copy !== -1) copies.splice(copy, 1);
+        return copy !== -1;
       });
-      const ids = new Set(slice.content.map(message => message.id));
       const newest = slice.content[0]?.insertedAt ?? '';
       const oldest = slice.content.at(-1)?.insertedAt ?? '';
-      const joined = slice.content.some(message => known.has(message.id));
+      const lost = earlier.filter(message => !confirmed.includes(message) && (slice.last || oldest <= (message.sentAfter ?? '')));
+      const ids = new Set(slice.content.map(message => message.id));
+      const known = new Set(state.messages.map(message => message.id));
+      const joined = state.loaded && slice.content.some(message => known.has(message.id));
       const above = state.messages.filter(message =>
-        message.pending ? !unconfirmed.includes(message) || lost.includes(message) : !ids.has(message.id) && message.insertedAt > newest,
+        message.pending
+          ? !confirmed.includes(message) && (!earlier.includes(message) || lost.includes(message))
+          : !ids.has(message.id) && message.insertedAt > newest
       );
       const below = joined ? state.messages.filter(message => !message.pending && !ids.has(message.id) && message.insertedAt < oldest) : [];
       setState({
@@ -68,33 +74,25 @@ function createChat(conversationId: string) {
         loaded: true,
         hasMore: joined ? state.hasMore : !slice.last,
         failed: null,
-        hasNew: state.hasNew || (state.loaded && !following && fresh.length > 0),
       });
       lost.forEach(queue);
     } catch {
       if (started === generation) setState({ failed: 'newest' });
-    } finally {
-      if (started === generation) loading = false;
     }
   }
 
-  function reload() {
-    return loadNewest(state.messages.filter(message => message.pending && !unsent.includes(message)));
-  }
-
   async function loadOlder() {
-    const oldest = state.messages.findLast(message => !message.pending);
-    if (loading || !state.hasMore || !oldest) return;
-    const started = generation;
-    loading = true;
+    const oldest = oldestSaved();
+    if (loadingOlder || !state.hasMore || !oldest) return;
+    loadingOlder = true;
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId), { cursor: oldest.insertedAt });
-      if (started !== generation) return;
+      if (oldestSaved()?.id !== oldest.id) return;
       setState({ messages: [...state.messages, ...slice.content], hasMore: !slice.last, failed: null });
     } catch {
-      if (started === generation) setState({ failed: 'older' });
+      if (oldestSaved()?.id === oldest.id) setState({ failed: 'older' });
     } finally {
-      if (started === generation) loading = false;
+      loadingOlder = false;
     }
   }
 
@@ -107,7 +105,7 @@ function createChat(conversationId: string) {
     }
     if (state.messages.some(item => item.id === message.id)) return;
     markRead();
-    setState({ messages: [message, ...state.messages], hasNew: state.hasNew || !following });
+    setState({ messages: [message, ...state.messages] });
   }
 
   function onUpdate(frame: IMessage) {
@@ -116,7 +114,11 @@ function createChat(conversationId: string) {
   }
 
   function publish(message: ChatMessage) {
-    client?.publish({ destination: paths.chatSend(conversationId), body: JSON.stringify({ content: message.content, uuid: message.uuid }) });
+    published.add(message);
+    client?.publish({
+      destination: paths.chatSend(conversationId),
+      body: JSON.stringify({ content: message.content, uuid: message.uuid }),
+    });
   }
 
   function queue(message: ChatMessage) {
@@ -137,9 +139,10 @@ function createChat(conversationId: string) {
         stomp.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
       },
       onConnect: () => {
+        published = new Set();
         stomp.subscribe(paths.chatTopic(conversationId), onMessage);
         stomp.subscribe(paths.chatUpdatesTopic(conversationId), onUpdate);
-        void reload();
+        void loadNewest();
         markRead();
         const queued = unsent;
         unsent = [];
@@ -154,17 +157,14 @@ function createChat(conversationId: string) {
   }
 
   function start() {
-    following = true;
     paused = false;
-    setState({ hasNew: false });
-    void reload();
+    void loadNewest();
     markRead();
     connect();
   }
 
   function stop() {
     generation += 1;
-    loading = false;
     void client?.deactivate();
     client = null;
     void reading.then(refreshConversations);
@@ -194,16 +194,20 @@ function createChat(conversationId: string) {
       connect();
     },
     loadOlder,
-    retry: () => (state.failed === 'older' ? loadOlder() : reload()),
+    retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
     send(content: string, sender: UserTeaserDef) {
-      const message: ChatMessage = { uuid: newUuid(), content, sender, status: 'SENT', insertedAt: new Date().toISOString(), pending: true };
-      following = true;
-      setState({ messages: [message, ...state.messages], hasNew: false });
+      const sentAfter = state.messages.find(item => !item.pending)?.insertedAt;
+      const message: ChatMessage = {
+        uuid: newUuid(),
+        content,
+        sender,
+        status: 'SENT',
+        insertedAt: new Date().toISOString(),
+        pending: true,
+        sentAfter,
+      };
+      setState({ messages: [message, ...state.messages] });
       queue(message);
-    },
-    setFollowing(isFollowing: boolean) {
-      following = isFollowing;
-      if (isFollowing && state.hasNew) setState({ hasNew: false });
     },
   };
 }
@@ -228,5 +232,5 @@ export const isChatOpen = (conversationId: string) => chats.get(conversationId)?
 export default function useChat(conversationId: string, focused: boolean) {
   const chat = getChat(conversationId);
   const state = useSyncExternalStore(focused ? chat.subscribe : subscribeNothing, chat.getSnapshot);
-  return { ...state, loadOlder: chat.loadOlder, retry: chat.retry, send: chat.send, setFollowing: chat.setFollowing };
+  return { ...state, loadOlder: chat.loadOlder, retry: chat.retry, send: chat.send };
 }

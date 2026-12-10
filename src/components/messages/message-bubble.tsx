@@ -37,7 +37,15 @@ const styles = StyleSheet.create({
   mine: { alignItems: 'flex-end', paddingLeft: space(10) },
   other: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), paddingRight: space(10) },
   time: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
-  bubble: { maxWidth: '100%', paddingHorizontal: space(4), paddingVertical: space(2.5), borderRadius: 16, fontFamily: fonts.sans, fontSize: 15, lineHeight: 22 },
+  bubble: {
+    maxWidth: '100%',
+    paddingHorizontal: space(4),
+    paddingVertical: space(2.5),
+    borderRadius: 16,
+    fontFamily: fonts.sans,
+    fontSize: 15,
+    lineHeight: 22,
+  },
   mineBubble: { borderBottomRightRadius: 6, backgroundColor: colors.ink, color: colors.white },
   otherBubble: { borderBottomLeftRadius: 6, backgroundColor: colors.tint, color: colors.body },
 });

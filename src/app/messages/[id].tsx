@@ -27,9 +27,14 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
   const { t } = useI18n();
   const headerHeight = useHeaderHeight();
   const { bottom } = useSafeAreaInsets();
-  const { messages, loaded, hasMore, failed, hasNew, loadOlder, retry, send, setFollowing } = useChat(conversationId, useIsFocused());
+  const { messages, loaded, hasMore, failed, loadOlder, retry, send } = useChat(conversationId, useIsFocused());
   const [text, setText] = useState('');
   const [atBottom, setAtBottom] = useState(true);
+  const newest = messages[0];
+  const newestKey = newest?.id ?? newest?.uuid;
+  const [seenKey, setSeenKey] = useState(newestKey);
+  if (atBottom && seenKey !== newestKey) setSeenKey(newestKey);
+  const hasNew = !atBottom && seenKey !== newestKey && newest?.sender.id !== me;
   const list = useRef<FlatList<ChatMessage>>(null);
   const lastMine = messages.find(message => message.sender.id === me);
   const disableSend = !loaded || text.trim() === '';
@@ -73,9 +78,7 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
               }
               onScroll={event => {
                 const isAtBottom = event.nativeEvent.contentOffset.y < BOTTOM_THRESHOLD;
-                if (isAtBottom === atBottom) return;
-                setAtBottom(isAtBottom);
-                setFollowing(isAtBottom);
+                if (isAtBottom !== atBottom) setAtBottom(isAtBottom);
               }}
               contentContainerStyle={styles.messages}
             />

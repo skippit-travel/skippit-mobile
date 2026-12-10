@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActivityIndicator, Alert as NativeAlert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import useSWR from 'swr';
@@ -13,12 +14,16 @@ export default function ProfileScreen() {
   const { t } = useI18n();
   const { initialized, isAuthenticated } = useAuthenticated();
   const { data: settings, error, mutate } = useSWR<SettingsDef, Error>(isAuthenticated ? paths.settingsPersonal : null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function onLogout() {
+    setLoggingOut(true);
     try {
       await logout();
     } catch {
       NativeAlert.alert(t('header.user.menu.logout'), t('header.logout.revoke.failed'));
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -54,7 +59,7 @@ export default function ProfileScreen() {
       {!settings && !error && <ActivityIndicator color={colors.primary} />}
       <View style={styles.actions}>
         <Button variant="outline" label={t('settings.change.password')} onPress={() => router.push('/settings/password')} />
-        <Button label={t('header.user.menu.logout')} onPress={onLogout} />
+        <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>
     </ScrollView>
   );

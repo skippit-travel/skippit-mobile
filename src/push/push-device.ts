@@ -48,15 +48,21 @@ export async function registerPushDevice(sessionBearer: () => Promise<string | n
   }
 }
 
+const registeredToken = () =>
+  SecureStore.getItemAsync(REGISTERED_TOKEN_KEY).catch(() => {
+    // an unreadable store, such as one whose key the OS dropped after a restore from backup, holds no token
+    return null;
+  });
+
 export async function hasPushDevice() {
-  return (await SecureStore.getItemAsync(REGISTERED_TOKEN_KEY)) !== null;
+  return (await registeredToken()) !== null;
 }
 
 export async function unregisterPushDevice(bearer: string) {
-  const token = await SecureStore.getItemAsync(REGISTERED_TOKEN_KEY);
+  const token = await registeredToken();
   if (!token) return;
-  await SecureStore.deleteItemAsync(REGISTERED_TOKEN_KEY);
   try {
+    await SecureStore.deleteItemAsync(REGISTERED_TOKEN_KEY);
     await backendFetch('DELETE', paths.pushDevices, { body: { token }, token: bearer });
   } catch {
     // the device is signed out either way; the next sign-in on it moves the token to that account

@@ -1,10 +1,11 @@
-# Keep messages when the chat cannot connect: a failed first connect, a message sent offline, leaving the chat before it reconnects, and a failed reload.
+# Keep messages when the chat cannot connect: a failed first connect, a message sent offline, leaving the chat before it reconnects, a failed reload and a lost echo.
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx
 # covers: /messages/[id]
-# expects: when the first connect fails, the chat reloads the newest messages once it connects, so a message sent meanwhile shows (use-chat.ts: onConnect, reload) -> First connect fails
+# expects: when the first connect fails, the chat reloads the newest messages once it connects, so a message sent meanwhile shows (use-chat.ts: onConnect, loadNewest) -> First connect fails
 # expects: a message sent while disconnected shows Sending, is sent once the chat reconnects and then shows Sent, stored once (use-chat.ts: send, onConnect, publish) -> Send while disconnected
 # expects: a message still Sending when I leave the chat stays, and is sent when I open the chat again (use-chat.ts: stop, start, onConnect) -> Leave before it is sent
-# expects: when the reload after a reconnect fails, the failure shows above the composer and Try again reloads (messages/[id].tsx: ChatBox; use-chat.ts: reload, retry) -> Reload fails
+# expects: when the reload after a reconnect fails, the failure shows above the composer and Try again reloads (messages/[id].tsx: ChatBox; use-chat.ts: loadNewest, retry) -> Reload fails
+# expects: a message saved without an echo is not sent again after a reconnect, also when newer messages push it out of the newest page (use-chat.ts: loadNewest) -> Echo lost
 
 s=verify-messages-chat-unsent
 client=$s-client@example.com
@@ -37,7 +38,6 @@ ui.sh wait 'text=Welcome aboard 1' > /dev/null
 chat.mjs "$owner" "$conversation" "Written before you connected" > /dev/null
 ui.sh wait 'text=Written before you connected' > /dev/null
 logged 'GET /chat/native -> websocket opened'
-ui.sh shot "$EVIDENCE/first-connect.png"
 
 step "Send while disconnected" "Type a message, cut the connection while three reconnects are refused and send it; it shows Sending, then Sent once the chat is back, and is stored once."
 ui.sh type 'desc=Write a message' 'Sent from a tunnel'
@@ -75,3 +75,19 @@ test "$(ui.sh wait 'text=Try again' | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d,
 ui.sh shot "$EVIDENCE/reload-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh gone "$failed" > /dev/null
+
+step "Echo lost" "Send a message whose echo never arrives, let the owner's next ten messages push it out of the newest page, and cut the connection; after the reconnect it is not sent again."
+fault.sh start
+fault.sh deafen
+ui.sh type 'desc=Write a message' 'Saved without an echo'
+ui.sh tap 'desc=Send'
+ui.sh wait 'text=Saved without an echo' 'text=Sending' > /dev/null
+wait_for 10 stored_once 'Saved without an echo'
+db.sh "insert into msg_message (id, conversation_fk, sender_fk, content, status, inserted_at)
+  select nextval('msg_message_seq'), $conversation, (select id from skp_user where email = '$owner'), 'Later ' || n, 'SENT', m.inserted_at + n * interval '1 millisecond'
+  from generate_series(1, 10) n, msg_message m where m.conversation_fk = $conversation and m.content = 'Saved without an echo'" > /dev/null
+fault.sh cut
+ui.sh wait 'text=Later 10' > /dev/null
+ui.sh gone 'text=Sending' > /dev/null
+stored_once 'Saved without an echo'
+ui.sh shot "$EVIDENCE/echo-lost.png"
