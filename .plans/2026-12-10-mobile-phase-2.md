@@ -194,7 +194,7 @@ What part B builds on:
 - `pnpm lint` and `pnpm typecheck`: clean, locally and in CI. `expo-doctor`: 20 of 20 checks
   passed (part A).
 - `verify all`, 24 features, on the Android emulator against the backend's local stack: all
-  pass on the final code (25 min 13 s; 24 to 89 s each): `app-tabs`, the 15 `auth-*` features,
+  pass on the final code (25 min 13 s; 24 to 89 s each): `app-tabs`, the 14 `auth-*` features,
   `profiles-yacht`, `profiles-skipper`, `profiles-gallery`, `search-dates`, `search-marina`,
   `search-filters`, `search-filters-options`, `search-yacht-results`, `search-skipper-results`.
   `verify uncovered`: none.
