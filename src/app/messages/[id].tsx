@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowDown, Info, SendHorizontal } from 'lucide-react-native';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
@@ -25,6 +26,7 @@ const BOTTOM_THRESHOLD = 16;
 const ChatBox = ({ conversationId, me }: { conversationId: string; me: number }) => {
   const { t } = useI18n();
   const headerHeight = useHeaderHeight();
+  const { bottom } = useSafeAreaInsets();
   const { messages, loaded, hasMore, failed, hasNew, loadOlder, retry, send, setFollowing } = useChat(conversationId);
   const [text, setText] = useState('');
   const [atBottom, setAtBottom] = useState(true);
@@ -84,7 +86,7 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
           {hasNew ? <Text style={styles.toBottomText}>{t('ScrollToBottom.new')}</Text> : <ArrowDown size={18} color={colors.ink} />}
         </Pressable>
       )}
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: space(3) + bottom }]}>
         <TextInput
           accessibilityLabel={t('ChatBox.input.placeholder')}
           placeholder={t('ChatBox.input.placeholder')}

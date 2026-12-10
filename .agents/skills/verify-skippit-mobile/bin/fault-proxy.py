@@ -8,7 +8,11 @@ file starts its rules over. bin/fault.sh writes the rules: a 401 on
 GET /api/settings/personal drives the app's refresh and single retry without waiting for a real expiry, and a 500
 drives the error a backend failure shows. It stays in the path, so the app's open connections never bypass new rules.
 A WebSocket upgrade (the chat) is tunnelled to the backend as raw bytes after the same rule check, so a rule can refuse a
-handshake; POST /__proxy/cut from the host closes every open tunnel, as a lost connection would."""
+handshake, and the status "stomp-error" makes the proxy accept the handshake itself and answer the STOMP CONNECT with an
+ERROR frame and a close, as the backend does for a bearer token it refuses. POST /__proxy/cut from the host closes every
+open tunnel, as a lost connection would."""
+import base64
+import hashlib
 import http.client
 import os
 import socket
@@ -67,6 +71,8 @@ class Proxy(BaseHTTPRequestHandler):
             return self.cut()
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         status = take_rule(self.command, self.path)
+        if status == 'stomp-error':
+            return self.refuse_stomp()
         delayed = status is not None and status.startswith('+')
         if delayed:
             time.sleep(float(status[1:]))
@@ -120,6 +126,20 @@ class Proxy(BaseHTTPRequestHandler):
             tunnels.discard(pair)
         self.close_connection = True
         log(f'{self.command} {self.path} -> websocket closed')
+
+    def refuse_stomp(self):
+        key = self.headers.get('Sec-WebSocket-Key', '')
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC11B85').encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header('Upgrade', 'websocket')
+        self.send_header('Connection', 'Upgrade')
+        self.send_header('Sec-WebSocket-Accept', accept)
+        self.end_headers()
+        self.rfile.read1(65536)
+        error = b'ERROR\nmessage:Invalid chat bearer token\ncontent-length:0\n\n\x00'
+        self.connection.sendall(bytes([0x82, len(error)]) + error + bytes([0x88, 0x00]))
+        self.close_connection = True
+        log(f'{self.command} {self.path} -> STOMP ERROR (answered by the proxy)')
 
     def cut(self):
         with lock:

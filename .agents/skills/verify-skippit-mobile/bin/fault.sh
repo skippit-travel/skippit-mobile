@@ -5,6 +5,8 @@
 # fault.sh cut: close every WebSocket the app has open through the proxy (the chat), as a lost connection would.
 # fault.sh log: print the proxy's request log ("<METHOD> <path> -> <status>").
 # fault.sh stop: remove the rules, so every request reaches the backend. Recipes call it from cleanup().
+# The status stomp-error on GET /chat/native accepts that chat handshake and refuses its STOMP CONNECT, as the backend does
+# for a refused bearer token.
 # Example: fault.sh start POST /authentication/forgot 500
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
