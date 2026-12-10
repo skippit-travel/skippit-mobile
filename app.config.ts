@@ -14,6 +14,7 @@ function readEnvironment(value = 'local'): Environment {
 }
 
 const environment = readEnvironment(process.env.SKIPPIT_ENV);
+const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -38,6 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-secure-store',
+    ['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidApiKey }],
     ['expo-splash-screen', { image: './assets/images/splash-icon.png', imageWidth: 120, backgroundColor: '#ffffff' }],
   ],
   experiments: {
@@ -47,5 +49,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     environment,
     ...environments[environment],
+    androidMapsEnabled: googleMapsAndroidApiKey !== '',
   },
 });

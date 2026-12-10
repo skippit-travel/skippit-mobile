@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-type AppConfig = { environment: 'local' | 'staging' | 'production'; apiUrl: string; webUrl: string };
+type AppConfig = { environment: 'local' | 'staging' | 'production'; apiUrl: string; webUrl: string; androidMapsEnabled: boolean };
 
 function readConfig() {
   const extra = Constants.expoConfig?.extra;
