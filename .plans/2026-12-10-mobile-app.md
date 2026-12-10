@@ -19,7 +19,7 @@ to the stores.
 - **Keep Skippit's own authentication.** The backend issues its own access tokens and stores refresh
   tokens. The app needs only a small change to that flow (Phase 1). Moving to a hosted provider is
   a separate decision and is not part of this plan.
-- **Admin stays web-only.**
+- **Version 1 covers guests and business owners** (Phases 1 to 7). Admin stays web-only.
 
 ## Verification
 
@@ -114,5 +114,4 @@ submission itself and replies to store reviewers.
 
 ## Open questions
 
-- Version 1 scope: guest side only (Phases 1 to 5 and 7) or the business side too (Phase 6)?
 - Minimum OS versions: Expo's defaults unless there is a reason to support older phones.
