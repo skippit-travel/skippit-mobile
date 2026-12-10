@@ -9,7 +9,7 @@ import { colors, fonts } from '@/styles/theme';
 
 restoreSession();
 
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
