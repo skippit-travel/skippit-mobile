@@ -17,7 +17,8 @@ ui.sh type 'desc=Email' "$user"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'text=Verify Expiry' > /dev/null
-ui.sh tap 'desc=Change password'
+ui.sh tap 'desc=Personal & Security'
+ui.sh tap 'desc~=^Change password'
 clock.sh ahead 660
 ui.sh type 'desc=Current password' Wrong-Pass-999
 ui.sh type 'desc=New password' Verify-Pass-5678

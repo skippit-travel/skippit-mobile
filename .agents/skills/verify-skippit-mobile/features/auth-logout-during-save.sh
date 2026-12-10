@@ -14,12 +14,14 @@ ui.sh tap 'desc=Log in'
 ui.sh type 'desc=Email' "$user"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Change password'
+ui.sh tap 'desc=Personal & Security'
+ui.sh tap 'desc~=^Change password'
 ui.sh type 'desc=Current password' "$PASSWORD"
 ui.sh type 'desc=New password' Verify-Pass-5678
 ui.sh type 'desc=Repeat new password' Verify-Pass-5678
 fault.sh start PUT /api/settings/personal/password +8
 ui.sh tap 'desc=Save'
+ui.sh tap 'desc=Navigate up'
 ui.sh tap 'desc=Navigate up'
 ui.sh tap 'desc=Log out'
 ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null

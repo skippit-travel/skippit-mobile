@@ -1,7 +1,7 @@
-# Change your password from Profile while signed in, and stay signed in on this device.
-# touches: src/app/settings/password.tsx src/app/(tabs)/profile.tsx src/actions/backend-client.ts src/actions/api.ts src/auth/auth-store.ts
-# covers: /settings/password
-# expects: Change password on Profile opens the change-password form (profile.tsx: ProfileScreen) -> Open form
+# Change your password from Personal & Security while signed in, and stay signed in on this device.
+# touches: src/app/settings/password.tsx src/app/settings/personal.tsx src/actions/backend-client.ts src/actions/api.ts src/auth/auth-store.ts
+# covers: /settings/password, /settings/personal
+# expects: Change password on Personal & Security opens the change-password form (personal.tsx: PersonalSettingsScreen) -> Open form
 # expects: empty fields, a new password under 8 characters and a different repeat are refused (password.tsx: validate) -> Refuse bad values
 # expects: a wrong current password shows Your current password is not correct from the 400 (password.tsx: ChangePasswordScreen) -> Refuse wrong password
 # expects: a backend failure shows Your change could not be saved (password.tsx: ChangePasswordScreen) -> Show failure
@@ -15,14 +15,15 @@ id=$(account.sh id "$user")
 tokens() { db.sh "select count(*) from skp_refresh_token where user_fk = $id"; }
 cleanup() { fault.sh stop; }
 
-step "Open form" "Log in, open Profile and choose Change password; the form shows."
+step "Open form" "Log in, open Personal & Security and choose Change password; the form shows."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
 ui.sh type 'desc=Email' "$user"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Change password'
+ui.sh tap 'desc=Personal & Security'
+ui.sh tap 'desc~=^Change password'
 ui.sh wait 'desc=Current password' 'desc=Save' > /dev/null
 
 step "Refuse bad values" "Save empty, then a 6-character new password with a different repeat; each field says why."
