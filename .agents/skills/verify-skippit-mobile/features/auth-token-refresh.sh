@@ -2,6 +2,7 @@
 # touches: src/actions/api.ts src/auth/auth-store.ts
 # covers: /profile
 # expects: a 403 (the backend's answer to a token it does not accept) on an API request refreshes the session once and retries the request with the new token (api.ts: request, auth-store.ts: refreshRejectedToken) -> Retry after 403
+# expects: a refresh answered with 429, or with a body that holds no tokens, keeps the stored session for the next start (auth-store.ts: refreshToken, keepForRetry) -> Keep session after a busy refresh
 # expects: a 403 whose refresh the backend refuses signs the app out (api.ts: request, auth-store.ts: refreshToken, clearSession) -> Sign out after refused refresh
 
 user=verify-auth-token-refresh-1@example.com
@@ -27,6 +28,21 @@ ui.sh tap 'desc=Profile'
 ui.sh wait 'text=Verify Refresh' "text=$user" > /dev/null
 calls | tee "$EVIDENCE/retry-calls.txt"
 test "$(calls)" = 'POST /authentication/refresh -> 200|GET /api/settings/personal -> 403|POST /authentication/refresh -> 200|GET /api/settings/personal -> 200'
+
+step "Keep session after a busy refresh" "Reopen the app while the refresh gets 429, then while it gets an empty 200; each start shows Profile signed out, and the next start signs in again with the stored session."
+fault.sh start POST /authentication/refresh 429
+app.sh restart
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+fault.sh start POST /authentication/refresh 200
+app.sh restart
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+test "$(calls)" = 'POST /authentication/refresh -> 200'
+fault.sh start
+app.sh restart
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Verify Refresh' > /dev/null
 
 step "Sign out after refused refresh" "Reopen the app while the backend refuses the profile request with 403 and then the refresh with 404; Profile shows signed out."
 fault.sh start GET /api/settings/personal 403 POST /authentication/refresh 404

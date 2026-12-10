@@ -1,19 +1,23 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Heading, Paragraph } from '@/components/general/typography';
 import { colors, space } from '@/styles/theme';
 
 type Props = { title: string; subtitle?: ReactNode; children?: ReactNode };
 
-const AuthScreen = ({ title, subtitle, children }: Props) => (
-  <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Heading>{title}</Heading>
-      {subtitle !== undefined && <Paragraph style={styles.subtitle}>{subtitle}</Paragraph>}
-      {children !== undefined && <View style={styles.body}>{children}</View>}
-    </ScrollView>
-  </KeyboardAvoidingView>
-);
+const AuthScreen = ({ title, subtitle, children }: Props) => {
+  const headerHeight = useHeaderHeight();
+  return (
+    <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Heading>{title}</Heading>
+        {subtitle !== undefined && <Paragraph style={styles.subtitle}>{subtitle}</Paragraph>}
+        {children !== undefined && <View style={styles.body}>{children}</View>}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+};
 
 export default AuthScreen;
 

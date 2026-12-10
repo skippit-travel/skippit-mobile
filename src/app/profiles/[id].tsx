@@ -17,8 +17,8 @@ import type SkipperDef from '@/utils/shapes/skipper-def';
 export default function SkipperProfileScreen() {
   const { t } = useI18n();
   const params = useLocalSearchParams<TripParams>();
-  const { data: profile, error } = useSWR<SkipperDef, Error>(paths.productCrew(params.id));
-  if (!profile) return <ProductLoading error={error} />;
+  const { data: profile, error, mutate } = useSWR<SkipperDef, Error>(paths.productCrew(params.id));
+  if (!profile) return <ProductLoading error={error} onRetry={() => mutate()} />;
 
   const photo = profile.user?.photo?.small;
   const photos = profile.galleryPhotos?.filter(image => image.uploadType === 'GALLERY') ?? [];

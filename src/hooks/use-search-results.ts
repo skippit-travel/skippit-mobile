@@ -34,8 +34,9 @@ export default function useSearchResults<T>(path: string | null, query: Query) {
     loadingMore,
     refreshing,
     refresh,
+    retry: () => mutate(),
     loadMore: () => {
-      if (hasMore && !loadingMore) setSize(size + 1);
+      if (hasMore && !loadingMore && !error) setSize(size + 1);
     },
   };
 }

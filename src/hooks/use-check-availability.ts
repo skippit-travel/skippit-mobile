@@ -6,11 +6,12 @@ import type OfferDef from '@/utils/shapes/offer-def';
 export default function useCheckAvailability(id: string, from?: string, to?: string) {
   const { data: dates } = useSWR<string[]>([paths.availability, { product: id }]);
   const dated = !!from && !!to;
-  const { data: check, error } = useSWR<{ offer?: OfferDef }, Error>(dated ? [paths.availabilityCheck(id), { from, to }] : null);
+  const { data: check, error, mutate } = useSWR<{ offer?: OfferDef }, Error>(dated ? [paths.availabilityCheck(id), { from, to }] : null);
   return {
     isDayDisabled: (day: string) => !!dates && !dates.includes(day),
     offer: dated && check ? offerInEuros(check.offer) : undefined,
     checking: dated && !check && !error,
     checkFailed: dated && !!error,
+    retryCheck: () => mutate(),
   };
 }

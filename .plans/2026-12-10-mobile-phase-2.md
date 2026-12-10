@@ -43,8 +43,8 @@ parts by two agents, one after the other:
 | Environment | API address |
 | --- | --- |
 | `local` | `SKIPPIT_API_URL`, default `http://localhost:8080` (the backend's local stack) |
-| `staging` | `https://stg.skippit.gr` |
-| `production` | `https://api.skippit.gr` |
+| `staging` | the staging API address in `app.config.ts` |
+| `production` | the production API address in `app.config.ts` |
 
 ### App
 
@@ -131,7 +131,7 @@ What part B builds on:
 - **expo-router's JavaScript tabs with lucide icons**, the icon set the web app uses. Native tabs
   are still experimental in this SDK.
 - **`SKIPPIT_ENV` defaults to `local`**, and an unknown value fails the config. The staging API is
-  assumed to be `https://stg.skippit.gr`, behind the same edge as the staging web app: a person
+  assumed to sit behind the same edge as the staging web app: a person
   should confirm it.
 - **After sign-up, a "Check your email" screen.** The app stays signed in (registration returns
   tokens). The web app's next steps (profile photo, the skipper wizard) come in later phases; the
@@ -209,6 +209,6 @@ What part B builds on:
 
 - An Expo account and project, for cloud builds and, from Phase 4, push notifications.
 - An Apple Developer account and an iPhone (TestFlight) to check iOS.
-- The staging API address, to confirm `https://stg.skippit.gr`.
+- The staging API address in `app.config.ts`, to confirm it.
 - For Android App Links and iOS universal links later: the signing certificate fingerprints and
   the association files on the web domain.

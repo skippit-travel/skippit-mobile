@@ -20,10 +20,10 @@ const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
 export default function YachtProfileScreen() {
   const { t } = useI18n();
   const params = useLocalSearchParams<TripParams>();
-  const { data: yacht, error } = useSWR<YachtDef, Error>([paths.productYacht(params.id), { from: params.from, to: params.to }], {
+  const { data: yacht, error, mutate } = useSWR<YachtDef, Error>([paths.productYacht(params.id), { from: params.from, to: params.to }], {
     keepPreviousData: true,
   });
-  if (!yacht) return <ProductLoading error={error} />;
+  if (!yacht) return <ProductLoading error={error} onRetry={() => mutate()} />;
 
   const capacity = [
     yacht.maxPersons && t('yacht.capacity.guests', { smart_count: yacht.maxPersons }),

@@ -107,6 +107,13 @@ export function restoreSession() {
   return restorePromise;
 }
 
+const TRANSIENT_STATUSES = [408, 429];
+
+function keepForRetry() {
+  if (!state.jwt) setState({ initialized: true });
+  return null;
+}
+
 function refreshToken() {
   if (refreshPromise) return refreshPromise;
   const token = refreshTokenValue;
@@ -124,18 +131,19 @@ function refreshToken() {
     tokens => {
       settle();
       if (startedIn !== session) return null;
+      if (!isTokens(tokens)) return keepForRetry();
       load(tokens);
       return tokens.access_token;
     },
     (error: unknown) => {
       settle();
-      // A 4xx means the backend refused the refresh token: the session is over. When the backend is
-      // unreachable (network error or a proxy's 5xx) a running session is kept for a later retry and
-      // the stored token stays, while a first restoration settles as logged out.
-      const refused = error instanceof ApiError && error.status < 500;
+      // A 4xx other than a timeout or rate limit means the backend refused the refresh token: the session is
+      // over. When the backend is unreachable (network error, a proxy's 5xx, 408 or 429) a running session is
+      // kept for a later retry and the stored token stays, while a first restoration settles as logged out.
+      const refused = error instanceof ApiError && error.status < 500 && !TRANSIENT_STATUSES.includes(error.status);
       if (startedIn !== session) return null;
       if (refused) clearSession();
-      else if (!state.jwt) setState({ initialized: true });
+      else keepForRetry();
       return null;
     }
   );

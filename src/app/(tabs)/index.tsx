@@ -7,6 +7,7 @@ import type { DateRange } from '@/components/general/date-range-calendar';
 import DatesSheet from '@/components/general/dates-sheet';
 import FieldButton from '@/components/general/field-button';
 import GuestsField from '@/components/general/guests-field';
+import { TextLink } from '@/components/general/typography';
 import FiltersSheet from '@/components/search/filters-sheet';
 import LocationSheet from '@/components/search/location-sheet';
 import ResultCard from '@/components/search/result-card';
@@ -143,6 +144,15 @@ export default function ExploreScreen() {
     </View>
   );
 
+  const footer = results.loadingMore ? (
+    <ActivityIndicator color={colors.primary} style={styles.loading} />
+  ) : results.error && cards?.length ? (
+    <View style={styles.empty}>
+      <Text style={styles.emptyText}>{t('app.request.failed')}</Text>
+      <TextLink onPress={results.retry}>{t('app.retry')}</TextLink>
+    </View>
+  ) : undefined;
+
   return (
     <>
       <FlatList
@@ -150,7 +160,7 @@ export default function ExploreScreen() {
         keyExtractor={card => String(card.id)}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        ListFooterComponent={results.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
+        ListFooterComponent={footer}
         renderItem={({ item }) => <ResultCard product={product} {...item} />}
         contentContainerStyle={styles.list}
         onEndReached={results.loadMore}
@@ -230,6 +240,7 @@ const styles = StyleSheet.create({
   loading: { padding: space(6) },
   empty: {
     alignItems: 'center',
+    gap: space(2),
     paddingHorizontal: space(6),
     paddingVertical: space(16),
     borderRadius: radius.panel,

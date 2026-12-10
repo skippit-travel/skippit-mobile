@@ -25,18 +25,23 @@ type Props = TripParams & { product: Product; header?: ReactNode; children: Reac
 
 const shortDay = (day: string) => formatDate(day, { day: 'numeric', month: 'short' }, 'en-GB');
 
-export const ProductLoading = ({ error }: { error?: Error }) => {
+export const ProductLoading = ({ error, onRetry }: { error?: Error; onRetry: () => void }) => {
   const { t } = useI18n();
   if (!error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  const notFound = error instanceof ApiError && error.status === 404;
-  return <Text style={styles.message}>{t(notFound ? 'app.product.not.found' : 'app.request.failed')}</Text>;
+  if (error instanceof ApiError && error.status === 404) return <Text style={styles.message}>{t('app.product.not.found')}</Text>;
+  return (
+    <View style={styles.failed}>
+      <Text style={styles.failedText}>{t('app.request.failed')}</Text>
+      <TextLink onPress={onRetry}>{t('app.retry')}</TextLink>
+    </View>
+  );
 };
 
 const ProductScreen = ({ product, id, from, to, guests, departure, header, children }: Props) => {
   const { t } = useI18n();
   const skipper = product === 'SKIPPER';
   const { locations, reload: reloadOptions } = useSearchOptions();
-  const { isDayDisabled, offer, checking, checkFailed } = useCheckAvailability(id, from, to);
+  const { isDayDisabled, offer, checking, checkFailed, retryCheck } = useCheckAvailability(id, from, to);
   const [sheet, setSheet] = useState<'dates' | 'departure' | null>(null);
   const guestCount = Number(guests) || 1;
   const departureOption = locations.find(option => option.value === departure) ?? null;
@@ -101,7 +106,7 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
       <SafeAreaView edges={['bottom']} style={styles.bar}>
         <View style={styles.barPrice}>
           {checking && <ActivityIndicator color={colors.primary} />}
-          {checkFailed && <Text style={styles.unavailable}>{t('app.request.failed')}</Text>}
+          {checkFailed && <TextLink onPress={retryCheck}>{t('app.retry')}</TextLink>}
           {offer === undefined && !checking && !checkFailed && (
             <TextLink onPress={() => setSheet('dates')}>{t('BusinessProfileCheckAvailabilityMobile.add-dates')}</TextLink>
           )}
@@ -147,6 +152,8 @@ export default ProductScreen;
 const styles = StyleSheet.create({
   loading: { flex: 1 },
   message: { padding: space(5), fontFamily: fonts.sans, fontSize: 17, lineHeight: 24, color: colors.muted },
+  failed: { gap: space(2), padding: space(5) },
+  failedText: { fontFamily: fonts.sans, fontSize: 17, lineHeight: 24, color: colors.muted },
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingBottom: space(6) },
   body: { paddingHorizontal: space(5), paddingTop: space(5) },

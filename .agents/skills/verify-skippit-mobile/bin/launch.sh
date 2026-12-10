@@ -42,11 +42,11 @@ source "$RUN/stack.env"
 echo "$LOCAL_STACK_PROJECT" > "$RUN/backend-project"
 
 if ! alive "$RUN/emulator.pid"; then
+  pgrep -u "$(id -u)" -x adb > /dev/null || touch "$RUN/adb-server"
   if adb devices 2> /dev/null | grep -q "^$DEVICE"; then
     echo "launch: $DEVICE is running, but this run did not start it; stop it with 'adb emu kill' if it is yours, then run up again" >&2
     exit 1
   fi
-  pgrep -u "$(id -u)" -x adb > /dev/null || touch "$RUN/adb-server"
   echo "launch: starting the emulator"
   mkdir -p "$TOURIKOS_WORLD_DIR/log"
   setsid -f emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \

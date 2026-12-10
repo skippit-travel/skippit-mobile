@@ -20,9 +20,10 @@ step "Refuse bad values" "Enter a malformed email, a 6-character password and a 
 ui.sh type 'desc=Email' not-an-email
 ui.sh type 'desc=Password' short1
 ui.sh type 'desc=Repeat password' short2
-ui.sh wait 'text=Enter a valid email address' 'text=Use at least 8 characters' > /dev/null
+ui.sh wait 'text=Use at least 8 characters' > /dev/null
 ui.sh scroll 'text=Passwords do not match' > /dev/null
 ui.sh shot "$EVIDENCE/bad-values.png"
+ui.sh scroll 'text=Enter a valid email address' 8 up > /dev/null
 
 step "Open terms" "Tap terms and conditions; the browser opens the web app."
 ui.sh scroll 'desc=terms and conditions' > /dev/null

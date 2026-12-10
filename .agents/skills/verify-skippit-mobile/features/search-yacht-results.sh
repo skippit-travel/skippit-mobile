@@ -8,6 +8,7 @@
 # expects: a failed search shows Something went wrong in place of the results (index.tsx: ExploreScreen) -> Show error
 # expects: with no free yacht the list says No one is free for these dates (index.tsx: ExploreScreen) -> Retry to empty
 # expects: scrolling to the end of a full page loads page 1 below it (use-search-results.ts: loadMore, isLastPage) -> Next page
+# expects: a failed next page says something went wrong below the cards, and Try again loads it (index.tsx: ExploreScreen, use-search-results.ts: retry) -> Next page
 # expects: More guests counts up and Fewer guests stops at one (guests-field.tsx: GuestsField) -> Next page
 # expects: a card opens the yacht with the dates and guests of the search (index.tsx: ExploreScreen) -> Open a yacht
 
@@ -68,17 +69,18 @@ ui.sh wait "text=$none" > /dev/null
 ui.sh gone 'text=Something went wrong. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/search-empty.png"
 
-step "Next page" "Choose Any marina, set two guests (Fewer guests stops at one), and scroll to the end; the eleventh yacht loads from page 1."
+step "Next page" "Choose Any marina, set two guests (Fewer guests stops at one), and scroll to the end while page 1 fails once; Try again loads the eleventh yacht from page 1."
 ui.sh tap 'desc=Where'
 ui.sh tap 'desc=Any marina'
 test "$(ui.sh enabled 'desc=Fewer guests')" = false
 ui.sh tap 'desc=More guests'
 ui.sh tap 'desc=More guests'
-ui.sh wait 'desc=3 guests' > /dev/null
 ui.sh tap 'desc=Fewer guests'
 ui.sh wait 'desc=2 guests' > /dev/null
-fault.sh start
+fault.sh start GET "/api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=1" 500
 ui.sh fling 8
+ui.sh scroll 'text=Something went wrong. Please try again.' 4 > /dev/null
+ui.sh tap 'text=Try again'
 ui.sh scroll "desc=$last" 10 > /dev/null
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=1 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh shot "$EVIDENCE/next-page.png"

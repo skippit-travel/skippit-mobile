@@ -13,7 +13,10 @@ cd "$ROOT"
 if [[ ! -d node_modules/expo ]]; then
   pnpm install --frozen-lockfile >> "$LOGS/pnpm-install.log" 2>&1 || { tail -n 20 "$LOGS/pnpm-install.log" >&2; exit 1; }
 fi
-fingerprint=$(git ls-files -co --exclude-standard -- package.json pnpm-lock.yaml app.config.ts assets | sort | xargs sha256sum | sha256sum | cut -c 1-16)
+fingerprint=$({
+  git ls-files -co --exclude-standard -- package.json pnpm-lock.yaml app.config.ts assets | sort | xargs sha256sum
+  [[ -z ${GOOGLE_MAPS_ANDROID_API_KEY:-} ]] || printf 'maps %s\n' "$GOOGLE_MAPS_ANDROID_API_KEY" | sha256sum
+} | sha256sum | cut -c 1-16)
 apk=$apks/app-$fingerprint.apk
 if [[ -f $apk ]]; then
   echo "$apk"
