@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # api.sh [--as <email>] <METHOD> <path> [body]: call the run's backend (API from env.sh) with curl the way the app does:
-# signed in as that account (a bearer token from account.sh token) or anonymous, and in native mode on /authentication
-# writes (X-Skippit-Client: native and X-Skippit-Request: 1, no Origin, no cookies). A body that starts with { or [ goes
-# as JSON, any other as text/plain (the forgot-password request). Prints the body, saves status and body for observe.sh,
+# signed in as that account (a bearer token from account.sh token) or anonymous, always in native mode (X-Skippit-Client:
+# native, no Origin, no cookies) and with X-Skippit-Request: 1 on /authentication writes. A body that starts with { or [
+# goes as JSON, any other as text/plain (the forgot-password request). Prints the body, saves status and body for observe.sh,
 # and fails on a status of 400 or more with the status and body on stderr. API_STATUS_OK="<codes>" accepts other
 # statuses, such as API_STATUS_OK=409.
 # Example: api.sh --as verify-x-1@example.com GET /api/settings/personal | jq -e '.firstName == "Ann"'
@@ -11,14 +11,14 @@ set -euo pipefail
 : "${VERIFY_DIR:=$VERIFY_SKILL/.cache/manual}"
 source "$VERIFY_SKILL/bin/env.sh"
 usage='usage: api.sh [--as <email>] <METHOD> <path> [body]'
-headers=(-H 'Accept: application/json')
+headers=(-H 'Accept: application/json' -H 'X-Skippit-Client: native')
 if [[ ${1:-} == --as ]]; then
   token=$("$VERIFY_SKILL/bin/account.sh" token "${2:?--as needs an email}")
   headers+=(-H "Authorization: Bearer $token")
   shift 2
 fi
 method=${1:?$usage} path=${2:?$usage}
-[[ $method != GET && $path == /authentication* ]] && headers+=(-H 'X-Skippit-Request: 1' -H 'X-Skippit-Client: native')
+[[ $method != GET && $path == /authentication* ]] && headers+=(-H 'X-Skippit-Request: 1')
 body=()
 if [[ -n ${3:-} ]]; then
   if [[ $3 == [{[]* ]]; then headers+=(-H 'Content-Type: application/json'); else headers+=(-H 'Content-Type: text/plain'); fi
