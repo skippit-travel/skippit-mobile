@@ -129,7 +129,7 @@ class Proxy(BaseHTTPRequestHandler):
 
     def refuse_stomp(self):
         key = self.headers.get('Sec-WebSocket-Key', '')
-        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC11B85').encode()).digest()).decode()
+        accept = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
         self.send_response(101)
         self.send_header('Upgrade', 'websocket')
         self.send_header('Connection', 'Upgrade')
