@@ -27,7 +27,7 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
   const { t } = useI18n();
   const headerHeight = useHeaderHeight();
   const { bottom } = useSafeAreaInsets();
-  const { messages, loaded, hasMore, failed, loadOlder, retry, send } = useChat(conversationId, useIsFocused());
+  const { messages, loaded, hasMore, newestFailed, olderFailed, loadNewest, loadOlder, send } = useChat(conversationId, useIsFocused());
   const [text, setText] = useState('');
   const [atBottom, setAtBottom] = useState(true);
   const newest = messages[0];
@@ -54,8 +54,8 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
     <View style={[styles.screen, { paddingBottom: bottom }]}>
       <KeyboardAvoidingView style={styles.keyboardArea} behavior="padding" keyboardVerticalOffset={headerHeight}>
         <View style={styles.messagesArea}>
-          {!loaded && !failed && <ActivityIndicator color={colors.primary} style={styles.loading} />}
-          {!loaded && failed && <RequestFailed onRetry={retry} style={styles.failed} />}
+          {!loaded && !newestFailed && <ActivityIndicator color={colors.primary} style={styles.loading} />}
+          {!loaded && newestFailed && <RequestFailed onRetry={loadNewest} style={styles.failed} />}
           {loaded && (
             <FlatList
               ref={list}
@@ -65,13 +65,13 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
               renderItem={({ item }) => <MessageBubble message={item} mine={item.sender.id === me} showStatus={item === lastMine} />}
               maintainVisibleContentPosition={atBottom ? undefined : { minIndexForVisible: 0 }}
               onEndReached={() => {
-                if (hasMore && failed !== 'older') void loadOlder();
+                if (hasMore && !olderFailed) void loadOlder();
               }}
               onEndReachedThreshold={0.3}
-              ListHeaderComponent={failed === 'newest' ? <RequestFailed onRetry={retry} style={styles.older} /> : undefined}
+              ListHeaderComponent={newestFailed ? <RequestFailed onRetry={loadNewest} style={styles.older} /> : undefined}
               ListFooterComponent={
-                failed === 'older' ? (
-                  <RequestFailed onRetry={retry} style={styles.older} />
+                olderFailed ? (
+                  <RequestFailed onRetry={loadOlder} style={styles.older} />
                 ) : hasMore ? (
                   <ActivityIndicator color={colors.primary} style={styles.older} />
                 ) : undefined

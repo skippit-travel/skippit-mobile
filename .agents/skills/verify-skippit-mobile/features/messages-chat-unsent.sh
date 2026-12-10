@@ -4,7 +4,7 @@
 # expects: when the first connect fails, the chat reloads the newest messages once it connects, so a message sent meanwhile shows (use-chat.ts: onConnect, loadNewest) -> First connect fails
 # expects: a message sent while disconnected shows Sending, is sent once the chat reconnects and then shows Sent, stored once (use-chat.ts: send, onConnect, publish) -> Send while disconnected
 # expects: a message still Sending when I leave the chat stays, and is sent when I open the chat again (use-chat.ts: stop, start, onConnect) -> Leave before it is sent
-# expects: when the reload after a reconnect fails, the failure shows above the composer and Try again reloads (messages/[id].tsx: ChatBox; use-chat.ts: loadNewest, retry) -> Reload fails
+# expects: when the reload after a reconnect fails, the failure shows above the composer and Try again reloads (messages/[id].tsx: ChatBox; use-chat.ts: loadNewest) -> Reload fails
 # expects: a message saved without an echo is not sent again after a reconnect, also when newer messages push it out of the newest page (use-chat.ts: loadNewest) -> Echo lost
 
 s=verify-messages-chat-unsent

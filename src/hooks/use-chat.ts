@@ -9,10 +9,10 @@ import { config } from '@/utils/config';
 import type { MessageDef, UserTeaserDef } from '@/utils/shapes/conversation-def';
 
 export type ChatMessage = MessageDef & { pending?: boolean; sentAfter?: string };
-type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; failed: 'newest' | 'older' | null };
+type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; newestFailed: boolean; olderFailed: boolean };
 type MessagesSlice = { content: MessageDef[]; last: boolean };
 
-const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, failed: null };
+const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, newestFailed: false, olderFailed: false };
 const RECONNECT_DELAY_MS = 3000;
 const ECHO_TIMEOUT_MS = 10_000;
 const chatUrl = `${config.apiUrl.replace(/^http/, 'ws')}${paths.chatNative}`;
@@ -76,11 +76,12 @@ function createChat(conversationId: string) {
         messages: [...above, ...slice.content, ...below],
         loaded: true,
         hasMore: joined ? state.hasMore : !slice.last,
-        failed: null,
+        newestFailed: false,
+        olderFailed: joined && state.olderFailed,
       });
       lost.forEach(queue);
     } catch {
-      if (started === generation) setState({ failed: 'newest' });
+      if (started === generation) setState({ newestFailed: true });
     }
   }
 
@@ -94,10 +95,10 @@ function createChat(conversationId: string) {
       setState({
         messages: [...state.messages, ...slice.content],
         hasMore: !slice.last,
-        failed: state.failed === 'older' ? null : state.failed,
+        olderFailed: false,
       });
     } catch {
-      if (oldestSaved()?.id === oldest.id) setState({ failed: 'older' });
+      if (oldestSaved()?.id === oldest.id) setState({ olderFailed: true });
     } finally {
       loadingOlder = false;
     }
@@ -129,7 +130,7 @@ function createChat(conversationId: string) {
     const connection = published;
     setTimeout(() => {
       // the backend sends no heartbeats, so a connection that died without closing shows only as a missing echo
-      if (connection === published && state.messages.includes(message)) client?.forceDisconnect();
+      if (connection === published && client?.connected && state.messages.includes(message)) client.forceDisconnect();
     }, ECHO_TIMEOUT_MS);
   }
 
@@ -206,12 +207,12 @@ function createChat(conversationId: string) {
       paused = false;
       connect();
     },
+    loadNewest,
     loadOlder,
     reload() {
       void loadNewest();
       markRead();
     },
-    retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
     send(content: string, sender: UserTeaserDef) {
       const sentAfter = state.messages.find(item => !item.pending)?.insertedAt;
       const message: ChatMessage = {
@@ -254,5 +255,5 @@ export function reloadOpenChat(conversationId: string) {
 export default function useChat(conversationId: string, focused: boolean) {
   const chat = getChat(conversationId);
   const state = useSyncExternalStore(focused ? chat.subscribe : subscribeNothing, chat.getSnapshot);
-  return { ...state, loadOlder: chat.loadOlder, retry: chat.retry, send: chat.send };
+  return { ...state, loadNewest: chat.loadNewest, loadOlder: chat.loadOlder, send: chat.send };
 }

@@ -6,10 +6,10 @@
 # expects: scrolling up shows the arrow (messages/[id].tsx: ChatBox) -> Scroll up
 # expects: the arrow scrolls the chat to the latest message and hides again (messages/[id].tsx: scrollToBottom) -> Use the arrow
 # expects: reaching the top loads the older pages one after another and puts them above in order, and no page is asked for after the last (use-chat.ts: loadOlder) -> Load older pages
-# expects: a message that arrives while the chat is scrolled up shows New messages in place of the arrow and leaves the messages being read in place (use-chat.ts: onMessage, setFollowing; messages/[id].tsx: ChatBox) -> New message above
+# expects: a message that arrives while the chat is scrolled up shows New messages in place of the arrow and leaves the messages being read in place (use-chat.ts: onMessage; messages/[id].tsx: ChatBox) -> New message above
 # expects: New messages scrolls to the latest message and hides (messages/[id].tsx: scrollToBottom) -> Use the indicator
 # expects: a message that arrives at the bottom shows no button (use-chat.ts: onMessage) -> Message at the bottom
-# expects: scrolling back to the bottom by hand hides New messages (messages/[id].tsx: ChatBox; use-chat.ts: setFollowing) -> Scroll back by hand
+# expects: scrolling back to the bottom by hand hides New messages (messages/[id].tsx: ChatBox) -> Scroll back by hand
 
 s=verify-messages-chat-history
 client=$s-client@example.com

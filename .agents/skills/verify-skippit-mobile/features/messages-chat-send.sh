@@ -12,7 +12,7 @@
 # expects: a read receipt updates my message's status to Read without a reload (use-chat.ts: onUpdate) -> Read receipt
 # expects: a message from the other participant appears live and is marked read, with no New messages button at the bottom (use-chat.ts: onMessage, markRead) -> Receive live
 # expects: opening a conversation opens a chat connection, and leaving it closes it (use-chat.ts: connect, stop) -> Open conversation, Leave and reopen
-# expects: reopening a conversation reloads its history once, with messages that arrived meanwhile and no duplicates (use-chat.ts: start, loadNewest) -> Leave and reopen
+# expects: reopening a conversation reloads its history, with messages that arrived meanwhile and no duplicates (use-chat.ts: start, loadNewest) -> Leave and reopen
 
 s=verify-messages-chat-send
 client=$s-client@example.com
