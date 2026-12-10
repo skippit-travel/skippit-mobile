@@ -1,7 +1,10 @@
-import useSWR from 'swr';
+import useSWR, { mutate } from 'swr';
 import { paths } from '@/actions/paths';
 import { offerInEuros } from '@/utils/money';
 import type OfferDef from '@/utils/shapes/offer-def';
+
+export const refreshAvailability = (id: string) =>
+  mutate(key => Array.isArray(key) && (key[0] === paths.availability || key[0] === paths.availabilityCheck(id)));
 
 export default function useCheckAvailability(id: string, from?: string, to?: string) {
   const { data: dates } = useSWR<string[]>([paths.availability, { product: id }]);

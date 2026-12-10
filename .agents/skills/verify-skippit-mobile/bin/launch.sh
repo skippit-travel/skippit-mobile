@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # launch.sh: start or reuse the run's environment, in this order (memory: the build runs before the emulator starts):
 # 1. bin/build.sh: the dev client APK for the current native inputs (built once, then reused).
-# 2. A detached git worktree of the skippit-backend clone at origin/main in .cache/backend/<run id> (never the clone's
+# 2. A detached git worktree of the skippit-backend clone at origin/main (origin/$VERIFY_BACKEND_REF when set) in .cache/backend/<run id> (never the clone's
 #    own checkout), and the backend's local stack from it: `local-stack/stack up --app --stubs --name <run id>`
 #    (Spring, PostgreSQL, MinIO, Mailpit and the fakes of every outside API). A second up runs `stack up` again, which
 #    keeps what did not change.
 # 3. The box's Android emulator (emulator-5554), started with the android-emulator skill's flags; autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local and SKIPPIT_API_URL set to the stack's API.
 # 5. The fault proxy (bin/fault-proxy.py) in front of the backend; adbd as root (recipes set the device clock), then
-#    adb reverse of the API port to the proxy and of the Metro and media storage ports, so the app reaches them at the
-#    same localhost addresses inside the emulator; the APK installed.
+#    adb reverse of the API port to the proxy and of the Metro, media storage and Braintree stub client API ports, so the
+#    app reaches them at the same localhost addresses inside the emulator; the WebView flags that point the Braintree
+#    Drop-in at the stub; the APK installed.
 # 6. bin/seed.sh: the reference data search needs (location Lavrio, the fixture admin).
 # 7. The app opened on Metro until its tab bar shows (bin/app.sh launch).
 set -euo pipefail
@@ -22,10 +23,11 @@ apk=$("$VERIFY_SKILL/bin/build.sh")
 worktree=$VERIFY_SKILL/.cache/backend/$VERIFY_RUN_ID
 if [[ ! -d $worktree ]]; then
   backend=$(backend_clone)
-  echo "launch: backend worktree of $backend at origin/main"
-  git -C "$backend" fetch -q origin main
+  ref=${VERIFY_BACKEND_REF:-main}
+  echo "launch: backend worktree of $backend at origin/$ref"
+  git -C "$backend" fetch -q origin "$ref"
   mkdir -p "$(dirname "$worktree")"
-  git -C "$backend" worktree add -q --detach "$worktree" origin/main
+  git -C "$backend" worktree add -q --detach "$worktree" "origin/$ref"
   echo "$backend" > "$RUN/backend-clone"
 fi
 echo "$worktree" > "$RUN/backend-dir"
@@ -100,6 +102,10 @@ timeout 60 adb wait-for-device
 adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
 adb reverse "tcp:$STORAGE_PORT" "tcp:$STORAGE_PORT" > /dev/null
+if [[ -n ${BRAINTREE_STUB_CLIENT_API_PORT:-} ]]; then
+  adb reverse "tcp:$BRAINTREE_STUB_CLIENT_API_PORT" "tcp:$BRAINTREE_STUB_CLIENT_API_PORT" > /dev/null
+fi
+adb shell "echo '$WEBVIEW_FLAGS' > /data/local/tmp/webview-command-line"
 if [[ $(recorded installed) != "$apk" ]] || ! adb shell pm path "$PACKAGE" > /dev/null 2>&1; then
   echo "launch: installing $(basename "$apk")"
   adb install -r "$apk" > "$LOGS/install.log" 2>&1 || { cat "$LOGS/install.log" >&2; exit 1; }

@@ -8,6 +8,9 @@ MARKER=VERIFY_SKIPPIT_MOBILE_RUN
 PACKAGE=gr.skippit.app
 DEVICE=emulator-5554
 export ANDROID_SERIAL=$DEVICE
+# The Drop-in accepts only Braintree's domains, so the WebView sends stub.braintreegateway.com to the stub (its port
+# reaches it through adb reverse) and accepts its self-signed certificate; PayPal's analytics stay unreached.
+WEBVIEW_FLAGS='_ --host-resolver-rules="MAP stub.braintreegateway.com 127.0.0.1, MAP www.paypal.com ~NOTFOUND" --ignore-certificate-errors'
 
 recorded() { cat "$RUN/$1" 2> /dev/null || true; }
 proc_start() { awk '{ print $22 }' "/proc/$1/stat" 2> /dev/null; }

@@ -61,7 +61,8 @@ same mode.
      to `package.json`, `pnpm-lock.yaml`, `app.config.ts` or `assets/` makes `verify up`
      build and install a new dev client. Keep the environment up for the whole task.
    - The backend runs from a worktree at the backend's `origin/main` made by the first
-     `up`. To test against a newer backend, run `verify down`, then `verify up`.
+     `up`, or at `origin/<branch>` when `VERIFY_BACKEND_REF=<branch>` is set for it. To test
+     against a newer backend, run `verify down`, then `verify up`.
    - Make sure the feature of the change saves proof of the new or fixed state to
      `$EVIDENCE/`: a `.png` screenshot of the app, or the backend response or log excerpt.
 3. When the feature of the change passes, run `verify affected` once. It drives:

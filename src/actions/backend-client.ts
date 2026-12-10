@@ -6,6 +6,7 @@ export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export type RequestOptions = { body?: unknown; query?: Query; token?: string | null };
 
 const AUTHENTICATION_PATH = /^\/authentication(\/|$)/;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   constructor(
@@ -44,13 +45,20 @@ export async function backendFetch<T>(method: Method, path: string, { body, quer
   else if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && AUTHENTICATION_PATH.test(path)) headers['X-Skippit-Request'] = '1';
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${config.apiUrl}${path}${queryString(query)}`, {
-    method,
-    headers,
-    body: typeof body === 'string' || body === undefined ? body : JSON.stringify(body),
-    credentials: 'omit',
-  });
-  const data = await readBody(response);
-  if (!response.ok) throw new ApiError(response.status, data);
-  return data as T;
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${config.apiUrl}${path}${queryString(query)}`, {
+      method,
+      headers,
+      body: typeof body === 'string' || body === undefined ? body : JSON.stringify(body),
+      credentials: 'omit',
+      signal: timeout.signal,
+    });
+    const data = await readBody(response);
+    if (!response.ok) throw new ApiError(response.status, data);
+    return data as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }

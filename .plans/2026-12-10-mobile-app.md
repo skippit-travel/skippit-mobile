@@ -39,8 +39,8 @@ Every phase is one pull request and is checked end to end before it is called do
 | --- | --- | --- |
 | Plan | merged | [skippit-mobile#1](https://github.com/skippit-travel/skippit-mobile/pull/1) |
 | 1. Backend support | merged | [skippit-backend#64](https://github.com/skippit-travel/skippit-backend/pull/64) |
-| 2. Skeleton, login, search, profiles | in progress | |
-| 3. Booking, payment, trips | not started | |
+| 2. Skeleton, login, search, profiles | merged | [skippit-mobile#2](https://github.com/skippit-travel/skippit-mobile/pull/2) |
+| 3. Booking, payment, trips | in progress | |
 | 4. Messages and push | not started | |
 | 5. Settings and social login | not started | |
 | 6. Business side | not started | |
@@ -90,7 +90,8 @@ Needs from a person: an Expo account (for cloud builds) and, ideally, an Apple D
   charged only after the host approves.
 - Braintree payment through its native SDK. If no maintained React Native binding fits, use
   Braintree's web drop-in inside a WebView instead.
-- Trips list and detail, cancellation, bank transfer instructions.
+- Trips list and detail. Guest cancellation and bank transfer are dropped: neither the web app nor
+  the backend has them (the web's "bank" page is the card payment page).
 
 Needs from a person: Braintree sandbox keys for the app, unless the local stack's fake covers it.
 

@@ -14,7 +14,8 @@ Read this once before the first command. Paths are relative to
 
 Level: full. The run owns everything it uses and removes it on `verify down`:
 
-- The backend: a detached git worktree of the skippit-backend clone at `origin/main` in
+- The backend: a detached git worktree of the skippit-backend clone at `origin/main` (or
+  `origin/$VERIFY_BACKEND_REF` when the first `verify up` has it set) in
   `.cache/backend/<run id>`, never the clone's own checkout, and its local stack started from
   that worktree with `local-stack/stack up --app --stubs --name <run id>` (Docker project
   `skippit-<run id>`). The developer's default stack is never touched.
@@ -41,8 +42,9 @@ Level: full. The run owns everything it uses and removes it on `verify down`:
 3. The emulator, with autofill off.
 4. Metro with `SKIPPIT_ENV=local` and `SKIPPIT_API_URL` set to the stack's API, 4 workers.
 5. The fault proxy in front of the backend, `adb root`, then `adb reverse` of the API port to
-   the proxy, of the Metro port and of the media store port (photo URLs point at
-   `localhost:<STORAGE_PORT>`), and the APK installed.
+   the proxy, of the Metro port, of the media store port (photo URLs point at
+   `localhost:<STORAGE_PORT>`) and of the Braintree stub's client API port, the WebView's
+   command-line flags (see Stubs), and the APK installed.
 6. `bin/seed.sh`: the reference data search needs (Greece, the Cyclades region, the marina
    Lavrio `LAV` with its coordinates, high-season settings, the fixture admin).
 7. `bin/app.sh launch`: the app opened on Metro through the dev client's deep link, until the
@@ -86,6 +88,8 @@ emulator, the same address as on the host, through adb reverse.
 - `bin/yacht.sh create <prefix> [--from --to] [--images N] [--location] [--bare]`: a yacht
   copied by SQL from the Nausys stub's yacht (the backend has no yacht listing API), 200 EUR a
   day. Photos are squares of distinct colors. `yacht.sh delete` removes its rows.
+- Booking and trip fixtures use skipper windows 120 to 160 days ahead, outside the search
+  window, and yachts in July 2027, in the high season `seed.sh` sets.
 - Search fixtures use bookable windows 39 to 55 days ahead, so the calendar pages at most two
   months, and recipes delete their listings in `cleanup()`: a leftover listing in the window
   changes another recipe's result count.
@@ -116,19 +120,33 @@ emulator, the same address as on the host, through adb reverse.
   requests with an error, once each, in order, and logs every request the app sends. A status
   `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
   always in the app's path, so rules apply to the app's open connections too.
+- The Braintree stub of the backend's local stack takes the backend's server calls (sale,
+  settle, void) and the payment screen's Drop-in. The Drop-in script and its assets come from
+  Braintree's CDN, so the run needs the internet. The Drop-in accepts only Braintree domains,
+  so the stub's client token names `https://stub.braintreegateway.com:<BRAINTREE_STUB_CLIENT_API_PORT>`;
+  the WebView's flags in `/data/local/tmp/webview-command-line` map that host to the emulator's
+  `127.0.0.1` (adb reverse forwards the port), accept the stub's self-signed certificate and
+  keep PayPal's analytics unreached. `bin/card.sh 4111111111111111` fills an authorized card,
+  `4000111111111115` a declined one. `curl localhost:$BRAINTREE_STUB_PORT/cards`, `/sales`,
+  `/settles` and `/voids` list what the stub received; every sale's transaction id is
+  `stubtx01`.
 
 ## Helpers
 
 - `bin/app.sh launch|restart|reset|stop|open <path>`: `reset` clears the app's data (signed
   out, nothing stored) and launches it; `restart` keeps the data, like a person reopening the
   app.
-- `bin/ui.sh wait|gone|has|tap|type|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
+- `bin/ui.sh wait|gone|has|tap|type|keys|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
   selectors `text=`, `text~=`, `desc=`, `desc~=`, `id=`, optionally ending in `@<n>`. `wait`
   takes several selectors and checks them on one screen tree, which saves 2 s per selector.
   `scroll <selector> [swipes] [up]` swipes until the node is on screen, reading the tree
   between swipes. `swipe <selector> left|right|down` pages a gallery or pulls to refresh.
   `fling [count]` flings toward the end of a list without reading the tree: 8 flings cross the
-  11 search cards in 1 s, where `scroll` takes about 25 s.
+  11 search cards in 1 s, where `scroll` takes about 25 s. `keys` types one key at a time,
+  for the Drop-in's fields, which scramble text typed at once. `tap` scrolls a node into view
+  first when its scroll view cuts it to no height, as uiautomator does with a web field below
+  the WebView's edge.
+- `bin/card.sh <number>`: fills the Drop-in's card form, in about 20 s.
 - `bin/dates.sh <check-in> <check-out>`: in the open "Choose your dates" sheet, pages to each
   day's month and taps it. Days are `desc=Monday, June 7, 2027`; a disabled day reports
   `enabled` false.
@@ -175,6 +193,10 @@ emulator, the same address as on the host, through adb reverse.
 - `bin/server-errors.sh` reports the last 200 lines of Metro's log whenever it changed during
   the drive, so an app crash from an earlier drive can show again in a later failure. Check
   the Metro log's order before chasing it.
+- `bin/db.sh` reads its standard input: in `curl ... | jq --arg x "$(db.sh ...)"` it swallows
+  the piped JSON. Read the value into a variable first.
+- The Drop-in's WebView is not reachable through Playwright's `connectOverCDP`. To see a
+  Drop-in error, post it from the page and read `adb logcat`.
 - `! command` never fails a recipe under `set -e`: assert absence with `ui.sh gone` or
   `test "$(grep -c ...)" = 0`.
 - The yacht map: Android draws Google Maps only when the app was built with

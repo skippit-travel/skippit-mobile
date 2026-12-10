@@ -1,27 +1,169 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Heading, Paragraph } from '@/components/general/typography';
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import useSWR from 'swr';
+import api, { ApiError } from '@/actions/api';
+import { paths } from '@/actions/paths';
+import { useAuthenticated } from '@/auth/auth-store';
+import LogInPrompt from '@/components/auth/log-in-prompt';
+import CancellationPolicy from '@/components/booking/cancellation-policy';
+import ProductSummary from '@/components/booking/product-summary';
+import Alert from '@/components/general/alert';
+import Button from '@/components/general/button';
+import TextField from '@/components/general/text-field';
+import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import FactList from '@/components/product/fact-list';
+import OfferBreakdown from '@/components/product/offer-breakdown';
+import ProductSection from '@/components/product/product-section';
+import { refreshAvailability } from '@/hooks/use-check-availability';
+import { refreshTrips } from '@/hooks/use-trips-page';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatShortDate } from '@/utils/date';
+import { formatLongDate } from '@/utils/date';
+import { offerInEuros } from '@/utils/money';
+import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booking-def';
+
+type Params = { product: string; id: string; from?: string; to?: string; guests?: string; departure?: string };
+
+function screenHref({ product, id, ...query }: Params) {
+  const search = Object.entries(query)
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value ?? '')}`)
+    .join('&');
+  return `/book/${product}/${id}?${search}` as Href;
+}
 
 export default function BookScreen() {
   const { t } = useI18n();
-  const { from, to, guests } = useLocalSearchParams<{ product: string; id: string; from?: string; to?: string; guests?: string }>();
+  const params = useLocalSearchParams<Params>();
+  const { product, id, from, to, guests, departure } = params;
+  const skipper = product === 'skippers';
+  const { initialized, isAuthenticated } = useAuthenticated();
+  const {
+    data: overview,
+    error,
+    mutate,
+  } = useSWR<BookingOverviewDef, Error>(
+    isAuthenticated && from && to && guests ? [paths.bookingsOverview, { product: id, from, to, guests, departure }] : null
+  );
+  const { data: meInfo } = useSWR<{ isOwner?: boolean }>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState<'failed' | 'unconfirmed'>();
+  const allowLeaving = usePreventRemove(sending);
+  const headerHeight = useHeaderHeight();
+  const offer = offerInEuros(overview?.offer);
+
+  async function onRequest() {
+    if (!overview?.offer || !from || !to) return;
+    setSending(true);
+    setFailure(undefined);
+    try {
+      const created = await api.post<CreatedBookingDef>(paths.bookings, {
+        product: Number(id),
+        from,
+        to,
+        guests: Number(guests),
+        departure: overview.requestParams.departure?.id,
+        message: skipper ? message : undefined,
+      });
+      refreshTrips();
+      refreshAvailability(id);
+      allowLeaving();
+      const next = { bookingId: String(created.bookingId) };
+      router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
+    } catch (error) {
+      refreshTrips();
+      refreshAvailability(id);
+      mutate();
+      setFailure(error instanceof ApiError && error.status < 500 ? 'failed' : 'unconfirmed');
+      setSending(false);
+    }
+  }
+
+  if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
+
+  if (!isAuthenticated) {
+    return <LogInPrompt title={t('BookRequest.title')} text={t('app.book.signed.out')} redirect={String(screenHref(params))} />;
+  }
+
+  const unavailable = !from || !to || !guests || (error instanceof ApiError && error.status === 404);
+
   return (
-    <View style={styles.screen}>
-      <Heading>{t('BusinessProfileCheckAvailability.request')}</Heading>
-      <View style={styles.trip}>
-        {from && to && <Text style={styles.tripText}>{`${formatShortDate(from)} – ${formatShortDate(to)}`}</Text>}
-        <Text style={styles.tripText}>{t('yacht.capacity.guests', { smart_count: Number(guests) || 1 })}</Text>
-      </View>
-      <Paragraph>{t('app.placeholder.text')}</Paragraph>
-    </View>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Heading>{t('BookRequest.title')}</Heading>
+        {unavailable && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
+        {!unavailable && error && (
+          <View style={styles.failedLoad}>
+            <Paragraph>{t('app.request.failed')}</Paragraph>
+            <TextLink onPress={() => mutate()}>{t('app.retry')}</TextLink>
+          </View>
+        )}
+        {!overview && !error && !unavailable && <ActivityIndicator color={colors.primary} />}
+        {overview && !unavailable && (
+          <>
+            <ProductSection title={t('BookRequest.details.title')}>
+              <FactList
+                facts={[
+                  { label: t('BookRequest.details.checkIn'), value: formatLongDate(overview.requestParams.from) },
+                  { label: t('BookRequest.details.checkOut'), value: formatLongDate(overview.requestParams.to) },
+                  { label: t('BookRequest.details.departure'), value: overview.requestParams.departure?.name },
+                  { label: t('BookRequest.details.guests'), value: overview.requestParams.guests },
+                ]}
+              />
+            </ProductSection>
+            <ProductSection title={t('OverviewOffer.offer')}>
+              <ProductSummary product={overview.product} query={{ from, to, guests, departure }} disabled={sending} />
+              {offer && <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={offer} />}
+            </ProductSection>
+            {skipper && (
+              <ProductSection>
+                <TextField
+                  label={t('BookRequest.message.title.skipper')}
+                  hint={t('BookRequest.message.description')}
+                  value={message}
+                  onChangeText={setMessage}
+                  placeholder={t('BookRequest.message.placeholder')}
+                  autoCapitalize="sentences"
+                  multiline
+                />
+              </ProductSection>
+            )}
+            {overview.cancellation && (
+              <ProductSection title={t('BookRequest.cancellation.title')}>
+                <CancellationPolicy cancellation={overview.cancellation} />
+              </ProductSection>
+            )}
+            <View style={styles.explanation}>
+              <Text style={styles.explanationTitle}>{t('BookRequest.explanation.title')}</Text>
+              <Text style={styles.explanationText}>{t('BookRequest.explanation.charge')}</Text>
+            </View>
+          </>
+        )}
+      </ScrollView>
+      <SafeAreaView edges={['bottom']} style={styles.bar}>
+        <Alert tone="error" messages={failure ? [t(failure === 'failed' ? 'BookRequest.failed' : 'app.book.unconfirmed')] : []} />
+        <Button
+          label={t('BookRequest.submit')}
+          disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
+          onPress={onRequest}
+        />
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, gap: space(4), padding: space(5), backgroundColor: colors.white },
-  trip: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.tint },
-  tripText: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink },
+  loading: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.white },
+  scroll: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(6), gap: space(2) },
+  unavailable: { paddingVertical: space(4), fontFamily: fonts.sansBold, fontSize: 16, color: colors.danger },
+  failedLoad: { gap: space(2), paddingVertical: space(4) },
+  explanation: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.tint },
+  explanationTitle: { fontFamily: fonts.sansSemiBold, fontSize: 15, lineHeight: 22, color: colors.ink },
+  explanationText: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.body },
+  bar: { gap: space(3), paddingHorizontal: space(5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.line },
 });
