@@ -97,16 +97,52 @@ conversation. Its own pull request.
 ### Verification
 
 New recipes for the list, the chat (history, scroll-back, send and receive, reconnect, booking
-details), the trip's Message button, push registration, the push sent for a message and for a
-booking status change, logout, and tap routing. Helpers: the fault proxy carries WebSockets and can
-cut open ones (a lost connection); `bin/push.sh` reads the Expo stub; `bin/notify.sh` shows a
-notification through the app's own `expo-notifications` with the title, body and data the backend
-sent to the stub, through Metro's debugger connection to the app.
+details), the owner's side, the trip's Message button, push registration, the push sent for a
+message and for a booking status change, logout, and tap routing. Helpers: the fault proxy carries
+WebSockets, can cut open ones (a lost connection) and can refuse a STOMP `CONNECT`;
+`bin/chat.mjs` writes as the other participant; `bin/push.sh` reads the Expo stub and delivers
+its newest push to the app on the emulator.
+
+Delivery without Firebase: the verify build carries a placeholder `google-services.json` (no real
+project), so the APK has Firebase's push receiver. `push.sh deliver` broadcasts, as root, the FCM
+notification message Expo's push service sends (the notification's title, body and channel, and
+Expo's data keys), with the title, body and data the backend sent to the stub. Firebase and
+expo-notifications then handle it as a real push: shown by Firebase in the background, passed to
+the app's handler in the foreground, and a tap goes through the same launch path.
 
 ## Decisions
+
+- Unread state comes from the backend: the list's last message gains `senderId` and `status`
+  (backend pull request), instead of one request per conversation or an app-side read store.
+- `@stomp/stompjs` over React Native's WebSocket, with `forceBinaryWSFrames` and
+  `appendMissingNULLonIncoming`, the settings React Native needs; one connection per open chat.
+- After a reconnect the chat reloads the newest page and drops its own messages that were
+  published but never echoed back. A message published at the moment the connection drops is
+  either saved, and in the reloaded page, or lost; the backend has no acknowledgement to tell
+  which, and the web app has the same gap.
+- A failed older page waits for Try again; scrolling does not retry it.
+- The user id for "mine" comes from the access token's `jti` (the backend's user id), because a
+  session started by sign-up carries no id token.
+- The permission is asked once per install, right after a sign-in, and remembered in the secure
+  store: Android reports an unasked permission as denied with "can ask again", the same as one
+  refused once.
+- Push registration is best effort: a failure is ignored and the next sign-in or app start
+  registers again. Logout deletes the device with the session's last access token before it
+  revokes the refresh token.
+- In the foreground every push shows as a notification except a message for the open chat.
+- Notification taps and links share `+native-intent.tsx`: `pushPath` turns a push's data into
+  the path a link opens; a cold start reads the tap from `getLastNotificationResponse`.
+- No guest booking actions in the chat: the web app gives guests none (approve, reject and cancel
+  are the owner's, Phase 6).
+- The trip gets a Message button to its conversation, as the web's booking details have.
+- The "Try again" block is shared as `RequestFailed` on the screens this phase touches.
+- The verify build uses a placeholder Firebase config and a stub push token, both refused or
+  absent outside local verification.
 
 ## Needs from a person
 
 - An Expo project (`EAS_PROJECT_ID`), a Firebase project for Android (`GOOGLE_SERVICES_JSON`) and
-  an Apple push key in the Expo project, then a new build. Until then a real push and a tap on a
-  real push are unchecked.
+  an Apple push key in the Expo project, then a new build. Until then these stay unchecked: a
+  real Expo push token, delivery from Expo's service through Firebase to a device, iOS, and a cold
+  start from a notification Firebase showed (a dev build's launcher replaces that launch intent;
+  the cold start is checked with a notification expo-notifications showed).

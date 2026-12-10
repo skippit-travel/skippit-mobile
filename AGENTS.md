@@ -44,6 +44,18 @@ needs a Metro restart, not a rebuild.
 into the native build, so changing it needs a new build. Without it, Android shows the
 marina name in place of the map; iOS uses Apple Maps and needs no key.
 
+Push notifications need two values only a person with the accounts can provide, both read by
+`app.config.ts` from the build environment (EAS secrets or the shell):
+
+- `EAS_PROJECT_ID`: the EAS project id, which `getExpoPushTokenAsync` needs for the device's Expo
+  push token.
+- `GOOGLE_SERVICES_JSON`: the path to the Firebase `google-services.json` of the Android app
+  `gr.skippit.app`; Android receives pushes through Firebase. It goes into the native build.
+
+Without them the app runs and skips push registration. `SKIPPIT_STUB_PUSH_TOKEN` is for local
+verification only: the app registers that token in place of asking Expo, and `app.config.ts`
+refuses it outside `SKIPPIT_ENV=local`.
+
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
 
@@ -72,11 +84,12 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]` |
-| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card) |
+| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `+native-intent.tsx` (routes notification taps and links) |
+| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `messages` (conversation card, message bubble, booking details) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts` |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `jwt-utils.ts` |
-| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`) |
+| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`, `use-conversations-page.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
+| `src/push/` | `push-device.ts` (notification permission, push token, register and unregister with the backend), `notifications.ts` (foreground display, refreshes on receipt, `pushPath`) |
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts` |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, shapes (types) |
