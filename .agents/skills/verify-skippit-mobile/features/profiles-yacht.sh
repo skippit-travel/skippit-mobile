@@ -15,7 +15,7 @@
 # expects: a failed price check says something went wrong and keeps Request to book disabled, and Try again checks again (product-screen.tsx: ProductScreen, use-check-availability.ts: useCheckAvailability, retryCheck) -> Price check fails
 # expects: a yacht that fails to load says something went wrong, and Try again loads it (product-screen.tsx: ProductLoading) -> Open yacht
 # expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
-# expects: Request to book opens the booking step with the dates and guests (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
+# expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
 
 y=verify-profiles-yacht
 export LC_ALL=C
@@ -99,9 +99,9 @@ ui.sh tap 'text=Add dates'
 ui.sh wait 'text=Choose your dates' > /dev/null
 ui.sh tap 'desc=Close'
 
-step "Request to book" "Open the yacht with dates and two guests and tap Request to book; the booking step shows the dates and two guests."
+step "Request to book" "Open the yacht with dates and two guests and tap Request to book; the booking step asks to log in."
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
 ui.sh wait "text=$(range "$from" "$to")" > /dev/null
 ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Request to book' "text=$(date -d "$from" '+%-d %b %Y') – $(date -d "$to" '+%-d %b %Y')" 'text=2 guests' > /dev/null
+ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' 'desc=Log in' > /dev/null
 ui.sh shot "$EVIDENCE/book.png"

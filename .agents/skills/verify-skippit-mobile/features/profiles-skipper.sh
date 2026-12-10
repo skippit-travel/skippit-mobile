@@ -7,7 +7,7 @@
 # expects: Speaks and Licences list the languages and boat types, and Travels to is left out without area groups (profiles/[id].tsx: SkipperProfileScreen, chip-list.tsx: ChipList) -> Open profile
 # expects: Qualifications lists each qualification by title, with no Download CV without a CV (profiles/[id].tsx: SkipperProfileScreen) -> Open profile
 # expects: with a completed trip, an area group and a CV the facts count the trip, Travels to names the area and Download CV opens the file outside the app (profiles/[id].tsx: SkipperProfileScreen) -> Trips and CV
-# expects: Request to book without a departure opens the departure list, and with one chosen it opens the booking step (product-screen.tsx: ProductScreen, location-sheet.tsx: LocationSheet) -> Departure
+# expects: Request to book without a departure opens the departure list, and with one chosen it opens the booking step, which asks to log in and then shows the dates, guests and departure (product-screen.tsx: ProductScreen, location-sheet.tsx: LocationSheet) -> Departure
 
 s=verify-profiles-skipper
 owner=$s-owner@example.com
@@ -16,10 +16,13 @@ from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 since=$(date +'%b %Y')
 
+guest=$s-guest@example.com
+
 cleanup() {
   skipper.sh delete "$s" > /dev/null || true
 }
 
+account.sh create "$guest" user Verify Guest > /dev/null
 id=$(skipper.sh create "$s" --from "$(date -d '+39 days' +%F)" --to "$(date -d '+45 days' +%F)" | jq -er .skipperId)
 profile=$(api.sh GET "/api/product/crew/$id" | tee "$EVIDENCE/profile.json")
 name=$(jq -er .name <<< "$profile")
@@ -61,7 +64,7 @@ ui.sh tap 'desc=Download CV'
 wait_for 15 sh -c "adb -s emulator-5554 shell dumpsys window | grep mCurrentFocus | grep -v gr.skippit.app" > /dev/null
 ui.sh shot "$EVIDENCE/cv-opened.png"
 
-step "Departure" "Open the skipper with dates and tap Request to book; the departure list opens, and after Lavrio the booking step shows."
+step "Departure" "Open the skipper with dates and tap Request to book; the departure list opens, and after Lavrio the booking step asks to log in, then shows the dates, two guests and Lavrio."
 app.sh open "profiles/$id?from=$from&to=$to&guests=2"
 ui.sh wait "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
 ui.sh tap 'desc=Request to book'
@@ -69,5 +72,10 @@ ui.sh wait 'text=Departure' 'desc=Search marinas' > /dev/null
 ui.sh tap 'desc=Lavrio'
 ui.sh gone 'desc=Search marinas' > /dev/null
 ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Request to book' "text=$(date -d "$from" '+%-d %b %Y') – $(date -d "$to" '+%-d %b %Y')" 'text=2 guests' > /dev/null
+ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' > /dev/null
+ui.sh tap 'desc=Log in'
+ui.sh type 'desc=Email' "$guest"
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Lavrio' 'text=2' > /dev/null
 ui.sh shot "$EVIDENCE/book.png"
