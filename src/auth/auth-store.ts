@@ -69,20 +69,20 @@ const isUserData = (key: unknown) => {
   return typeof path === 'string' && path.startsWith('/api/');
 };
 
-function endSession() {
+function endSession(revalidate: boolean) {
   session += 1;
   refreshPromise = null;
-  if (state.jwt) mutate(isUserData, undefined);
+  if (state.jwt) mutate(isUserData, undefined, { revalidate });
 }
 
 function clearSession() {
-  endSession();
+  endSession(false);
   storeRefreshToken(null);
   setState({ initialized: true, jwt: null, idToken: null });
 }
 
 export function startSession(tokens: Tokens) {
-  endSession();
+  endSession(true);
   load(tokens);
 }
 
