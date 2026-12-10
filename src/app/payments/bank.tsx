@@ -1,0 +1,97 @@
+import { useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Lock } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import useSWR from 'swr';
+import api, { ApiError } from '@/actions/api';
+import { paths } from '@/actions/paths';
+import Alert from '@/components/general/alert';
+import Button from '@/components/general/button';
+import { Heading, Paragraph } from '@/components/general/typography';
+import DropIn, { clearCard, requestNonce, type DropInHandle, type DropInMessage } from '@/components/payment/drop-in';
+import { refreshTrips } from '@/hooks/use-trips-page';
+import useI18n from '@/i18n/use-i18n';
+import { colors, fonts, space } from '@/styles/theme';
+
+type Failure = 'declined' | 'notPayable' | 'unconfirmed';
+
+function failureOf(error: unknown): Failure {
+  if (!(error instanceof ApiError)) return 'unconfirmed';
+  if (error.status === 402) return 'declined';
+  if (error.status === 404 || error.status === 409) return 'notPayable';
+  return 'unconfirmed';
+}
+
+export default function PaymentScreen() {
+  const { t } = useI18n();
+  const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
+  const webView = useRef<DropInHandle>(null);
+  const {
+    data: clientToken,
+    error: tokenError,
+    isValidating,
+  } = useSWR<string, Error>(paths.braintreeClientToken, { revalidateOnReconnect: false });
+  const [ready, setReady] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [failure, setFailure] = useState<Failure>();
+  const unavailable = !!tokenError || startFailed;
+
+  function onPay() {
+    setPaying(true);
+    setFailure(undefined);
+    webView.current?.injectJavaScript(requestNonce);
+  }
+
+  async function onMessage(message: DropInMessage) {
+    if (message.type === 'ready') return setReady(true);
+    if (message.type === 'failed') return setStartFailed(true);
+    if (message.type === 'invalid') return setPaying(false);
+    try {
+      await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
+      refreshTrips();
+      router.replace({ pathname: '/book/success', params: { bookingId } });
+    } catch (error) {
+      setFailure(failureOf(error));
+      webView.current?.injectJavaScript(clearCard);
+      setPaying(false);
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Heading>{t('BankPage.title')}</Heading>
+        <Alert tone="error" messages={failure ? [t(`BankPage.${failure}`)] : []} />
+      </View>
+      {unavailable && <Paragraph style={styles.unavailable}>{t('BankPage.unavailable')}</Paragraph>}
+      {!unavailable && (
+        <View style={styles.form}>
+          {clientToken && !isValidating && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
+          {!ready && <ActivityIndicator color={colors.primary} style={styles.loading} />}
+        </View>
+      )}
+      {!unavailable && (
+        <SafeAreaView edges={['bottom']} style={styles.bar}>
+          <Button label={t('BankPage.pay')} disabled={!ready || paying} onPress={onPay} />
+          <View style={styles.secure}>
+            <Lock size={14} color={colors.muted} />
+            <Text style={styles.secureText}>{t('BankPage.secure')}</Text>
+          </View>
+        </SafeAreaView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.white },
+  header: { gap: space(3), paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(3) },
+  unavailable: { paddingHorizontal: space(5) },
+  form: { flex: 1, paddingHorizontal: space(3) },
+  loading: { ...StyleSheet.absoluteFill },
+  bar: { gap: space(2), paddingHorizontal: space(5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.line },
+  secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1.5) },
+  secureText: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+});

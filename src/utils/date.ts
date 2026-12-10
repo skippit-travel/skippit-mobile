@@ -14,6 +14,11 @@ export const formatDate = (value: string, options: Intl.DateTimeFormatOptions, l
 
 export const formatShortDate = (value: string) => formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' }, 'en-GB');
 
+export const formatLongDate = (value: string) =>
+  formatDate(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, 'en-GB');
+
+export const formatDayMonth = (value: string) => formatDate(value, { day: 'numeric', month: 'long' }, 'en-GB');
+
 export const formatMonthYear = (dateTime: string) => formatDate(dateTime.slice(0, 10), { month: 'short', year: 'numeric' });
 
 export const nightsBetween = (from: string, to: string) => Math.round((fromIsoDate(to).getTime() - fromIsoDate(from).getTime()) / 86400000);

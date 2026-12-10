@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import AuthScreen, { authStyles } from '@/components/auth/auth-screen';
@@ -22,6 +22,7 @@ function validate(values: LoginValues) {
 
 export default function LoginScreen() {
   const { t } = useI18n();
+  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
   const [error, setError] = useState<string>();
   const { values, errors, setValue, submit, submitting } = useForm({ username: '', password: '' }, validate);
 
@@ -30,7 +31,8 @@ export default function LoginScreen() {
       setError(undefined);
       try {
         await api.post(paths.authToken, { grant_type: 'password', scope: 'token idtoken', username, password });
-        router.dismissAll();
+        if (redirect) router.dismissTo(redirect as Href);
+        else router.dismissAll();
       } catch (err) {
         setError(err instanceof ApiError ? t(`auth.login.${err.status}`, { _: t('app.request.failed') }) : t('app.request.failed'));
       }
