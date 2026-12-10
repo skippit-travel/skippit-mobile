@@ -40,8 +40,8 @@ Every phase is one pull request and is checked end to end before it is called do
 | Plan | merged | [skippit-mobile#1](https://github.com/skippit-travel/skippit-mobile/pull/1) |
 | 1. Backend support | merged | [skippit-backend#64](https://github.com/skippit-travel/skippit-backend/pull/64) |
 | 2. Skeleton, login, search, profiles | merged | [skippit-mobile#2](https://github.com/skippit-travel/skippit-mobile/pull/2) |
-| 3. Booking, payment, trips | in progress | |
-| 4. Messages and push | not started | |
+| 3. Booking, payment, trips | merged | [skippit-mobile#3](https://github.com/skippit-travel/skippit-mobile/pull/3), [skippit-backend#67](https://github.com/skippit-travel/skippit-backend/pull/67) |
+| 4. Messages and push | in progress | |
 | 5. Settings and social login | not started | |
 | 6. Business side | not started | |
 | 7. Release | not started | |

@@ -1,4 +1,4 @@
-type JwtPayload = { exp: number; authorities: string };
+type JwtPayload = { exp: number; authorities: string; jti: string };
 
 function decodeBase64Url(value: string) {
   const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));

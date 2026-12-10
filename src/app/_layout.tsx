@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SWRConfig } from 'swr';
 import { swrConfig } from '@/actions/swr-config';
 import { restoreSession } from '@/auth/auth-store';
+import '@/push/notifications';
 import { fontAssets } from '@/styles/fonts';
 import { colors, fonts } from '@/styles/theme';
 

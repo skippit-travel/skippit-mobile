@@ -18,6 +18,7 @@ import FactList from '@/components/product/fact-list';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import { refreshAvailability } from '@/hooks/use-check-availability';
+import { refreshConversations } from '@/hooks/use-conversations-page';
 import { refreshTrips } from '@/hooks/use-trips-page';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
@@ -70,12 +71,14 @@ export default function BookScreen() {
         message: skipper ? message : undefined,
       });
       refreshTrips();
+      refreshConversations();
       refreshAvailability(id);
       allowLeaving();
       const next = { bookingId: String(created.bookingId) };
       router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
     } catch (error) {
       refreshTrips();
+      refreshConversations();
       refreshAvailability(id);
       mutate();
       setFailure(error instanceof ApiError && error.status < 500 ? 'failed' : 'unconfirmed');

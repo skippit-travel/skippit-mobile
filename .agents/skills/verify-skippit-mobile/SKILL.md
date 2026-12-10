@@ -104,7 +104,7 @@ its output once.
 
 `verify` runs each recipe under `set -euo pipefail` from the repository root, with `bin/` on
 `PATH`, after sourcing `bin/env.sh` for the run's values (`API`, `MAIL`, `METRO`,
-`PASSWORD`):
+`PASSWORD`, `PUSH_TOKEN`):
 
 ```bash
 # Log in with email and password and see your account on the Profile tab.

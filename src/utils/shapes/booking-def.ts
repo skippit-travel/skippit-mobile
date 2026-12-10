@@ -22,6 +22,7 @@ export type CreatedBookingDef = { bookingId: number; skipPayment: boolean };
 
 type BookingDef = {
   id: number;
+  user?: { id: number };
   insertedAt: string;
   bookStatus: BookStatus;
   paymentStatus: PaymentStatus;
@@ -32,6 +33,7 @@ type BookingDef = {
   guests: number;
   offer: OfferDef;
   cancellation?: CancellationDef;
+  conversation?: { id: number };
 };
 
 export default BookingDef;

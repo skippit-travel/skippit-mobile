@@ -27,3 +27,20 @@ export function formatTime(value: string) {
   const [hours, minutes] = value.split(':').map(Number);
   return `${hours % 12 || 12}:${pad(minutes)} ${hours < 12 ? 'am' : 'pm'}`;
 }
+
+const isToday = (date: Date) => date.toDateString() === new Date().toDateString();
+
+export function formatTeaserTime(dateTime: string) {
+  const date = new Date(dateTime);
+  if (isToday(date)) return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+export const formatMessageTime = (dateTime: string) =>
+  new Date(dateTime).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export function formatBookDates(from: string, to: string) {
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  const start = formatDate(from, sameMonth ? { day: '2-digit' } : { day: '2-digit', month: 'short' }, 'en-GB');
+  return `${start} - ${formatDate(to, { day: '2-digit', month: 'short' }, 'en-GB')}, ${to.slice(0, 4)}`;
+}

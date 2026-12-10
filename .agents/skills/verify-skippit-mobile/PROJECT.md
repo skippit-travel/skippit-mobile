@@ -34,13 +34,18 @@ Level: full. The run owns everything it uses and removes it on `verify down`:
 `verify up` runs `bin/launch.sh`:
 
 1. `bin/build.sh`: a debug dev client APK (expo-dev-client), built once per fingerprint of
-   `package.json`, `pnpm-lock.yaml`, `app.config.ts` and `assets/`, and cached as
-   `.cache/apk/app-<fingerprint>.apk`. A JavaScript change needs no build: Metro serves it.
+   `package.json`, `pnpm-lock.yaml`, `app.config.ts`, `assets/` and
+   `google-services.stub.json`, and cached as `.cache/apk/app-<fingerprint>.apk`. A JavaScript
+   change needs no build: Metro serves it. The build sets `GOOGLE_SERVICES_JSON` to
+   `google-services.stub.json`, a placeholder Firebase config (no real project), so the APK has
+   Firebase's push receiver for `bin/push.sh deliver`.
    The build is `expo prebuild --clean --platform android`, then Gradle `assembleDebug` with
    `--no-daemon`, Kotlin in-process, x86_64 only, `-Xmx2g`, and `taskset -c 0-5`.
 2. The backend worktree and stack, then `stack env` saved to `.cache/runs/<run id>/stack.env`.
 3. The emulator, with autofill off.
-4. Metro with `SKIPPIT_ENV=local` and `SKIPPIT_API_URL` set to the stack's API, 4 workers.
+4. Metro with `SKIPPIT_ENV=local`, `SKIPPIT_API_URL` set to the stack's API and
+   `SKIPPIT_STUB_PUSH_TOKEN` set to `$PUSH_TOKEN`, 4 workers: the app registers that token for
+   push in place of an Expo token, which needs a real EAS project and Firebase.
 5. The fault proxy in front of the backend, `adb root`, then `adb reverse` of the API port to
    the proxy, of the Metro port, of the media store port (photo URLs point at
    `localhost:<STORAGE_PORT>`) and of the Braintree stub's client API port, the WebView's
@@ -61,7 +66,7 @@ Measured on this box:
 | `verify up` reusing the run | 25 to 40 s |
 | Metro's first bundle (3716 modules) | 3 s |
 | One `uiautomator dump` | 2 s |
-| One recipe | 23 to 86 s |
+| One recipe | 23 to 88 s |
 
 The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
 emulator, the same address as on the host, through adb reverse.
@@ -120,6 +125,20 @@ emulator, the same address as on the host, through adb reverse.
   requests with an error, once each, in order, and logs every request the app sends. A status
   `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
   always in the app's path, so rules apply to the app's open connections too.
+- The fault proxy also tunnels the chat's WebSocket (`GET /chat/native`) and logs
+  `websocket opened` and `websocket closed`. `fault.sh cut` closes every open tunnel, as a lost
+  network does; `fault.sh mute` keeps the open tunnels open but drops what the app sends on them,
+  as a dead connection the app has not noticed does, and `fault.sh deafen` drops what the
+  backend sends on them; a rule status `stomp-error` answers the next chat handshake itself and refuses
+  its STOMP CONNECT with an ERROR frame, as the backend does for a refused bearer token.
+- The Expo push stub of the backend's local stack (`EXPO_STUB_PORT`) receives every push the
+  backend sends: `bin/push.sh sent [token]` lists them, `push.sh reset` empties the list, and
+  `push.sh devices <email>` lists the tokens the backend holds. `push.sh deliver [token] [type]` hands
+  the newest one (of that push type) to the app as the FCM notification message Expo's push service sends (a root
+  broadcast to the app's Firebase receiver), so Firebase shows it in the background and
+  expo-notifications handles it in the foreground; `--data-only` sends it without the
+  notification part, which expo-notifications shows itself and whose tap it keeps for a cold
+  start. No real Expo or Firebase service is reached.
 - The Braintree stub of the backend's local stack takes the backend's server calls (sale,
   settle, void) and the payment screen's Drop-in. The Drop-in script and its assets come from
   Braintree's CDN, so the run needs the internet. The Drop-in accepts only Braintree domains,
@@ -133,9 +152,16 @@ emulator, the same address as on the host, through adb reverse.
 
 ## Helpers
 
-- `bin/app.sh launch|restart|reset|stop|open <path>`: `reset` clears the app's data (signed
-  out, nothing stored) and launches it; `restart` keeps the data, like a person reopening the
-  app.
+- `bin/app.sh launch|restart|reset|reset-unasked|stop|connect|open <path>`: `reset` clears the
+  app's data (signed out, nothing stored), grants the notification permission and launches it;
+  `reset-unasked` leaves the permission unanswered, so the app asks after a sign-in; `restart`
+  keeps the data, like a person reopening the app; `connect` opens the run's Metro without
+  stopping the app, as picking the server on the dev launcher does.
+- `bin/conversation.sh create|messages|delete`: a conversation without a booking between two
+  accounts, and messages in it, by SQL. A booking's own conversation comes from `booking.sh`.
+- `bin/chat.mjs <email> <conversation id> <text>`: sends a chat message as that account over
+  STOMP, the way the app does, and prints the saved message.
+- `bin/push.sh`: see Stubs.
 - `bin/ui.sh wait|gone|has|tap|type|keys|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
   selectors `text=`, `text~=`, `desc=`, `desc~=`, `id=`, optionally ending in `@<n>`. `wait`
   takes several selectors and checks them on one screen tree, which saves 2 s per selector.
@@ -197,6 +223,19 @@ emulator, the same address as on the host, through adb reverse.
   the piped JSON. Read the value into a variable first.
 - The Drop-in's WebView is not reachable through Playwright's `connectOverCDP`. To see a
   Drop-in error, post it from the page and read `adb logcat`.
+- The chat is an inverted list: the screen tree lists its messages newest first. Compare
+  `bounds` (`ui.sh wait` prints them) to check what shows above what.
+- A deep link to a conversation that is already open lower in the stack goes back to that
+  screen, with its chat state, instead of opening a fresh one: `app.sh restart` first when a
+  step needs a fresh open.
+- Android groups an app's notifications once two are showing, and a tap on a grouped row
+  expands the group instead of opening the app: tap or clear each notification before the next.
+- A notification shown in the foreground drops down as a heads-up over the app's header for a
+  few seconds and takes taps there: `ui.sh gone` on its text waits until it is put away.
+- A dev build's cold start from a notification tap shows the dev client's launcher or its dev
+  menu before the app; `push-message` steps past both. A release build opens the app at once.
+- Lists that load more pages ask for the next page as soon as the end is within half a screen:
+  ten conversations end that close on this screen, so page two loads with page one.
 - `! command` never fails a recipe under `set -e`: assert absence with `ui.sh gone` or
   `test "$(grep -c ...)" = 0`.
 - The yacht map: Android draws Google Maps only when the app was built with
