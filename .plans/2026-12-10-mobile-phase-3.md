@@ -1,6 +1,6 @@
 # Mobile app, Phase 3: booking, payment and trips
 
-Status: in progress.
+Status: in review.
 
 Phase 3 of the mobile app plan (`2026-12-10-mobile-app.md`): a guest requests a yacht or a skipper,
 pays by card through Braintree, and follows the request in Trips. It builds on Phase 2's profiles,
@@ -49,8 +49,8 @@ cancel. This phase copies that.
   offers Log in, which comes back to the screen.
 - `payments/bank`: the payment screen with the Drop-in in a WebView and a native Pay now button.
 - `book/success`: Request sent.
-- Trips tab: the list with infinite scroll and pull to refresh, empty, loading, error and
-  signed-out states. `trips/[id]`: the trip.
+- Trips tab: the list, which loads the next ten trips at the end of the list, with pull to
+  refresh and empty, loading, error and signed-out states. `trips/[id]`: the trip.
 - Routes mirror the web paths, so later app links can open them.
 
 ### Payment in a WebView
@@ -77,9 +77,15 @@ The stub change is its own pull request in skippit-backend.
 
 ### Verification
 
-New recipes: `book-request`, `book-payment`, `trips-list`, `trips-detail`. `verify up` writes the
-WebView flags on the run's emulator and forwards the stub's TLS port. Until the backend pull request
-merges, the run uses its branch through `VERIFY_BACKEND_REF`.
+New recipes: `book-request`, `book-request-rules`, `book-payment`, `book-payment-declined`,
+`book-payment-errors`, `trips-list`, `trips-detail` and `trips-detail-yacht`; `app-tabs`,
+`profiles-skipper` and `profiles-yacht` follow the new Trips tab and booking step. `verify up` writes
+the WebView flags on the run's emulator and forwards the stub's TLS port. Until the backend pull
+request merges, the run uses its branch through `VERIFY_BACKEND_REF`. `bin/card.sh` types a card
+into the Drop-in one key at a time, because its fields reformat while typing.
+
+Each payment recipe drives the real Drop-in against the stub: the card becomes a stub nonce, the
+backend authorizes the booking's total at the stub, and the host's approval captures it.
 
 ## Decisions
 
@@ -100,8 +106,10 @@ merges, the run uses its branch through `VERIFY_BACKEND_REF`.
   The trip shows the cancellation policy as information. A later Pay now on a trip needs the
   backend to say whether a card is already authorized.
 - **No Message button on a trip** until Messages (Phase 4).
-- **Trips list:** one list newest first with infinite scroll, as the search results, instead of
-  the web's Show more. No `Timezone` header: the backend ignores it.
+- **Trips list:** one list newest first that loads the next page at its end, instead of the
+  web's Show more. Each page is its own SWR key, so a booking or a payment refreshes every loaded
+  page through one key filter (`swr/infinite` keys do not match a filter). No `Timezone` header:
+  the backend ignores it.
 
 ## Needs from a person
 
