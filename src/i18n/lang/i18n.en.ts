@@ -232,7 +232,6 @@ const en = {
 
   'app.tab.explore': 'Explore',
   'app.tab.profile': 'Profile',
-  'app.placeholder.text': 'This part of Skippit is coming to the app soon.',
   'app.profile.signed.out': 'Log in to see your trips, messages and account.',
   'app.request.failed': 'Something went wrong. Please try again.',
   'app.retry': 'Try again',

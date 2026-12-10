@@ -14,7 +14,8 @@ if [[ ! -d node_modules/expo ]]; then
   pnpm install --frozen-lockfile >> "$LOGS/pnpm-install.log" 2>&1 || { tail -n 20 "$LOGS/pnpm-install.log" >&2; exit 1; }
 fi
 fingerprint=$({
-  git ls-files -co --exclude-standard -- package.json pnpm-lock.yaml app.config.ts assets | sort | xargs sha256sum
+  git ls-files -co --exclude-standard -- package.json pnpm-lock.yaml app.config.ts assets "$VERIFY_SKILL/google-services.stub.json" |
+    sort | xargs sha256sum
   [[ -z ${GOOGLE_MAPS_ANDROID_API_KEY:-} ]] || printf 'maps %s\n' "$GOOGLE_MAPS_ANDROID_API_KEY" | sha256sum
 } | sha256sum | cut -c 1-16)
 apk=$apks/app-$fingerprint.apk
@@ -27,7 +28,7 @@ began=$SECONDS
 cpus=$(nproc)
 ((cpus > 6)) && cpus=6
 echo "build: no APK for native fingerprint $fingerprint; prebuild and assembleDebug (log: $LOGS/build.log)" >&2
-CI=1 SKIPPIT_ENV=local pnpm exec expo prebuild --platform android --clean --no-install >> "$LOGS/build.log" 2>&1 ||
+CI=1 SKIPPIT_ENV=local GOOGLE_SERVICES_JSON="$VERIFY_SKILL/google-services.stub.json" pnpm exec expo prebuild --platform android --clean --no-install >> "$LOGS/build.log" 2>&1 ||
   { tail -n 30 "$LOGS/build.log" >&2; exit 1; }
 (
   cd android
