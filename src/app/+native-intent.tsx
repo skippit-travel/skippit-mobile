@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { pushPath } from '@/push/notifications';
+import { pushPath, refreshFor } from '@/push/notifications';
 
 const tappedPath = (response: Notifications.NotificationResponse | null) =>
   response ? pushPath(response.notification.request.content.data) : null;
@@ -14,6 +14,7 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
 export function legacy_subscribe(listener: (url: string) => void) {
   const subscription = Notifications.addNotificationResponseReceivedListener(response => {
     Notifications.clearLastNotificationResponse();
+    refreshFor(response.notification.request.content.data);
     const path = tappedPath(response);
     if (path) listener(path);
   });

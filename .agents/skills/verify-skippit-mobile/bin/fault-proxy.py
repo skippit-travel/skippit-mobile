@@ -10,7 +10,8 @@ drives the error a backend failure shows. It stays in the path, so the app's ope
 A WebSocket upgrade (the chat) is tunnelled to the backend as raw bytes after the same rule check, so a rule can refuse a
 handshake, and the status "stomp-error" makes the proxy accept the handshake itself and answer the STOMP CONNECT with an
 ERROR frame and a close, as the backend does for a bearer token it refuses. POST /__proxy/cut from the host closes every
-open tunnel, as a lost connection would."""
+open tunnel, as a lost connection would. POST /__proxy/mute keeps the open tunnels open but drops what the app sends on them,
+as a dead connection the app has not noticed yet does; tunnels opened later are not muted."""
 import base64
 import hashlib
 import http.client
@@ -25,6 +26,7 @@ listen_port, backend_port, rules_path, log_path = int(sys.argv[1]), int(sys.argv
 lock = threading.Lock()
 state = {'version': None, 'rules': [], 'next': 0}
 tunnels = set()
+muted = set()
 HOP = {'connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length'}
 
 
@@ -69,6 +71,8 @@ class Proxy(BaseHTTPRequestHandler):
     def handle_any(self):
         if self.command == 'POST' and self.path == '/__proxy/cut':
             return self.cut()
+        if self.command == 'POST' and self.path == '/__proxy/mute':
+            return self.mute()
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         status = take_rule(self.command, self.path)
         if status == 'stomp-error':
@@ -118,12 +122,14 @@ class Proxy(BaseHTTPRequestHandler):
         threading.Thread(target=backend_to_app, daemon=True).start()
         try:
             while data := self.rfile.read1(65536):
-                upstream.sendall(data)
+                if pair not in muted:
+                    upstream.sendall(data)
         except (OSError, ValueError):
             pass
         close(pair)
         with lock:
             tunnels.discard(pair)
+            muted.discard(pair)
         self.close_connection = True
         log(f'{self.command} {self.path} -> websocket closed')
 
@@ -146,10 +152,19 @@ class Proxy(BaseHTTPRequestHandler):
             pairs = list(tunnels)
         for pair in pairs:
             close(pair)
+        self.answer_host()
+        log(f'cut {len(pairs)} websocket(s)')
+
+    def mute(self):
+        with lock:
+            muted.update(tunnels)
+        self.answer_host()
+        log('muted what the app sends')
+
+    def answer_host(self):
         self.send_response(200)
         self.send_header('Content-Length', '0')
         self.end_headers()
-        log(f'cut {len(pairs)} websocket(s)')
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_any
 

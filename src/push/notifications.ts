@@ -28,12 +28,16 @@ Notifications.setNotificationHandler({
   },
 });
 
-Notifications.addNotificationReceivedListener(notification => {
-  const data = dataOf(notification);
+const isConversation = (key: unknown) => typeof key === 'string' && /^\/api\/conversations\/[^/]+$/.test(key);
+
+export function refreshFor(data: PushData) {
   const bookingId = idOf(data?.bookingId);
   if (data?.type === 'message') void refreshConversations();
   if (data?.type === 'booking' && bookingId) {
     void mutate(paths.booking(bookingId));
+    void mutate(isConversation);
     void refreshTrips();
   }
-});
+}
+
+Notifications.addNotificationReceivedListener(notification => refreshFor(dataOf(notification)));

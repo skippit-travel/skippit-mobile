@@ -46,15 +46,31 @@ function createChat(conversationId: string) {
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
       if (started !== generation) return;
+      const known = new Set(state.messages.map(message => message.id));
+      const fresh = slice.content.filter(message => !known.has(message.id));
+      // pages carry no uuid: a message published on an earlier connection and never echoed was saved if the page brings it, else it was lost
+      const lost = unconfirmed.filter(message => {
+        const saved = fresh.findIndex(item => item.sender.id === message.sender.id && item.content === message.content);
+        if (saved === -1) return true;
+        fresh.splice(saved, 1);
+        return false;
+      });
       const ids = new Set(slice.content.map(message => message.id));
-      const uuids = new Set(slice.content.map(message => message.uuid));
-      const newestLoaded = slice.content[0]?.insertedAt ?? '';
-      const kept = state.messages.filter(message =>
-        message.pending
-          ? !unconfirmed.includes(message) && !uuids.has(message.uuid)
-          : !ids.has(message.id) && message.insertedAt > newestLoaded,
+      const newest = slice.content[0]?.insertedAt ?? '';
+      const oldest = slice.content.at(-1)?.insertedAt ?? '';
+      const joined = slice.content.some(message => known.has(message.id));
+      const above = state.messages.filter(message =>
+        message.pending ? !unconfirmed.includes(message) || lost.includes(message) : !ids.has(message.id) && message.insertedAt > newest,
       );
-      setState({ messages: [...kept, ...slice.content], loaded: true, hasMore: !slice.last, failed: null });
+      const below = joined ? state.messages.filter(message => !message.pending && !ids.has(message.id) && message.insertedAt < oldest) : [];
+      setState({
+        messages: [...above, ...slice.content, ...below],
+        loaded: true,
+        hasMore: joined ? state.hasMore : !slice.last,
+        failed: null,
+        hasNew: state.hasNew || (state.loaded && !following && fresh.length > 0),
+      });
+      lost.forEach(queue);
     } catch {
       if (started === generation) setState({ failed: 'newest' });
     } finally {
@@ -63,7 +79,6 @@ function createChat(conversationId: string) {
   }
 
   function reload() {
-    // a message published on an earlier connection and never echoed was saved, and is in the page, or was lost
     return loadNewest(state.messages.filter(message => message.pending && !unsent.includes(message)));
   }
 
@@ -102,6 +117,11 @@ function createChat(conversationId: string) {
 
   function publish(message: ChatMessage) {
     client?.publish({ destination: paths.chatSend(conversationId), body: JSON.stringify({ content: message.content, uuid: message.uuid }) });
+  }
+
+  function queue(message: ChatMessage) {
+    if (client?.connected) publish(message);
+    else unsent.push(message);
   }
 
   function connect() {
@@ -179,8 +199,7 @@ function createChat(conversationId: string) {
       const message: ChatMessage = { uuid: newUuid(), content, sender, status: 'SENT', insertedAt: new Date().toISOString(), pending: true };
       following = true;
       setState({ messages: [message, ...state.messages], hasNew: false });
-      if (client?.connected) publish(message);
-      else unsent.push(message);
+      queue(message);
     },
     setFollowing(isFollowing: boolean) {
       following = isFollowing;

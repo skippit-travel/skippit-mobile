@@ -56,12 +56,14 @@ status change. Tapping it opens the conversation or the trip. It builds on Phase
   web's `use-chat`.
 - Each connect reads a valid access token (refreshing an expired one). A refused `CONNECT` forces
   one refresh before the next try. The client reconnects after a lost connection, and after every
-  connect reloads the newest page, so messages sent before the subscription appear.
+  connect reloads the newest page, so messages sent before the subscription appear; older pages
+  already loaded stay.
 - The app going to the background closes the open chat's connection; coming back reopens it. A
   chat covered by another screen (the trip opened from it) also counts as closed, so its pushes
   show.
 - A message written while disconnected stays "Sending" and goes out when the connection is back,
-  also after leaving the chat and opening it again.
+  also after leaving the chat and opening it again. Send waits until the newest messages have
+  loaded.
 - Scrolled up, the messages being read stay in place when a new one arrives.
 
 ### Push
@@ -72,8 +74,8 @@ status change. Tapping it opens the conversation or the trip. It builds on Phase
 - The permission (Android 13+ `POST_NOTIFICATIONS`, iOS) is asked right after the first sign-in on
   the device, the moment the account starts getting pushes; it is never asked again once answered.
 - In the foreground a notification shows as a banner, except a message for the chat that is open,
-  which the chat already shows. Any message push refreshes the conversations list; a booking push
-  refreshes that booking and the trips.
+  which the chat already shows. A message push refreshes the conversations list; a booking push
+  refreshes that booking, the trips and the open conversations. A tap refreshes the same.
 - A tap opens the conversation (`/messages/<id>`) or the trip (`/trips/<id>`), also when the tap
   starts the app. Notification taps and `skippit://` links go through expo-router's linking in
   `+native-intent.tsx`: one function turns a push's data into the same path a link opens.
@@ -120,10 +122,10 @@ the app's handler in the foreground, and a tap goes through the same launch path
   (backend pull request), instead of one request per conversation or an app-side read store.
 - `@stomp/stompjs` over React Native's WebSocket, with `forceBinaryWSFrames` and
   `appendMissingNULLonIncoming`, the settings React Native needs; one connection per open chat.
-- After a connect the chat reloads the newest page and drops its own messages that were
-  published on an earlier connection but never echoed back. A message published at the moment the connection drops is
-  either saved, and in the reloaded page, or lost; the backend sends no acknowledgement that
-  would tell which.
+- After a connect the chat reloads the newest page and merges it: older pages stay when the page
+  reaches them. Its own messages published on an earlier connection but never echoed back were
+  either saved or lost on a connection that died; pages carry no uuid, so the chat looks for each
+  among the page's new messages by sender and content, and sends the missing ones again.
 - A failed older page waits for Try again; scrolling does not retry it.
 - The user id for "mine" comes from the access token's `jti` (the backend's user id), because a
   session started by sign-up carries no id token.
@@ -131,8 +133,9 @@ the app's handler in the foreground, and a tap goes through the same launch path
   the ask in the secure store: Android reports an unasked permission as denied with "can ask
   again", the same as one refused once. iOS reports both states correctly.
 - Push registration is best effort: a failure is ignored and the next sign-in or app start
-  registers again. Logout waits for a registration in progress, then deletes the token this
-  install registered, with the session's last access token, before it revokes the refresh token.
+  registers again. Logout reads a valid access token, signs out, then deletes the token this
+  install registered and revokes the refresh token. A registration whose request was on its way
+  when the session ended deletes the device itself.
   A logout that cannot reach the backend leaves the device registered until the next sign-in on
   it moves the token to that account; removing it for good needs backend support.
 - In the foreground every push shows as a notification except a message for the open chat.

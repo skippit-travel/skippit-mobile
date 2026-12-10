@@ -52,9 +52,10 @@ Push notifications need two values only a person with the accounts can provide, 
 - `GOOGLE_SERVICES_JSON`: the path to the Firebase `google-services.json` of the Android app
   `gr.skippit.app`; Android receives pushes through Firebase. It goes into the native build.
 
-Without them the app runs and skips push registration. `SKIPPIT_STUB_PUSH_TOKEN` is for local
-verification only: the app registers that token in place of asking Expo, and `app.config.ts`
-refuses it outside `SKIPPIT_ENV=local`.
+Set both for the native build and for Metro too: in a development build the app reads them from
+the config Metro serves. Without them the app runs and skips push registration.
+`SKIPPIT_STUB_PUSH_TOKEN` is for local verification only: the app registers that token in place
+of asking Expo, and `app.config.ts` refuses it outside `SKIPPIT_ENV=local`.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
@@ -89,7 +90,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts` |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `jwt-utils.ts` |
 | `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`, `use-conversations-page.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
-| `src/push/` | `push-device.ts` (notification permission, push token, register and unregister with the backend), `notifications.ts` (foreground display, refreshes on receipt, `pushPath`) |
+| `src/push/` | `push-device.ts` (notification permission, push token, register and unregister with the backend), `notifications.ts` (foreground display, refreshes on receipt and tap, `pushPath`) |
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts` |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, shapes (types) |

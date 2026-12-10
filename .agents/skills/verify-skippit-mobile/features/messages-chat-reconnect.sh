@@ -1,10 +1,12 @@
-# Keep a chat live through a lost connection, the app going to the background, an expired session and a refused token.
+# Keep a chat live through a lost connection, the app going to the background, an expired session, a refused token and a dead connection.
 # touches: src/hooks/use-chat.ts src/auth/auth-store.ts
 # covers: /messages/[id]
 # expects: a lost chat connection reconnects on its own, also after a refused attempt, and reloads the newest messages, so a message sent meanwhile shows (use-chat.ts: connect, onConnect, loadNewest) -> Lost connection
 # expects: the chat closes its connection in the background and reconnects in the foreground, with messages from meanwhile (use-chat.ts: pause, resume) -> Background and back
 # expects: a reconnect after the access token expired refreshes it first (use-chat.ts: connect; auth-store.ts: getAccessToken) -> Expired session
 # expects: a chat connection refused for its token refreshes the token and reconnects (use-chat.ts: connect; auth-store.ts: refreshRejectedToken) -> Refused token
+# expects: a message sent on a dead connection the app has not noticed goes out again, once, after the reconnect (use-chat.ts: loadNewest, queue) -> Dead connection
+# expects: a reconnect keeps the older messages scrolled back to without loading them again, and a message from meanwhile shows New messages (use-chat.ts: loadNewest) -> Older pages stay
 
 s=verify-messages-chat-reconnect
 client=$s-client@example.com
@@ -19,6 +21,7 @@ cleanup() {
 account.sh create "$client" user Verify Client > /dev/null
 account.sh create "$owner" business Verify Owner > /dev/null
 conversation=$(conversation.sh create "$client" "$owner")
+conversation.sh messages "$conversation" "$owner" 13 "Earlier"
 conversation.sh messages "$conversation" "$owner" 1 "Welcome aboard"
 logged() { fault.sh log | grep -q "$1"; }
 chat_events() { fault.sh log | grep -E '^GET /chat/native|/authentication/refresh' | sed 's/ (answered by the proxy)//' | paste -sd '|'; }
@@ -73,3 +76,27 @@ test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -
 chat.mjs "$owner" "$conversation" "After the refused token" > /dev/null
 ui.sh wait 'text=After the refused token' > /dev/null
 ui.sh shot "$EVIDENCE/after-refused.png"
+
+step "Dead connection" "While the connection silently drops what the app sends, write a message; it stays Sending, and after the connection is cut and back it goes out once."
+fault.sh start
+fault.sh mute
+ui.sh type 'desc=Write a message' 'Lost on the way'
+ui.sh tap 'desc=Send'
+ui.sh wait 'text=Lost on the way' 'text=Sending' > /dev/null
+fault.sh cut
+ui.sh wait 'text=Sent' > /dev/null
+wait_for 10 newest_is "Lost on the way|$client"
+test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Lost on the way'")" = 1
+
+step "Older pages stay" "Scroll back to the oldest message, then lose the connection while the owner writes; after the reconnect the oldest message stays, New messages shows, and no older page is loaded again."
+ui.sh scroll 'text=Earlier 1' 10 up
+fault.sh start GET /chat/native 503
+fault.sh cut
+wait_for 10 logged 'GET /chat/native -> 503'
+chat.mjs "$owner" "$conversation" "Written while scrolled back" > /dev/null
+ui.sh wait 'desc=New messages' 'text=Earlier 1' > /dev/null
+logged 'GET /chat/native -> websocket opened'
+test "$(fault.sh log | grep -c 'messages?cursor=')" = 0
+ui.sh shot "$EVIDENCE/older-pages-stay.png"
+ui.sh tap 'desc=New messages'
+ui.sh wait 'text=Written while scrolled back' > /dev/null

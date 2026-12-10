@@ -127,7 +127,8 @@ emulator, the same address as on the host, through adb reverse.
   always in the app's path, so rules apply to the app's open connections too.
 - The fault proxy also tunnels the chat's WebSocket (`GET /chat/native`) and logs
   `websocket opened` and `websocket closed`. `fault.sh cut` closes every open tunnel, as a lost
-  network does; a rule status `stomp-error` answers the next chat handshake itself and refuses
+  network does; `fault.sh mute` keeps the open tunnels open but drops what the app sends on them,
+  as a dead connection the app has not noticed does; a rule status `stomp-error` answers the next chat handshake itself and refuses
   its STOMP CONNECT with an ERROR frame, as the backend does for a refused bearer token.
 - The Expo push stub of the backend's local stack (`EXPO_STUB_PORT`) receives every push the
   backend sends: `bin/push.sh sent [token]` lists them, `push.sh reset` empties the list, and

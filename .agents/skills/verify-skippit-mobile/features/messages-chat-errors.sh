@@ -5,6 +5,7 @@
 # expects: a conversation that does not exist or belongs to others says it could not be found (messages/[id].tsx: Conversation) -> Unknown conversation
 # expects: when the conversation fails to load, Try again shows it (messages/[id].tsx: Conversation, request-failed.tsx: RequestFailed) -> Signed out link
 # expects: when the newest messages fail to load, Try again shows them (messages/[id].tsx: ChatBox; use-chat.ts: loadNewest, retry) -> History fails
+# expects: Send does nothing until the newest messages have loaded, so nothing is sent out of sight (messages/[id].tsx: ChatBox) -> History fails
 # expects: when an older page fails to load, the failure shows at the top and Try again loads that page (messages/[id].tsx: ChatBox; use-chat.ts: loadOlder, retry) -> Older page fails
 
 s=verify-messages-chat-errors
@@ -48,15 +49,19 @@ ui.sh wait 'text=We could not find this conversation.' > /dev/null
 ui.sh gone 'desc=Write a message' > /dev/null
 ui.sh shot "$EVIDENCE/not-found.png"
 
-step "History fails" "Reopen the app and the conversation while its messages fail to load, both on opening and on the chat connection's reload; the failure shows above the composer, and Try again shows them."
+step "History fails" "Reopen the app and the conversation while its messages fail to load, both on opening and on the chat connection's reload; the failure shows above the composer, Send keeps what was typed, and Try again shows the messages."
 app.sh restart
 fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500
 app.sh open "messages/$conversation"
 ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' > /dev/null
+ui.sh type 'desc=Write a message' 'Too early'
+ui.sh tap 'desc=Send'
+ui.sh wait 'text=Too early' > /dev/null
 ui.sh shot "$EVIDENCE/history-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh wait 'text=Earlier 15' > /dev/null
 ui.sh gone "$failed" > /dev/null
+test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Too early'")" = 0
 
 step "Older page fails" "Scroll to the top while the older page fails once; the failure shows at the top, and Try again shows the oldest message."
 fault.sh start GET "/api/conversations/$conversation/messages?cursor=" 500

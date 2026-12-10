@@ -11,7 +11,6 @@ const PERMISSION_ASKED_KEY = 'skippit.notifications-asked';
 const REGISTERED_TOKEN_KEY = 'skippit.push-token';
 const projectId = config.eas.projectId;
 const expoTokenAvailable = Boolean(projectId) && (Platform.OS !== 'android' || config.androidPushEnabled);
-let registration: Promise<void> = Promise.resolve();
 
 async function notificationsAllowed() {
   await Notifications.setNotificationChannelAsync('default', {
@@ -33,7 +32,7 @@ async function readDeviceToken() {
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }
 
-async function register(sessionBearer: () => Promise<string | null>) {
+export async function registerPushDevice(sessionBearer: () => Promise<string | null>) {
   if (!config.stubPushToken && !expoTokenAvailable) return;
   try {
     if (!(await notificationsAllowed())) return;
@@ -42,18 +41,14 @@ async function register(sessionBearer: () => Promise<string | null>) {
     if (!bearer) return;
     await SecureStore.setItemAsync(REGISTERED_TOKEN_KEY, token);
     await backendFetch('POST', paths.pushDevices, { body: { token }, token: bearer });
+    // a logout while the request was on its way may have deleted the device before the backend saved it
+    if (!(await sessionBearer())) await backendFetch('DELETE', paths.pushDevices, { body: { token }, token: bearer });
   } catch {
     // push is best effort: the next sign-in or app start registers the device again
   }
 }
 
-export function registerPushDevice(sessionBearer: () => Promise<string | null>) {
-  registration = registration.then(() => register(sessionBearer));
-  return registration;
-}
-
 export async function hasPushDevice() {
-  await registration;
   return (await SecureStore.getItemAsync(REGISTERED_TOKEN_KEY)) !== null;
 }
 
