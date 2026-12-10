@@ -74,9 +74,9 @@ const DateRangeCalendar = ({ value, onChange, isDayDisabled }: Props) => {
               accessibilityState={{ disabled, selected: edge }}
               disabled={disabled}
               onPress={() => onChange(nextRange(value, day))}
-              style={[styles.cell, inside && styles.inside]}
+              style={styles.cell}
             >
-              <View style={[styles.day, edge && styles.edge]}>
+              <View style={[styles.day, inside && styles.inside, edge && styles.edge]}>
                 <Text style={[styles.dayText, disabled && styles.dayDisabled, edge && styles.edgeText]}>{Number(day.slice(8))}</Text>
               </View>
             </Pressable>
@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.muted,
   },
-  inside: { backgroundColor: colors.tint },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  inside: { width: '100%', borderRadius: 0, backgroundColor: colors.tint },
   edge: { backgroundColor: colors.primary },
   dayText: { fontFamily: fonts.sans, fontSize: 15, color: colors.body },
   dayDisabled: { color: colors.line, textDecorationLine: 'line-through' },
