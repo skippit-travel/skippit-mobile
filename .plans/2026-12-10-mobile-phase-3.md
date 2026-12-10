@@ -71,7 +71,8 @@ use, so a payment could not run end to end. The stub learns the Drop-in's side:
 - served over TLS under a `braintreegateway.com` host name, because the Drop-in refuses other
   domains. A verification browser maps that name to the stub (`--host-resolver-rules`) and accepts
   its certificate (`--ignore-certificate-errors`); the Android emulator's WebView reads the same
-  flags from its command-line file.
+  flags from its command-line file. Desktop Chrome 142 and later also need
+  `--disable-features=LocalNetworkAccessChecks`, or they block the card call to the local stub.
 
 The stub change is its own pull request in skippit-backend.
 

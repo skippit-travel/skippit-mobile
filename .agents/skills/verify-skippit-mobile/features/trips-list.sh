@@ -2,7 +2,7 @@
 # touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/hooks/use-trips-page.ts src/app/payments/bank.tsx
 # covers: /trips
 # expects: a guest without bookings sees No trips yet (trips.tsx: TripsList) -> Empty
-# expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status, the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
+# expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status (also Rejected and Cancelled), the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (trips.tsx: TripsList) -> More trips
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
 
@@ -33,7 +33,7 @@ ui.sh tap 'desc=Trips'
 ui.sh wait 'text=No trips yet. Your booking requests will show up here.' > /dev/null
 ui.sh shot "$EVIDENCE/empty.png"
 
-step "Pull to refresh" "Book twelve nights through the API and pull Trips down; the newest booking comes first, with its listing, dates, guests, statuses, total and number."
+step "Pull to refresh" "Book twelve nights through the API, mark two of them rejected and cancelled, and pull Trips down; the newest booking comes first, with its listing, dates, guests, statuses, total and number, and the other two show Rejected and Cancelled."
 ids=()
 for n in $(seq 0 11); do
   ids+=("$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$(date -d "+$((121 + n)) days" +%F)" --arg t "$(date -d "+$((122 + n)) days" +%F)" \
@@ -42,9 +42,12 @@ done
 newest=$(api.sh --as "$client" GET "/api/bookings/${ids[11]}")
 name=$(jq -er .product.name <<< "$newest")
 total=$(jq -er .offer.total <<< "$newest" | awk '{ printf "€%.2f", $1 / 100 }')
+db.sh "update skp_booking set book_status = 'REJECTED' where id = ${ids[10]}" > /dev/null
+db.sh "update skp_booking set book_status = 'CANCELED' where id = ${ids[9]}" > /dev/null
 fault.sh start
 ui.sh swipe 'text=No trips yet. Your booking requests will show up here.' down
 ui.sh wait "desc=$name #${ids[11]}" "text=$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y') · 2 guests" 'text=Pending approval' 'text=Pending payment' "text=$total" "text=#${ids[11]}" > /dev/null
+ui.sh wait "desc=$name #${ids[10]}" 'text=Rejected' "desc=$name #${ids[9]}" 'text=Cancelled' > /dev/null
 ui.sh shot "$EVIDENCE/trips.png"
 order first > "$EVIDENCE/first-order.txt"
 test "$(head -1 "$EVIDENCE/first-order.txt")" = "${ids[11]}"
