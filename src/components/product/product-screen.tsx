@@ -35,15 +35,20 @@ export const ProductLoading = ({ error }: { error?: Error }) => {
 const ProductScreen = ({ product, id, from, to, guests, departure, header, children }: Props) => {
   const { t } = useI18n();
   const skipper = product === 'SKIPPER';
-  const { locations } = useSearchOptions();
-  const { availableDates, offer } = useCheckAvailability(id, from, to);
+  const { locations, reload: reloadOptions } = useSearchOptions();
+  const { isDayDisabled, offer, checking, checkFailed } = useCheckAvailability(id, from, to);
   const [sheet, setSheet] = useState<'dates' | 'departure' | null>(null);
   const guestCount = Number(guests) || 1;
   const departureOption = locations.find(option => option.value === departure) ?? null;
 
+  function openDeparture() {
+    reloadOptions();
+    setSheet('departure');
+  }
+
   function onBook() {
     if (!offer || !from || !to) return;
-    if (skipper && !departure) return setSheet('departure');
+    if (skipper && !departure) return openDeparture();
     router.push({
       pathname: '/book/[product]/[id]',
       params: { product: skipper ? 'skippers' : 'yachts', id, from, to, guests: String(guestCount), ...(departure ? { departure } : {}) },
@@ -80,13 +85,14 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
                   label={t('BusinessProfileCheckAvailability.departure')}
                   value={departureOption?.label}
                   placeholder={t('home.search.where.placeholder')}
-                  onPress={() => setSheet('departure')}
+                  onPress={openDeparture}
                   style={styles.divided}
                 />
               )}
               <GuestsField value={guestCount} onChange={value => router.setParams({ guests: String(value) })} />
             </View>
             {offer === null && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
+            {checkFailed && <Text style={styles.unavailable}>{t('app.request.failed')}</Text>}
             {offer && from && to && <OfferBreakdown from={from} to={to} offer={offer} />}
             <Text style={styles.note}>{t('BusinessProfileCheckAvailability.no-charge')}</Text>
           </ProductSection>
@@ -94,7 +100,9 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
         <View style={styles.barPrice}>
-          {offer === undefined && (
+          {checking && <ActivityIndicator color={colors.primary} />}
+          {checkFailed && <Text style={styles.unavailable}>{t('app.request.failed')}</Text>}
+          {offer === undefined && !checking && !checkFailed && (
             <TextLink onPress={() => setSheet('dates')}>{t('BusinessProfileCheckAvailabilityMobile.add-dates')}</TextLink>
           )}
           {offer === null && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailabilityMobile.not-available')}</Text>}
@@ -110,7 +118,7 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
       <DatesSheet
         visible={sheet === 'dates'}
         value={[from ?? null, to ?? null]}
-        isDayDisabled={day => !availableDates.has(day)}
+        isDayDisabled={isDayDisabled}
         onClose={() => setSheet(null)}
         onApply={([nextFrom, nextTo]) => {
           router.setParams({ from: nextFrom ?? undefined, to: nextTo ?? undefined });

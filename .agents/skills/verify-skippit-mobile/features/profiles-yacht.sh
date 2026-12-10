@@ -12,6 +12,7 @@
 # expects: with dates the price shows the days, the Skippit fees, the VAT and the total from the availability check, and the bar shows the total and the dates (product-screen.tsx: ProductScreen, offer-breakdown.tsx: OfferBreakdown, use-check-availability.ts: useCheckAvailability) -> Open yacht
 # expects: the calendar disables the days the yacht is not free, and new dates update the price (product-screen.tsx: ProductScreen) -> Change dates
 # expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available
+# expects: a failed price check says something went wrong and keeps Request to book disabled (product-screen.tsx: ProductScreen, use-check-availability.ts: useCheckAvailability) -> Price check fails
 # expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
 # expects: Request to book opens the booking step with the dates and guests (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
 
@@ -26,6 +27,7 @@ money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 1
 range() { echo "$(date -d "$1" '+%-d %b') – $(date -d "$2" '+%-d %b')"; }
 
 cleanup() {
+  fault.sh stop
   yacht.sh delete "$y" > /dev/null || true
 }
 
@@ -74,6 +76,14 @@ app.sh open "yachts/$id?from=$gap&to=$(date -d '+48 days' +%F)"
 ui.sh wait 'text=Not available@2' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/not-available.png"
+
+step "Price check fails" "Open the yacht for other dates while the price check fails once; Something went wrong shows and Request to book stays disabled."
+fault.sh start GET /api/availability/check 500
+app.sh open "yachts/$id?from=$(date -d '+50 days' +%F)&to=$(date -d '+52 days' +%F)"
+ui.sh wait 'text=Something went wrong. Please try again.@2' > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh shot "$EVIDENCE/check-failed.png"
+fault.sh stop
 
 step "Add dates" "Open the yacht without dates; the bar offers Add dates, which opens the calendar."
 app.sh open "yachts/$id"

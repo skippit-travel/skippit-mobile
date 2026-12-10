@@ -19,6 +19,7 @@ if [[ -f $apk ]]; then
   echo "$apk"
   exit 0
 fi
+pnpm install --frozen-lockfile >> "$LOGS/pnpm-install.log" 2>&1 || { tail -n 20 "$LOGS/pnpm-install.log" >&2; exit 1; }
 began=$SECONDS
 cpus=$(nproc)
 ((cpus > 6)) && cpus=6

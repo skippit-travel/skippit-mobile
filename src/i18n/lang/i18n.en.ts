@@ -178,6 +178,7 @@ const en = {
   'app.placeholder.text': 'This part of Skippit is coming to the app soon.',
   'app.profile.signed.out': 'Log in to see your trips, messages and account.',
   'app.request.failed': 'Something went wrong. Please try again.',
+  'app.retry': 'Try again',
   'app.registered.title': 'Check your email',
   'app.registered.text': 'We sent a confirmation link to %{email}. Open it to verify your email.',
   'app.registered.continue': 'Continue to Skippit',

@@ -7,6 +7,7 @@ export type { Query } from '@/actions/backend-client';
 export type ApiKey = string | readonly [string, Query];
 
 const API_PATH = /^\/api(\/|$)/;
+const TOKEN_REFUSED = [401, 403];
 
 async function request<T>(method: Method, path: string, body?: unknown, query?: Query): Promise<T> {
   const token = API_PATH.test(path) ? await getAccessToken() : null;
@@ -15,7 +16,7 @@ async function request<T>(method: Method, path: string, body?: unknown, query?: 
   try {
     data = await send(token);
   } catch (error) {
-    if (!token || !(error instanceof ApiError && error.status === 401)) throw error;
+    if (!token || !(error instanceof ApiError && TOKEN_REFUSED.includes(error.status))) throw error;
     const fresh = await refreshRejectedToken(token);
     if (!fresh) throw error;
     data = await send(fresh);

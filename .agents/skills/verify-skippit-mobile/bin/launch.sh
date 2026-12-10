@@ -51,11 +51,15 @@ if ! alive "$RUN/emulator.pid"; then
   mkdir -p "$TOURIKOS_WORLD_DIR/log"
   setsid -f emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
     > "$TOURIKOS_WORLD_DIR/log/emulator" 2>&1 < /dev/null
+  for _ in {1..30}; do
+    pid=$(emulator_pid)
+    [[ -z $pid ]] || break
+    sleep 1
+  done
+  [[ -n $pid ]] || { echo "launch: the emulator started but no process of it was found" >&2; exit 1; }
+  echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
   timeout 120 adb wait-for-device
   timeout 120 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done'
-  pid=$(emulator_pid)
-  [[ -n $pid ]] || { echo "launch: the emulator booted but no process of it was found" >&2; exit 1; }
-  echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
   adb shell settings put secure autofill_service null
 fi
 

@@ -45,7 +45,7 @@ export default function ForgotPasswordScreen() {
           <TextField
             label={t('auth.forgot.email')}
             value={values.username}
-            onChangeText={setValue('username')}
+            onChangeText={text => setValue('username')(text.trim())}
             error={errors.username}
             keyboardType="email-address"
             autoComplete="email"

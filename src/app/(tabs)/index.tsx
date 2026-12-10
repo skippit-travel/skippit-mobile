@@ -26,7 +26,7 @@ type Card = { id: number; photo?: string; name: string; details?: string; offer:
 
 export default function ExploreScreen() {
   const { t } = useI18n();
-  const { locations, languages } = useSearchOptions();
+  const { locations, languages, reload: reloadOptions } = useSearchOptions();
   const [product, setProduct] = useState<Product>('SKIPPER');
   const [location, setLocation] = useState<Option | null>(null);
   const [[from, to], setDates] = useState<DateRange>([null, null]);
@@ -39,6 +39,11 @@ export default function ExploreScreen() {
   const yachts = useSearchResults<YachtTeaserDef>(skipper ? null : paths.searchYachts, query);
   const results = skipper ? crew : yachts;
   const filterCount = activeFilterCount(filters, product);
+  function openOptionsSheet(next: Sheet) {
+    reloadOptions();
+    setSheet(next);
+  }
+
   const tripParams = { guests: String(guests), ...(from && to ? { from, to } : {}) };
 
   const cards = skipper
@@ -93,7 +98,7 @@ export default function ExploreScreen() {
           label={t('public.search.filters.location')}
           value={location?.label}
           placeholder={t('home.search.where.placeholder')}
-          onPress={() => setSheet('where')}
+          onPress={() => openOptionsSheet('where')}
           style={styles.divided}
         />
         <View style={[styles.row, styles.divided]}>
@@ -116,7 +121,7 @@ export default function ExploreScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('public.search.filters.toggle')}
-        onPress={() => setSheet('filters')}
+        onPress={() => openOptionsSheet('filters')}
         style={({ pressed }) => [styles.filters, pressed && styles.filtersPressed]}
       >
         <SlidersHorizontal size={18} color={colors.ink} />

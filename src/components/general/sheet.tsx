@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import useI18n from '@/i18n/use-i18n';
@@ -20,7 +20,9 @@ const Sheet = ({ visible, title, onClose, children }: Props) => {
             <X size={24} color={colors.ink} />
           </Pressable>
         </View>
-        {children}
+        <KeyboardAvoidingView behavior="padding" style={styles.content}>
+          {children}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
@@ -32,6 +34,7 @@ export const SheetFooter = ({ children }: { children: ReactNode }) => <View styl
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.white },
+  content: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

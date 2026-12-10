@@ -63,7 +63,7 @@ const RegisterForm = ({ roles }: { roles: string[] }) => {
       <TextField
         label={t('RegisterForm.email')}
         value={values.email}
-        onChangeText={setValue('email')}
+        onChangeText={text => setValue('email')(text.trim())}
         error={errors.email}
         keyboardType="email-address"
         autoComplete="email"

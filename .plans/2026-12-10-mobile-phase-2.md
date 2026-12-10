@@ -57,7 +57,7 @@ parts by two agents, one after the other:
   every request, the request marker on `/authentication` writes and the bearer token to `/api`, and
   sends no cookies. SWR uses its fetcher.
 - Auth store: refresh token in `expo-secure-store`, access token in memory, single-flight refresh
-  before an expired token is used and once after a 401, session restore at start, logout revokes.
+  before an expired token is used and once after a refused token (401 or 403), session restore at start, logout revokes.
 - Screens: log in, register as guest or skipper, check-your-email notice, email confirmation,
   forgot password and choose a new one, change password; tabs Explore, Trips, Messages and
   Profile, with placeholders in the first three until later phases fill them.
@@ -146,10 +146,12 @@ What part B builds on:
   the body from the personal settings name, email and password changes, but only in native mode.
   Sending it only to `/authentication` lost the session after a password change, because the
   backend deletes the user's refresh tokens then.
-- **Session changes clear only `/api/` entries of SWR's cache.** Signing out drops them without
+- **Session changes clear only the signed-in person's entries of SWR's cache**: every `/api/`
+  entry except the backend's public reads (`/api/commons`, `/api/search`, `/api/product`,
+  `/api/availability`), which screens such as Explore keep using. Signing out drops them without
   fetching again; a new session fetches them again with its token.
-- **Token handling:** an access token past its expiry is refreshed before the request; a 401 leads
-  to one refresh and one retry; a refresh the backend refuses (4xx) ends the session; a network
+- **Token handling:** an access token past its expiry is refreshed before the request; a refused token (401 or 403: the backend answers 403
+  for a token it does not accept) leads to one refresh and one retry; a refresh the backend refuses (4xx) ends the session; a network
   error or 5xx keeps it, and a first restore then shows the app signed out until the next start.
 - **Sign-up server errors read the backend's `errors[].code`.** The web app reads
   `validationErrors`, which the backend does not send, so it shows nothing for those errors; the

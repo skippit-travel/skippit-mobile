@@ -49,7 +49,7 @@ export default function LoginScreen() {
         <TextField
           label={t('auth.login.email')}
           value={values.username}
-          onChangeText={setValue('username')}
+          onChangeText={text => setValue('username')(text.trim())}
           error={errors.username}
           keyboardType="email-address"
           autoComplete="email"

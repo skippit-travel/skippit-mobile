@@ -45,8 +45,8 @@ ui.sh scroll "text=1 completed trip · Member since $since" > /dev/null
 ui.sh wait "text=$name_a" "text=$total_a" > /dev/null
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh shot "$EVIDENCE/skipper-card.png"
-ui.sh scroll "text=$total_b" > /dev/null
-ui.sh wait "text=$name_b" "text=New member · Member since $since" > /dev/null
+ui.sh scroll "text=New member · Member since $since" > /dev/null
+ui.sh wait "text=$name_b" "text=$total_b" > /dev/null
 ui.sh shot "$EVIDENCE/new-member-card.png"
 
 step "Choose a marina" "Choose Lavrio; the crew search asks for LAV and both skippers still show."

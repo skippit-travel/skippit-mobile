@@ -21,8 +21,9 @@ export const defaultFilters: SearchFilters = {
 
 export type SearchCriteria = { product: Product; location: Option | null; from: string | null; to: string | null; filters: SearchFilters };
 
-const priceFromOf = (filters: SearchFilters) => (Number(filters.priceFrom) > PRICE_FROM_DEFAULT ? Number(filters.priceFrom) : undefined);
-const priceToOf = (filters: SearchFilters) => (Number(filters.priceTo) < PRICE_TO_DEFAULT ? Number(filters.priceTo) : undefined);
+const amountOf = (text: string) => (text.trim() ? Number(text) : NaN);
+const priceFromOf = (filters: SearchFilters) => (amountOf(filters.priceFrom) > PRICE_FROM_DEFAULT ? amountOf(filters.priceFrom) : undefined);
+const priceToOf = (filters: SearchFilters) => (amountOf(filters.priceTo) < PRICE_TO_DEFAULT ? amountOf(filters.priceTo) : undefined);
 
 export function searchQuery({ product, location, from, to, filters }: SearchCriteria): Query {
   const priceFrom = priceFromOf(filters);
