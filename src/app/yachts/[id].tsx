@@ -11,24 +11,11 @@ import LocationMap from '@/components/product/location-map';
 import ProductScreen, { ProductLoading, type TripParams } from '@/components/product/product-screen';
 import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
-import { colors, fonts, radius, space } from '@/styles/theme';
+import { colors, fonts, space } from '@/styles/theme';
 import { formatTime } from '@/utils/date';
 import type YachtDef from '@/utils/shapes/yacht-def';
 
-type PricedOption = NonNullable<YachtDef['extraServices']>[number];
-
 const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
-
-const PricedOptions = ({ items }: { items: PricedOption[] }) => (
-  <View style={styles.options}>
-    {items.map((item, index) => (
-      <View key={item.id} style={[styles.option, index > 0 && styles.optionDivided]}>
-        <Text style={styles.optionLabel}>{item.label}</Text>
-        <Text style={styles.optionPrice}>{`€ ${item.amount} ${item.priceMeasure}`}</Text>
-      </View>
-    ))}
-  </View>
-);
 
 export default function YachtProfileScreen() {
   const { t } = useI18n();
@@ -69,16 +56,6 @@ export default function YachtProfileScreen() {
           ))}
         </ProductSection>
       )}
-      {!!yacht.extraServices?.length && (
-        <ProductSection title={t('yacht.extra.services')}>
-          <PricedOptions items={yacht.extraServices} />
-        </ProductSection>
-      )}
-      {!!yacht.extraEquipment?.length && (
-        <ProductSection title={t('yacht.extra.options')}>
-          <PricedOptions items={yacht.extraEquipment} />
-        </ProductSection>
-      )}
       <ProductSection title={t('yacht.check.title')}>
         <FactList
           facts={[
@@ -116,9 +93,4 @@ const styles = StyleSheet.create({
   place: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   muted: { fontFamily: fonts.sans, fontSize: 15, color: colors.muted },
   body: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: colors.body },
-  options: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.panel },
-  option: { flexDirection: 'row', justifyContent: 'space-between', gap: space(4), paddingHorizontal: space(4), paddingVertical: space(3) },
-  optionDivided: { borderTopWidth: 1, borderTopColor: colors.line },
-  optionLabel: { flex: 1, fontFamily: fonts.sans, fontSize: 15, color: colors.body },
-  optionPrice: { fontFamily: fonts.sans, fontSize: 15, color: colors.muted },
 });

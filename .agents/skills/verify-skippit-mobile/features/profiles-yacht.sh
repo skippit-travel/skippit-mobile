@@ -1,0 +1,91 @@
+# Open a yacht's profile: its details, equipment, times, location and specifications, the price for the dates, and the way to booking.
+# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-check-availability.ts src/app/book/[product]/[id].tsx src/utils/date.ts
+# covers: /yachts/[id], /book/[product]/[id]
+# expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
+# expects: the profile shows the name, the marina and the guests, cabins, berths and bathrooms (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
+# expects: equipment is grouped by its category (yachts/[id].tsx: YachtProfileScreen, chip-list.tsx: ChipList) -> Open yacht
+# expects: check-in and check-out show the times in 12-hour form and the days by name (yachts/[id].tsx: YachtProfileScreen, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
+# expects: on Android without a Google Maps key the location shows the marina name in place of the map (location-map.tsx: LocationMap) -> Open yacht
+# expects: with a Google Maps key Android shows the marina on a map (location-map.tsx: LocationMap) -> not driven: needs a Google Maps Android API key, which the run does not have
+# expects: iOS shows the marina on an Apple map (location-map.tsx: LocationMap) -> not driven: needs an iOS simulator, which this Linux box cannot run
+# expects: the specifications list length, beam, draught, sail type, engine and tanks (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
+# expects: with dates the price shows the days, the Skippit fees, the VAT and the total from the availability check, and the bar shows the total and the dates (product-screen.tsx: ProductScreen, offer-breakdown.tsx: OfferBreakdown, use-check-availability.ts: useCheckAvailability) -> Open yacht
+# expects: the calendar disables the days the yacht is not free, and new dates update the price (product-screen.tsx: ProductScreen) -> Change dates
+# expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available
+# expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
+# expects: Request to book opens the booking step with the dates and guests (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
+
+y=verify-profiles-yacht
+export LC_ALL=C
+from=$(date -d '+42 days' +%F)
+to=$(date -d '+45 days' +%F)
+gap=$(date -d '+47 days' +%F)
+from2=$(date -d '+44 days' +%F)
+to2=$(date -d '+46 days' +%F)
+money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 100))' "$1"; }
+range() { echo "$(date -d "$1" '+%-d %b') – $(date -d "$2" '+%-d %b')"; }
+
+cleanup() {
+  yacht.sh delete "$y" > /dev/null || true
+}
+
+id=$(yacht.sh create "$y" --location --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" | jq -er .yachtId)
+db.sh "delete from skp_availability_date where date = '$gap' and availability_fk in (select id from skp_availability where product_fk = $id)" > /dev/null
+offer=$(api.sh GET "/api/availability/check/$id?from=$from&to=$to" | jq -c .offer)
+offer2=$(api.sh GET "/api/availability/check/$id?from=$from2&to=$to2" | jq -c .offer)
+test "$(api.sh GET "/api/availability/check/$id?from=$gap&to=$(date -d '+48 days' +%F)" | jq -c .offer)" = null
+echo "$offer $offer2" > "$EVIDENCE/offers.json"
+
+step "Unknown yacht" "Open a yacht link with an id no yacht has; the screen says the listing could not be found."
+app.sh reset
+app.sh open "yachts/999999999"
+ui.sh wait 'text=We could not find this listing.' > /dev/null
+
+step "Open yacht" "Open the yacht with three nights and two guests; it shows details, equipment, times, the marina name for the map, specifications and the price breakdown."
+app.sh open "yachts/$id?from=$from&to=$to&guests=2"
+ui.sh wait "text=$y" 'text=Lavrio' 'text=8 guests · 3 cabins · 8 berths · 2 bathrooms' 'text=Equipment on board' 'text=Navigation' 'text=GPS' > /dev/null
+ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
+ui.sh shot "$EVIDENCE/yacht-top.png"
+ui.sh scroll 'text=Check-in days' > /dev/null
+ui.sh wait 'text=5:00 pm' 'text=9:00 am' 'text=Saturday' > /dev/null
+ui.sh scroll 'text=Specifications' > /dev/null
+ui.sh wait 'text=Location' 'text=Lavrio' > /dev/null
+ui.sh shot "$EVIDENCE/map-fallback.png"
+ui.sh scroll 'text=Beam' > /dev/null
+ui.sh wait 'text=Length' 'text=12' > /dev/null
+ui.sh scroll 'text=Total' > /dev/null
+ui.sh wait 'text=Full batten' 'text=Engine' 'text=40' 'text=150' 'text=300' 'text=Price for your dates' 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
+  "text=$(money "$(jq -r .commission <<< "$offer")")" 'text=VAT' "text=$(money "$(jq -r .vat <<< "$offer")")" "text=You won't be charged yet" > /dev/null
+ui.sh shot "$EVIDENCE/price.png"
+
+step "Change dates" "Tap Check-in and pick two nights next to a day the yacht is not free; that day is disabled and the price is for the new dates."
+ui.sh scroll 'desc=Check-in' 8 up > /dev/null
+ui.sh tap 'desc=Check-in'
+ui.sh wait 'text=Choose your dates' > /dev/null
+dates.sh "$from2" "$to2"
+if [[ $(date -d "$gap" +%m) != $(date -d "$to2" +%m) ]]; then ui.sh tap 'desc=Next month'; fi
+test "$(ui.sh enabled "desc=$(date -d "$gap" '+%A, %B %-d, %Y')")" = false
+ui.sh shot "$EVIDENCE/disabled-day.png"
+ui.sh tap 'desc=Done'
+ui.sh wait 'text=2 days trip' "text=$(money "$(jq -r .total <<< "$offer2")")" "text=$(range "$from2" "$to2")" > /dev/null
+
+step "Not available" "Open the yacht for the night of that day; Not available shows and Request to book stays disabled."
+app.sh open "yachts/$id?from=$gap&to=$(date -d '+48 days' +%F)"
+ui.sh wait 'text=Not available@2' > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh shot "$EVIDENCE/not-available.png"
+
+step "Add dates" "Open the yacht without dates; the bar offers Add dates, which opens the calendar."
+app.sh open "yachts/$id"
+ui.sh wait 'text=Add dates' > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh tap 'text=Add dates'
+ui.sh wait 'text=Choose your dates' > /dev/null
+ui.sh tap 'desc=Close'
+
+step "Request to book" "Open the yacht with dates and two guests and tap Request to book; the booking step shows the dates and two guests."
+app.sh open "yachts/$id?from=$from&to=$to&guests=2"
+ui.sh wait "text=$(range "$from" "$to")" > /dev/null
+ui.sh tap 'desc=Request to book'
+ui.sh wait 'text=Request to book' "text=$(date -d "$from" '+%-d %b %Y') – $(date -d "$to" '+%-d %b %Y')" 'text=2 guests' > /dev/null
+ui.sh shot "$EVIDENCE/book.png"

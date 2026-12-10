@@ -154,8 +154,6 @@ const en = {
   'yacht.capacity.berths': '%{smart_count} berth |||| %{smart_count} berths',
   'yacht.capacity.bathrooms': '%{smart_count} bathroom |||| %{smart_count} bathrooms',
   'yacht.equipment': 'Equipment on board',
-  'yacht.extra.services': 'Extra services',
-  'yacht.extra.options': 'Extra options',
   'yacht.check.title': 'Check-in and check-out',
   'yacht.check.in.time': 'Check-in time',
   'yacht.check.out.time': 'Check-out time',

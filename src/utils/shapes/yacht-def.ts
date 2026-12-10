@@ -1,8 +1,6 @@
 import type ImageDef from '@/utils/shapes/image-def';
 import type OfferDef from '@/utils/shapes/offer-def';
 
-type PricedOptionDef = { id: number; label: string; amount: string; priceMeasure: string };
-
 export type YachtTeaserDef = {
   id: number;
   name: string;
@@ -31,8 +29,6 @@ type YachtDef = {
   sailType?: { id: number; name: string };
   equipment?: { id?: number; name?: string; equipmentCategory?: { name?: string } }[];
   images?: ImageDef[];
-  extraServices?: PricedOptionDef[];
-  extraEquipment?: PricedOptionDef[];
 };
 
 export default YachtDef;
