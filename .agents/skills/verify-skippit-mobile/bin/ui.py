@@ -11,7 +11,7 @@ Commands (timeouts in seconds; every failure names what it waited for and saves 
   gone <selector> [timeout=20]       wait until no node matches
   has <selector>                     exit 0 when the node shows now, 1 when not
   tap <selector> [timeout=20]        hide the keyboard, wait for the node and tap the middle of its bounds
-  type <selector> <text> [timeout]   tap the field, wait for the keyboard, clear it and type the text
+  type <selector> <text> [timeout]   tap the field, wait for the keyboard, clear it until it is empty and type the text
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
   selected <selector> [timeout=20]   print true or false: the node's selected state (the chosen tab)
@@ -125,10 +125,15 @@ def type_text(selector, text, timeout=20.0):
     while not keyboard_shown() and time.time() < until:
         time.sleep(0.2)
     time.sleep(0.5)
-    adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
-    length = len(node.get('text', ''))
-    if length:
-        adb('shell', 'input', 'keyevent', *(['KEYCODE_DEL'] * length))
+    until = time.time() + 5
+    while True:
+        left = node.get('text', '')
+        if left in ('', node.get('hint', '')):
+            break
+        if time.time() >= until:
+            raise SystemExit(f'ui: {selector} still holds {left!r} after clearing it (screen tree: {STATE_DIR}/ui-last.xml)')
+        adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', *(['KEYCODE_DEL'] * len(left)))
+        node = wait(selector, timeout)
     if text:
         quoted = "'" + text.replace("'", "'\\''").replace(' ', '%s') + "'"
         adb('shell', 'input', 'text', quoted)
