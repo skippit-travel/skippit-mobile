@@ -1,6 +1,6 @@
 # Mobile app, Phase 4: messages and push notifications
 
-Status: in progress.
+Status: in review.
 
 Phase 4 of the mobile app plan (`2026-12-10-mobile-app.md`): a guest reads and answers the
 conversations of their bookings, and gets a push notification for a new message or a booking

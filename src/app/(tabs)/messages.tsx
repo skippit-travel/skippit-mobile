@@ -36,7 +36,7 @@ const ConversationsList = ({ me }: { me: number }) => {
   if (!first && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!first) return <RequestFailed onRetry={() => mutate()} style={styles.message} />;
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />;
-  const refreshFailed = error && <RequestFailed onRetry={() => refreshConversations()} style={styles.more} />;
+  const refreshFailed = error && <RequestFailed onRetry={() => refreshConversations()} style={first.content.length ? styles.more : undefined} />;
   if (!first.content.length) {
     return (
       <ScrollView contentContainerStyle={styles.message} refreshControl={refreshControl}>
