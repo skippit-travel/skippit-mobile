@@ -39,7 +39,11 @@ export default function PaymentScreen() {
 function PaymentForm({ bookingId }: { bookingId: string }) {
   const { t } = useI18n();
   const webView = useRef<DropInHandle>(null);
-  const { data: clientToken, error: tokenError, mutate: retryToken } = useSWR<string, Error>(paths.braintreeClientToken, {
+  const {
+    data: clientToken,
+    error: tokenError,
+    mutate: retryToken,
+  } = useSWR<string, Error>(paths.braintreeClientToken, {
     revalidateIfStale: false,
     revalidateOnReconnect: false,
   });
