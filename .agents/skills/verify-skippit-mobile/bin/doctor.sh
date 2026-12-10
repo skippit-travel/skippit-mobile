@@ -13,7 +13,7 @@ failed=0
 alive "$RUN/emulator.pid" && echo "doctor: ok: emulator of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the emulator this run started is gone" >&2; failed=1; }
 probe "emulator booted" device_ready || failed=1
 probe "app $PACKAGE installed" adb shell pm path "$PACKAGE" || failed=1
-probe "API port (through the fault proxy) and Metro port reversed into the emulator" bash -c "out=\$(adb reverse --list); grep -q 'tcp:$API_PORT tcp:$proxy_port' <<< \"\$out\" && grep -q 'tcp:$port tcp:$port' <<< \"\$out\"" || failed=1
+probe "API port (through the fault proxy), Metro and media storage ports reversed into the emulator" bash -c "out=\$(adb reverse --list); grep -q 'tcp:$API_PORT tcp:$proxy_port' <<< \"\$out\" && grep -q 'tcp:$port tcp:$port' <<< \"\$out\" && grep -q 'tcp:$STORAGE_PORT tcp:$STORAGE_PORT' <<< \"\$out\"" || failed=1
 alive "$RUN/fault-proxy.pid" && echo "doctor: ok: fault proxy of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the fault proxy of this run is gone" >&2; failed=1; }
 probe "fault proxy at port $proxy_port" curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/" || failed=1
 alive "$RUN/metro.pid" && echo "doctor: ok: Metro of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: Metro of this run is gone" >&2; failed=1; }

@@ -8,9 +8,10 @@
 # 3. The box's Android emulator (emulator-5554), started with the android-emulator skill's flags; autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local and SKIPPIT_API_URL set to the stack's API.
 # 5. The fault proxy (bin/fault-proxy.py) in front of the backend; adbd as root (recipes set the device clock), then
-#    adb reverse of the API port to the proxy and of the Metro port, so the app reaches both at the same localhost
-#    addresses inside the emulator; the APK installed.
-# 6. The app opened on Metro until its tab bar shows (bin/app.sh launch).
+#    adb reverse of the API port to the proxy and of the Metro and media storage ports, so the app reaches them at the
+#    same localhost addresses inside the emulator; the APK installed.
+# 6. bin/seed.sh: the reference data search needs (location Lavrio, the fixture admin).
+# 7. The app opened on Metro until its tab bar shows (bin/app.sh launch).
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 mkdir -p "$RUN" "$LOGS"
@@ -94,6 +95,7 @@ adb root > /dev/null # restarting adbd as root drops every adb reverse, so it co
 timeout 60 adb wait-for-device
 adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
+adb reverse "tcp:$STORAGE_PORT" "tcp:$STORAGE_PORT" > /dev/null
 if [[ $(recorded installed) != "$apk" ]] || ! adb shell pm path "$PACKAGE" > /dev/null 2>&1; then
   echo "launch: installing $(basename "$apk")"
   adb install -r "$apk" > "$LOGS/install.log" 2>&1 || { cat "$LOGS/install.log" >&2; exit 1; }
@@ -105,5 +107,6 @@ until curl -fsS --max-time 10 "$SKIPPIT_API_URL/api/commons/languages" 2> /dev/n
   ((SECONDS < until)) || { echo "launch: the backend's /api/commons/languages did not answer within 120 s" >&2; exit 1; }
   sleep 1
 done
+"$VERIFY_SKILL/bin/seed.sh"
 "$VERIFY_SKILL/bin/app.sh" launch > /dev/null
 echo "launch: run $VERIFY_RUN_ID ready: backend $SKIPPIT_API_URL, Mailpit $SKIPPIT_MAIL_UI_URL, Metro http://localhost:$port, app on $DEVICE"

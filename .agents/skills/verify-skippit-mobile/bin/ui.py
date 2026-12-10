@@ -15,7 +15,11 @@ Commands (timeouts in seconds; every failure names what it waited for and saves 
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
   selected <selector> [timeout=20]   print true or false: the node's selected state (the chosen tab)
+  enabled <selector> [timeout=20]    print true or false: whether the node takes taps (a disabled button or day is false)
   scroll <selector> [swipes=8] [up]  swipe until the node shows: toward the end of the list, or its start with up
+  swipe <selector> left|right|down   swipe across the node, as a finger moves to the next (left) or previous (right)
+                                     page, or pull from the node 800 px down (pull to refresh)
+  fling [count=1]                    fling the screen toward the end of the list, without reading the screen tree
   shot <file.png>                    save a screenshot
   dump <file.xml>                    save the screen tree
   hide-keyboard                      close the on-screen keyboard when it shows
@@ -148,7 +152,7 @@ def main(argv):
         type_text(args[0], args[1], float(args[2]) if len(args) > 2 else 20)
     elif command == 'text':
         print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get('text', ''))
-    elif command in ('checked', 'selected'):
+    elif command in ('checked', 'selected', 'enabled'):
         print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get(command, 'false'))
     elif command == 'scroll':
         hide_keyboard()
@@ -163,6 +167,15 @@ def main(argv):
             start, end = ('700', '1500') if args[2:3] == ['up'] else ('1500', '700')
             adb('shell', 'input', 'swipe', '540', start, '540', end, '300')
         raise SystemExit(f'ui: {args[0]} did not show after scrolling (screen tree: {STATE_DIR}/ui-last.xml)')
+    elif command == 'swipe':
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', wait(args[0]).get('bounds')))
+        x, y = (x1 + x2) // 2, (y1 + y2) // 2
+        left, right = x2 - (x2 - x1) // 8, x1 + (x2 - x1) // 8
+        start, end = {'left': ((left, y), (right, y)), 'right': ((right, y), (left, y)), 'down': ((x, y), (x, y + 800))}[args[1]]
+        adb('shell', 'input', 'swipe', *map(str, (*start, *end)), '400')
+    elif command == 'fling':
+        for _ in range(int(args[0]) if args else 1):
+            adb('shell', 'input', 'swipe', '540', '1500', '540', '300', '100')
     elif command == 'shot':
         with open(args[0], 'wb') as file:
             file.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60, check=True).stdout)

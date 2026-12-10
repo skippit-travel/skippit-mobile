@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# account.sh create <email> [user|business] [first name] [last name]: register the account through the backend's
-#   /authentication/register in native mode (role.user, or role.user and role.business), confirm it with the token from
-#   its confirmation email in Mailpit, and print its user id. The password is $PASSWORD. An account that already exists
+# account.sh create <email> [user|business|admin] [first name] [last name]: register the account through the backend's
+#   /authentication/register in native mode (role.user, or role.user and role.business; admin is a user that also gets
+#   role.admin in the database), confirm it with the token from its confirmation email in Mailpit, and print its user id. The password is $PASSWORD. An account that already exists
 #   is kept as it is (exit 0), so a recipe can run again in the same run.
 # account.sh register <email> [user|business] [first name] [last name]: the same without the confirmation; fails when the
 #   account exists.
@@ -20,9 +20,9 @@ id_of() { "$bin/db.sh" "select id from skp_user where lower(email) = lower('$ema
 register() {
   local role=${1:-user} first=${2:-Verify} last=${3:-Tester} roles body
   case $role in
-    user) roles='["role.user"]' ;;
+    user | admin) roles='["role.user"]' ;;
     business) roles='["role.user","role.business"]' ;;
-    *) echo "account.sh: role must be user or business" >&2; exit 2 ;;
+    *) echo "account.sh: role must be user, business or admin" >&2; exit 2 ;;
   esac
   body=$(jq -nc --arg e "$email" --arg f "$first" --arg l "$last" --arg p "$PASSWORD" --argjson r "$roles" \
     '{email: $e, firstName: $f, lastName: $l, password: $p, passwordRepeat: $p, acceptTerms: true, roles: $r}')
@@ -56,7 +56,9 @@ case $command in
     register "${@:3}"
     token=$("$bin/mail.sh" token "$email" /auth/verify/)
     "$bin/api.sh" PUT "/authentication/confirm?token=$token" > /dev/null
-    id_of
+    id=$(id_of)
+    [[ ${3:-} != admin ]] || "$bin/db.sh" "insert into skp_user_role_assoc (role_fk, user_fk) values (1, $id) on conflict do nothing" > /dev/null
+    echo "$id"
     ;;
   *) echo "account.sh: unknown command $command" >&2; exit 2 ;;
 esac
