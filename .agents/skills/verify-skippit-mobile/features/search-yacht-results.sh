@@ -1,5 +1,5 @@
 # See yacht results for dates on Explore: cards with photo, name and total price, more on scrolling, refresh and errors.
-# touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/hooks/use-search-results.ts src/components/general/guests-field.tsx src/utils/money.ts
+# touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/hooks/use-search-results.ts src/components/general/guests-field.tsx src/utils/money.ts src/actions/swr-config.ts
 # covers: /
 # expects: a yacht card shows its main photo, its name and the total price for the dates in euros with "total" (index.tsx: ExploreScreen, result-card.tsx: ResultCard, money.ts: offerInEuros) -> Open results
 # expects: a yacht without a main photo shows the placeholder (result-card.tsx: ResultCard) -> Open results

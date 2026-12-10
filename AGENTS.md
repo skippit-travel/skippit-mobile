@@ -40,7 +40,12 @@ pnpm android         # prebuild, build and install the development build, then s
 `src/utils/config.ts` reads it. In a development build Metro serves the config, so changing it
 needs a Metro restart, not a rebuild.
 
-There are no unit tests; CI is not set up yet.
+`GOOGLE_MAPS_ANDROID_API_KEY` is the Google Maps key for the yacht map on Android. It goes
+into the native build, so changing it needs a new build. Without it, Android shows the
+marina name in place of the map; iOS uses Apple Maps and needs no key.
+
+There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
+`pnpm typecheck` on every pull request.
 
 ## Verification
 
@@ -67,14 +72,14 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` |
-| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography), `layout` |
+| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/[product]/[id]` (booking placeholder) |
+| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts` |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `jwt-utils.ts` |
-| `src/hooks/` | every hook (`use-form.ts`) |
+| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`) |
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts` |
-| `src/utils/` | `config.ts` (the environment), shapes (types) |
+| `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, shapes (types) |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
 Imports are absolute through the `@/` alias (`@/components/...`, `@/assets/...`). There are no

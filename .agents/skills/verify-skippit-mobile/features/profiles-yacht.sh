@@ -1,5 +1,5 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, the price for the dates, and the way to booking.
-# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-check-availability.ts src/app/book/[product]/[id].tsx src/utils/date.ts
+# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-check-availability.ts src/app/book/[product]/[id].tsx src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
 # expects: the profile shows the name, the marina and the guests, cabins, berths and bathrooms (yachts/[id].tsx: YachtProfileScreen) -> Open yacht

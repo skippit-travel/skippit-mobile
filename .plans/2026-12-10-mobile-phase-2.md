@@ -1,6 +1,6 @@
 # Mobile app, Phase 2: skeleton, login, search and profiles
 
-Status: part A done; part B next.
+Status: parts A and B done; review loop and ready gate next.
 
 Phase 2 of the mobile app plan (`2026-12-10-mobile-app.md`). It is one pull request built in two
 parts by two agents, one after the other:
@@ -80,6 +80,32 @@ requests. `PROJECT.md` in the skill holds the build approach, timings and gotcha
 - Yacht and skipper profiles with photo galleries and maps.
 - Recipes for each, the review loop, and the pull request marked ready.
 
+### Search (Explore)
+
+- A Skippers / Yachts switch, then Where (the marinas of `/api/commons/locations`, searchable,
+  with Any marina), Check-in and Check-out (one calendar sheet that picks a range), Guests and a
+  Filters button with a badge counting the filters in use.
+- Filters, as on the web: Sort by (Default, Price cheap first, Price expensive first), Type of
+  boat and Languages (skippers only), Price per day (Min and Max in euros, sent in cents).
+- Results: cards with the photo (or a placeholder), the name, for skippers the completed trips
+  or New member and the member-since month, and the total for the dates. The list loads the next
+  page when it nears the end and refreshes on pull. Empty, loading and error states as on the web.
+- A card opens the profile with the search's dates and guests, and for skippers the chosen marina
+  as departure.
+
+### Profiles
+
+- Skipper (`/profiles/[id]`): photo, name, facts line, About me, a photo gallery, Speaks,
+  Licences, Travels to, Qualifications and Download CV.
+- Yacht (`/yachts/[id]`): a photo gallery header, name, marina, capacity, equipment grouped by
+  category, check-in and check-out times and days, a map of the marina and the specifications.
+- Gallery: swipes photo by photo with a counter, Show all N photos, and a full-screen viewer that
+  swipes and closes with Close photos or the back button.
+- Both end with the price for the dates (days, Skippit fees, VAT, total from the availability
+  check), a calendar that disables the days the listing is not free, Not available, and a bottom
+  bar with the total and Request to book. A skipper booking needs a departure marina first.
+  Request to book opens a placeholder booking step (`/book/[product]/[id]`) for Phase 3.
+
 What part B builds on:
 
 - Reads go through `useSWR(paths.x)` or `useSWR([paths.x, query])` with the shared fetcher; add
@@ -136,6 +162,31 @@ What part B builds on:
 - **The fault proxy stays in the app's path for the whole run**, so a rule applies to connections
   the app already has open. Token expiry is driven with the device clock (adbd runs as root).
 
+- **No ratings or reviews.** Neither the backend's search and profile responses nor the web app
+  have them.
+- **Guests are not sent to search.** The backend has no guests filter, as on the web; the count
+  goes to the profile and the booking step.
+- **Type of boat and Languages are skipper-only**, as on the web; the yacht search ignores them,
+  so the sheet hides them for yachts. A languages list that fails to load leaves out its group.
+- **Infinite scroll and pull to refresh** in place of the web's Show more button.
+- **The map only on the yacht profile.** Skippers have regions, not a point. Android draws Google
+  Maps when the build has `GOOGLE_MAPS_ANDROID_API_KEY` (read in `app.config.ts`); without it,
+  the marina name shows in place of the map. iOS uses Apple Maps with no key.
+- **A hand-built range calendar** in place of a calendar dependency: one month at a time, with
+  the web's rules (past days and days the listing is not free are disabled).
+- **No yacht extra services or options.** The web app shows them, but the backend no longer sends
+  them (their tables were dropped).
+- **No owner check on profiles** (the web's Edit profile for the owner): the app has no listing
+  editing yet.
+- **`swr/infinite` gets the fetcher passed in.** It does not read the app's `SWRConfig` provider
+  in the app's bundle, so the first build of the list fetched nothing.
+- **Verify fixtures:** `seed.sh` adds the reference data a fresh backend lacks (Greece, Cyclades,
+  Lavrio with coordinates, high-season settings); `skipper.sh`, `yacht.sh` and `booking.sh` come
+  from the web's verify skill, with yacht date windows near today and photos of distinct colors.
+  The media store's port is forwarded into the emulator so photos load.
+- **CI** runs install, lint and typecheck on pull requests, like the web's `ci.yml` without its
+  tests and build.
+
 ## Verification
 
 - `pnpm lint` and `pnpm typecheck`: clean. `expo-doctor`: 20 of 20 checks passed.
@@ -150,6 +201,9 @@ What part B builds on:
 - iOS is not checked: the box has no macOS.
 
 ## Needs from a person
+
+- A Google Maps Android API key (`GOOGLE_MAPS_ANDROID_API_KEY`), then a new build, for the yacht
+  map on Android.
 
 - An Expo account and project, for cloud builds and, from Phase 4, push notifications.
 - An Apple Developer account and an iPhone (TestFlight) to check iOS.
