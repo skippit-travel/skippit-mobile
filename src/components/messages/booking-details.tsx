@@ -1,0 +1,66 @@
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import BookingBadges from '@/components/booking/booking-badges';
+import ProductSummary from '@/components/booking/product-summary';
+import { Heading, TextLink } from '@/components/general/typography';
+import FactList from '@/components/product/fact-list';
+import OfferBreakdown from '@/components/product/offer-breakdown';
+import ProductSection from '@/components/product/product-section';
+import useI18n from '@/i18n/use-i18n';
+import { space } from '@/styles/theme';
+import { formatLongDate } from '@/utils/date';
+import { offerInEuros } from '@/utils/money';
+import type BookingDef from '@/utils/shapes/booking-def';
+
+type Props = { booking: BookingDef; onLeave: () => void };
+
+const BookingDetails = ({ booking, onLeave }: Props) => {
+  const { t } = useI18n();
+  const offer = offerInEuros(booking.offer);
+  return (
+    <ScrollView contentContainerStyle={styles.scroll}>
+      <View style={styles.header}>
+        <Heading style={styles.title}>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
+        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
+        <ProductSummary
+          product={booking.product}
+          query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }}
+          onOpen={onLeave}
+        />
+      </View>
+      <ProductSection>
+        <FactList
+          facts={[
+            { label: t('BookRequest.details.checkIn'), value: formatLongDate(booking.from) },
+            { label: t('BookRequest.details.checkOut'), value: formatLongDate(booking.to) },
+            { label: t('BookRequest.details.guests'), value: booking.guests },
+          ]}
+        />
+      </ProductSection>
+      {offer && (
+        <ProductSection title={t('OverviewOffer.offer')}>
+          <OfferBreakdown from={booking.from} to={booking.to} offer={offer} />
+        </ProductSection>
+      )}
+      <TextLink
+        accessibilityLabel={t('BookingDetails.view')}
+        onPress={() => {
+          onLeave();
+          router.push({ pathname: '/trips/[id]', params: { id: String(booking.id) } });
+        }}
+        style={styles.view}
+      >
+        {t('BookingDetails.view')}
+      </TextLink>
+    </ScrollView>
+  );
+};
+
+export default BookingDetails;
+
+const styles = StyleSheet.create({
+  scroll: { paddingHorizontal: space(5), paddingTop: space(4), paddingBottom: space(8) },
+  header: { gap: space(4), paddingBottom: space(6) },
+  title: { fontSize: 22, lineHeight: 28 },
+  view: { marginTop: space(6) },
+});

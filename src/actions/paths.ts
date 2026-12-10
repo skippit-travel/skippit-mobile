@@ -25,6 +25,17 @@ export const paths = {
   booking: (id: string) => `/api/bookings/${id}`,
   userBookings: '/api/user/bookings',
 
+  conversations: '/api/conversations',
+  conversation: (id: string) => `/api/conversations/${id}`,
+  conversationRead: (id: string) => `/api/conversations/${id}/read`,
+  conversationMessages: (id: string) => `/api/conversations/${id}/messages`,
+  chatNative: '/chat/native',
+  chatTopic: (id: string) => `/topic/conversations/${id}/messages`,
+  chatUpdatesTopic: (id: string) => `/topic/conversations/${id}/messages/updates`,
+  chatSend: (id: string) => `/app/chat/${id}`,
+
+  pushDevices: '/api/push-devices',
+
   braintreeClientToken: '/api/payments/braintree/client_token',
   braintreeCheckout: '/api/payments/braintree/checkout',
 };

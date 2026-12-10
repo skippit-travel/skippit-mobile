@@ -32,6 +32,7 @@ type BookingDef = {
   guests: number;
   offer: OfferDef;
   cancellation?: CancellationDef;
+  conversation?: { id: number };
 };
 
 export default BookingDef;

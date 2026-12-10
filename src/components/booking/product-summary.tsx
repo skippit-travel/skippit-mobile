@@ -8,9 +8,14 @@ import type { BookingProductDef } from '@/utils/shapes/booking-def';
 export const productThumbnail = (product: BookingProductDef) =>
   product.type === 'SKIPPER' ? product.user?.photo?.thumbnail : product.image?.thumbnail;
 
-type Props = { product: BookingProductDef; query: { from: string; to: string; guests?: string; departure?: string }; disabled?: boolean };
+type Props = {
+  product: BookingProductDef;
+  query: { from: string; to: string; guests?: string; departure?: string };
+  disabled?: boolean;
+  onOpen?: () => void;
+};
 
-const ProductSummary = ({ product, query, disabled }: Props) => {
+const ProductSummary = ({ product, query, disabled, onOpen }: Props) => {
   const { t } = useI18n();
   const skipper = product.type === 'SKIPPER';
   const photo = productThumbnail(product);
@@ -31,7 +36,10 @@ const ProductSummary = ({ product, query, disabled }: Props) => {
       accessibilityRole="link"
       accessibilityLabel={product.name}
       disabled={disabled}
-      onPress={() => router.push(skipper ? { pathname: '/profiles/[id]', params } : { pathname: '/yachts/[id]', params })}
+      onPress={() => {
+        onOpen?.();
+        router.push(skipper ? { pathname: '/profiles/[id]', params } : { pathname: '/yachts/[id]', params });
+      }}
       style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
     >
       <View style={styles.photo}>

@@ -218,6 +218,17 @@ const en = {
   'BookingDetailsContent.refund.no': 'No refund after %{date}',
   'ProductSummary.skipper': 'Skipper',
   'ProductSummary.yacht': 'Yacht',
+  'BookingDetailsContent.message': 'Message',
+  SENT: 'Sent',
+  DELIVERED: 'Delivered',
+  READ: 'Read',
+  'ConversationsHistory.empty': 'No messages yet. Conversations start when a booking is requested.',
+  'ChatBox.input.placeholder': 'Write a message',
+  'ChatBox.details': 'Booking',
+  'ChatBox.send': 'Send',
+  'ScrollToBottom.new': 'New messages',
+  'ScrollToBottom.label': 'Scroll to the latest message',
+  'BookingDetails.view': 'View booking',
 
   'app.tab.explore': 'Explore',
   'app.tab.profile': 'Profile',
@@ -256,6 +267,11 @@ const en = {
   'app.trips.signed.out': 'Log in to see your trips.',
   'app.payment.signed.out': 'Log in to pay for your booking.',
   'app.trip.not.found': 'We could not find this trip.',
+  'app.messages.signed.out': 'Log in to see your messages.',
+  'app.messages.unread': 'Unread',
+  'app.conversation.not.found': 'We could not find this conversation.',
+  'app.message.sending': 'Sending',
+  'app.notifications.channel': 'Messages and bookings',
 };
 
 export default en;

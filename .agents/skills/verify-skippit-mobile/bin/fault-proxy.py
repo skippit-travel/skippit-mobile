@@ -6,9 +6,12 @@ order: each rule answers the first request with its method and path prefix after
 status and an empty body, once; a status "+<seconds>" instead forwards that request after the delay. A replaced rules
 file starts its rules over. bin/fault.sh writes the rules: a 401 on
 GET /api/settings/personal drives the app's refresh and single retry without waiting for a real expiry, and a 500
-drives the error a backend failure shows. It stays in the path, so the app's open connections never bypass new rules."""
+drives the error a backend failure shows. It stays in the path, so the app's open connections never bypass new rules.
+A WebSocket upgrade (the chat) is tunnelled to the backend as raw bytes after the same rule check, so a rule can refuse a
+handshake; POST /__proxy/cut from the host closes every open tunnel, as a lost connection would."""
 import http.client
 import os
+import socket
 import sys
 import threading
 import time
@@ -17,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 listen_port, backend_port, rules_path, log_path = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4]
 lock = threading.Lock()
 state = {'version': None, 'rules': [], 'next': 0}
+tunnels = set()
 HOP = {'connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length'}
 
 
@@ -47,10 +51,20 @@ def take_rule(method, path):
         return status
 
 
+def close(pair):
+    for sock in pair:
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
 class Proxy(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
     def handle_any(self):
+        if self.command == 'POST' and self.path == '/__proxy/cut':
+            return self.cut()
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         status = take_rule(self.command, self.path)
         delayed = status is not None and status.startswith('+')
@@ -62,6 +76,8 @@ class Proxy(BaseHTTPRequestHandler):
             self.end_headers()
             log(f'{self.command} {self.path} -> {status} (answered by the proxy)')
             return
+        if self.headers.get('Upgrade', '').lower() == 'websocket':
+            return self.tunnel()
         connection = http.client.HTTPConnection('127.0.0.1', backend_port, timeout=60)
         headers = {key: value for key, value in self.headers.items() if key.lower() not in HOP}
         connection.request(self.command, self.path, body=body or None, headers=headers)
@@ -75,6 +91,45 @@ class Proxy(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
         log(f'{self.command} {self.path} -> {response.status}' + (f' (delayed {status[1:]} s by the proxy)' if delayed else ''))
+
+    def tunnel(self):
+        upstream = socket.create_connection(('127.0.0.1', backend_port))
+        head = [f'{self.command} {self.path} {self.request_version}'] + [f'{key}: {value}' for key, value in self.headers.items()]
+        upstream.sendall(('\r\n'.join(head) + '\r\n\r\n').encode())
+        pair = (self.connection, upstream)
+        with lock:
+            tunnels.add(pair)
+        log(f'{self.command} {self.path} -> websocket opened')
+
+        def backend_to_app():
+            try:
+                while data := upstream.recv(65536):
+                    self.connection.sendall(data)
+            except OSError:
+                pass
+            close(pair)
+
+        threading.Thread(target=backend_to_app, daemon=True).start()
+        try:
+            while data := self.rfile.read1(65536):
+                upstream.sendall(data)
+        except (OSError, ValueError):
+            pass
+        close(pair)
+        with lock:
+            tunnels.discard(pair)
+        self.close_connection = True
+        log(f'{self.command} {self.path} -> websocket closed')
+
+    def cut(self):
+        with lock:
+            pairs = list(tunnels)
+        for pair in pairs:
+            close(pair)
+        self.send_response(200)
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+        log(f'cut {len(pairs)} websocket(s)')
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_any
 

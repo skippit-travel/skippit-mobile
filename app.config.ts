@@ -15,6 +15,10 @@ function readEnvironment(value = 'local'): Environment {
 
 const environment = readEnvironment(process.env.SKIPPIT_ENV);
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
+const easProjectId = process.env.EAS_PROJECT_ID || undefined;
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
+const stubPushToken = process.env.SKIPPIT_STUB_PUSH_TOKEN || undefined;
+if (stubPushToken && environment !== 'local') throw new Error('SKIPPIT_STUB_PUSH_TOKEN is for the local environment only');
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -30,6 +34,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: 'gr.skippit.app',
+    googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -39,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-secure-store',
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: '#cc3604' }],
     ['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidApiKey }],
     ['expo-splash-screen', { image: './assets/images/splash-icon.png', imageWidth: 120, backgroundColor: '#ffffff' }],
   ],
@@ -50,5 +56,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     environment,
     ...environments[environment],
     androidMapsEnabled: googleMapsAndroidApiKey !== '',
+    androidPushEnabled: googleServicesFile !== undefined,
+    stubPushToken,
+    eas: { projectId: easProjectId },
   },
 });

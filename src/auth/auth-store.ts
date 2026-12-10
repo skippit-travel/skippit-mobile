@@ -4,8 +4,9 @@ import * as SecureStore from 'expo-secure-store';
 import { ApiError, backendFetch } from '@/actions/backend-client';
 import { paths } from '@/actions/paths';
 import { decodeJwt, isExpired } from '@/auth/jwt-utils';
+import { hasPushDevice, registerPushDevice, unregisterPushDevice } from '@/push/push-device';
 
-type Jwt = { accessToken: string; expiration: number; authorities: string[] };
+type Jwt = { accessToken: string; expiration: number; authorities: string[]; userId: number };
 export type IdToken = { id: number; name?: string; username?: string };
 export type Tokens = { token_type: 'Bearer'; access_token: string; refresh_token?: string; id_token?: IdToken };
 type AuthState = { initialized: boolean; jwt: Jwt | null; idToken: IdToken | null };
@@ -38,7 +39,7 @@ function useAuthState() {
 
 export function useAuthenticated() {
   const { initialized, jwt } = useAuthState();
-  return { initialized, isAuthenticated: Boolean(jwt), authorities: jwt?.authorities ?? [] };
+  return { initialized, isAuthenticated: Boolean(jwt), authorities: jwt?.authorities ?? [], userId: jwt?.userId };
 }
 
 export function useIdToken() {
@@ -59,7 +60,7 @@ function load(tokens: Tokens) {
   if (tokens.refresh_token) storeRefreshToken(tokens.refresh_token);
   setState({
     initialized: true,
-    jwt: { accessToken: tokens.access_token, expiration: decoded.exp, authorities: decoded.authorities.split(',') },
+    jwt: { accessToken: tokens.access_token, expiration: decoded.exp, authorities: decoded.authorities.split(','), userId: Number(decoded.jti) },
     idToken: tokens.id_token ?? state.idToken,
   });
 }
@@ -85,9 +86,15 @@ function clearSession() {
 
 export const currentSession = () => session;
 
+function registerDevice() {
+  const startedIn = session;
+  void registerPushDevice(async () => (startedIn === session ? getAccessToken() : null));
+}
+
 export function startSession(tokens: Tokens) {
   endSession(true);
   load(tokens);
+  registerDevice();
 }
 
 async function readStoredSession() {
@@ -101,7 +108,7 @@ async function readStoredSession() {
   if (state.initialized) return;
   if (!stored) return setState({ initialized: true });
   refreshTokenValue = stored;
-  await refreshToken();
+  if (await refreshToken()) registerDevice();
 }
 
 export function restoreSession() {
@@ -167,7 +174,9 @@ export function refreshRejectedToken(rejected: string) {
 }
 
 export async function logout() {
+  const bearer = hasPushDevice() ? await getAccessToken() : null;
   const token = refreshTokenValue;
   clearSession();
+  if (bearer) await unregisterPushDevice(bearer);
   if (token) await backendFetch('POST', paths.authRevoke, { body: { refresh_token: token } });
 }

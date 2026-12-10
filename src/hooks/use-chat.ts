@@ -1,0 +1,208 @@
+import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { Client, type IMessage } from '@stomp/stompjs';
+import api from '@/actions/api';
+import { paths } from '@/actions/paths';
+import { currentSession, getAccessToken, refreshRejectedToken } from '@/auth/auth-store';
+import { refreshConversations } from '@/hooks/use-conversations-page';
+import { config } from '@/utils/config';
+import type { MessageDef, UserTeaserDef } from '@/utils/shapes/conversation-def';
+
+export type ChatMessage = MessageDef & { pending?: boolean };
+type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; failed: 'newest' | 'older' | null; hasNew: boolean };
+type MessagesSlice = { content: MessageDef[]; last: boolean };
+
+const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, failed: null, hasNew: false };
+const RECONNECT_DELAY_MS = 3000;
+const chatUrl = `${config.apiUrl.replace(/^http/, 'ws')}${paths.chatNative}`;
+const newUuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+function createChat(conversationId: string) {
+  let state = EMPTY_STATE;
+  let following = true;
+  let loading = false;
+  let generation = 0;
+  let client: Client | null = null;
+  let paused = false;
+  let connectedBefore = false;
+  let unsent: ChatMessage[] = [];
+  let reading: Promise<unknown> = Promise.resolve();
+  const listeners = new Set<() => void>();
+
+  const setState = (update: Partial<ChatState>) => {
+    state = { ...state, ...update };
+    listeners.forEach(listener => listener());
+  };
+
+  function markRead() {
+    // best effort: opening the conversation again marks it read again
+    reading = api.put(paths.conversationRead(conversationId)).catch(() => undefined);
+  }
+
+  async function loadNewest() {
+    const started = ++generation;
+    loading = true;
+    try {
+      const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
+      if (started !== generation) return;
+      const ids = new Set(slice.content.map(message => message.id));
+      const newestLoaded = slice.content[0]?.insertedAt ?? '';
+      const kept = state.messages.filter(message => message.pending || (!ids.has(message.id) && message.insertedAt > newestLoaded));
+      setState({ messages: [...kept, ...slice.content], loaded: true, hasMore: !slice.last, failed: null });
+    } catch {
+      if (started === generation) setState({ failed: 'newest' });
+    } finally {
+      if (started === generation) loading = false;
+    }
+  }
+
+  async function loadOlder() {
+    const oldest = state.messages.findLast(message => !message.pending);
+    if (loading || !state.hasMore || !oldest) return;
+    const started = generation;
+    loading = true;
+    try {
+      const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId), { cursor: oldest.insertedAt });
+      if (started !== generation) return;
+      setState({ messages: [...state.messages, ...slice.content], hasMore: !slice.last, failed: null });
+    } catch {
+      if (started === generation) setState({ failed: 'older' });
+    } finally {
+      if (started === generation) loading = false;
+    }
+  }
+
+  function onMessage(frame: IMessage) {
+    const message: MessageDef = JSON.parse(frame.body);
+    if (message.uuid && state.messages.some(item => item.pending && item.uuid === message.uuid)) {
+      setState({ messages: state.messages.map(item => (item.pending && item.uuid === message.uuid ? message : item)) });
+      return;
+    }
+    if (state.messages.some(item => item.id === message.id)) return;
+    markRead();
+    setState({ messages: [message, ...state.messages], hasNew: state.hasNew || !following });
+  }
+
+  function onUpdate(frame: IMessage) {
+    const message: MessageDef = JSON.parse(frame.body);
+    setState({ messages: state.messages.map(item => (item.id === message.id ? message : item)) });
+  }
+
+  function publish(message: ChatMessage) {
+    client?.publish({ destination: paths.chatSend(conversationId), body: JSON.stringify({ content: message.content, uuid: message.uuid }) });
+  }
+
+  function connect() {
+    const session = currentSession();
+    let token: string | null = null;
+    const stomp: Client = new Client({
+      brokerURL: chatUrl,
+      reconnectDelay: RECONNECT_DELAY_MS,
+      forceBinaryWSFrames: true,
+      appendMissingNULLonIncoming: true,
+      beforeConnect: async (): Promise<void> => {
+        token = await getAccessToken();
+        if (session !== currentSession()) return stomp.deactivate();
+        stomp.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+      },
+      onConnect: () => {
+        stomp.subscribe(paths.chatTopic(conversationId), onMessage);
+        stomp.subscribe(paths.chatUpdatesTopic(conversationId), onUpdate);
+        if (connectedBefore) {
+          // a message published before the connection dropped is either saved, and in the reloaded page, or lost
+          setState({ messages: state.messages.filter(message => !message.pending || unsent.includes(message)) });
+          void loadNewest();
+          markRead();
+        }
+        connectedBefore = true;
+        const queued = unsent;
+        unsent = [];
+        queued.forEach(publish);
+      },
+      onStompError: () => {
+        if (token) void refreshRejectedToken(token);
+      },
+    });
+    client = stomp;
+    stomp.activate();
+  }
+
+  function start() {
+    state = EMPTY_STATE;
+    following = true;
+    connectedBefore = false;
+    paused = false;
+    unsent = [];
+    void loadNewest();
+    markRead();
+    connect();
+  }
+
+  function stop() {
+    generation += 1;
+    loading = false;
+    void client?.deactivate();
+    client = null;
+    void reading.then(refreshConversations);
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      if (listeners.size === 1) start();
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) stop();
+      };
+    },
+    getSnapshot: () => state,
+    isOpen: () => listeners.size > 0,
+    pause() {
+      if (!client) return;
+      void client.deactivate();
+      client = null;
+      paused = true;
+    },
+    resume() {
+      if (!paused || !listeners.size) return;
+      paused = false;
+      connect();
+    },
+    loadOlder,
+    retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
+    send(content: string, sender: UserTeaserDef) {
+      const message: ChatMessage = { uuid: newUuid(), content, sender, status: 'SENT', insertedAt: new Date().toISOString(), pending: true };
+      following = true;
+      setState({ messages: [message, ...state.messages], hasNew: false });
+      if (client?.connected) publish(message);
+      else unsent.push(message);
+    },
+    setFollowing(isFollowing: boolean) {
+      following = isFollowing;
+      if (isFollowing && state.hasNew) setState({ hasNew: false });
+    },
+  };
+}
+
+const chats = new Map<string, ReturnType<typeof createChat>>();
+
+AppState.addEventListener('change', appState => {
+  if (appState === 'active') chats.forEach(chat => chat.resume());
+  if (appState === 'background') chats.forEach(chat => chat.pause());
+});
+
+function getChat(conversationId: string) {
+  const existing = chats.get(conversationId);
+  if (existing) return existing;
+  const chat = createChat(conversationId);
+  chats.set(conversationId, chat);
+  return chat;
+}
+
+export const isChatOpen = (conversationId: string) => chats.get(conversationId)?.isOpen() ?? false;
+
+export default function useChat(conversationId: string) {
+  const chat = getChat(conversationId);
+  const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
+  return { ...state, loadOlder: chat.loadOlder, retry: chat.retry, send: chat.send, setFollowing: chat.setFollowing };
+}
