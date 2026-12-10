@@ -3,7 +3,8 @@
 #   yacht named <prefix>, a copy of the Nausys stub's yacht (synced on demand through the admin API) with its equipment and
 #   a price window of 200 EUR a day, from 2027-06-05 to 2027-06-25 like the stub's unless --from and --to say otherwise
 #   (a day before check-out is bookable). --images N sets N gallery photos, each a square of
-#   its own color (uploaded to the media store by <prefix>-owner@example.com), --location puts the yacht in the seeded location Lavrio, --bare leaves out its
+#   its own color (uploaded to the media store as the user photo of <prefix>-owner@example.com for the first, <prefix>-owner-N@example.com
+#   for photo N: a new user photo deletes the account's previous one), --location puts the yacht in the seeded location Lavrio, --bare leaves out its
 #   equipment, capacity, check-in and check-out times and days, and its tank, engine and draught figures (it keeps its model and sail type: the API fails without a model). A yacht that exists is
 #   kept. Prints one JSON line. The backend has no yacht listing API, so the rows go in by SQL, with the columns and rules
 #   of the stub's own yacht (a product without an owner, an external id of its own, ACTIVE, an availability with dates). Its source is MMK, not NAUSYS: the admin
@@ -62,10 +63,12 @@ case $command in
     [[ -n $source_id ]] || { echo "yacht.sh: the Nausys stub's yacht is missing after the sync" >&2; exit 1; }
     sources='[]'
     if ((images > 0)); then
-      "$bin/account.sh" create "$owner" business Yacht Owner > /dev/null
-      token=$("$bin/account.sh" token "$owner")
       colors=(2a6f97 c98a2e 3a9d8c b4123c 6b4fa0 5f6b7a)
       for ((n = 0; n < images; n++)); do
+        uploader=$owner
+        ((n == 0)) || uploader=$prefix-owner-$((n + 1))@example.com
+        "$bin/account.sh" create "$uploader" business Yacht Owner > /dev/null
+        token=$("$bin/account.sh" token "$uploader")
         color=${colors[n % ${#colors[@]}]}
         file=$fixtures/yacht-$color.png
         [[ -s $file ]] || {
