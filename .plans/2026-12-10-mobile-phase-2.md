@@ -1,6 +1,6 @@
 # Mobile app, Phase 2: skeleton, login, search and profiles
 
-Status: parts A and B done; review loop and ready gate next.
+Status: parts A and B done, reviewed and verified.
 
 Phase 2 of the mobile app plan (`2026-12-10-mobile-app.md`). It is one pull request built in two
 parts by two agents, one after the other:
@@ -191,16 +191,22 @@ What part B builds on:
 
 ## Verification
 
-- `pnpm lint` and `pnpm typecheck`: clean. `expo-doctor`: 20 of 20 checks passed.
-- `verify all`, 14 features, on the Android emulator against the backend's local stack: all
-  pass (11 min 36 s; 22 to 72 s each): `app-tabs`, `auth-login`, `auth-register-validation`,
-  `auth-register-errors`, `auth-register-user`, `auth-register-skipper`, `auth-confirm-email`,
-  `auth-forgot-password`, `auth-reset-password`, `auth-change-password`, `auth-session-restore`,
-  `auth-token-refresh`, `auth-token-expiry`, `auth-logout`. `verify uncovered`: none.
-- `auth-change-password` failed at "Stay signed in" with the client before the native-header fix.
-- Not driven: an unreadable secure store (only a restore from backup makes the Android keystore
-  drop the app's key).
-- iOS is not checked: the box has no macOS.
+- `pnpm lint` and `pnpm typecheck`: clean, locally and in CI. `expo-doctor`: 20 of 20 checks
+  passed (part A).
+- `verify all`, 24 features, on the Android emulator against the backend's local stack: all
+  pass on the final code (25 min 13 s; 24 to 89 s each): `app-tabs`, the 15 `auth-*` features,
+  `profiles-yacht`, `profiles-skipper`, `profiles-gallery`, `search-dates`, `search-marina`,
+  `search-filters`, `search-filters-options`, `search-yacht-results`, `search-skipper-results`.
+  `verify uncovered`: none.
+- Steps that failed before their fix: `auth-change-password` at "Stay signed in" (native
+  header), `auth-logout-during-save` ("Profile signed in again after the late answer").
+- Review loop: 3 rounds by a Claude reviewer against `origin/main`; fixes cover the token
+  statuses, failed loads with Try again, the keyboard over forms, late token answers and
+  `verify affected`. Declined or left out: the check-out and range rules of the calendar (same
+  as the web app; a product decision), a request timeout (none on the web either), messages
+  for passwords over 256 characters.
+- Not driven: the Google map with a real key, iOS (no macOS on the box), and an unreadable
+  secure store (only a restore from backup makes the Android keystore drop the app's key).
 
 ## Needs from a person
 
