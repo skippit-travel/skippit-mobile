@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { providerNames, socialLogin, socialProviders, type SocialProvider } from '@/auth/social-login';
@@ -11,17 +11,16 @@ import { colors, fonts, space } from '@/styles/theme';
 import { leaveAuth } from '@/utils/leave-auth';
 import type SettingsDef from '@/utils/shapes/settings-def';
 
-type Props = { roles: string[]; redirect?: string };
-
 const isNameMissing = () =>
   api.get<SettingsDef>(paths.settingsPersonal).then(
     settings => !settings.firstName,
     () => false
   );
 
-const SocialLogin = ({ roles, redirect }: Props) => {
+const SocialLogin = ({ roles }: { roles: string[] }) => {
   const { t } = useI18n();
   const navigation = useNavigation();
+  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 

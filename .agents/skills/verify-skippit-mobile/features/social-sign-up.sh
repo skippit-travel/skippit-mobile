@@ -3,7 +3,7 @@
 # covers: /auth/register/user, /auth/register/skipper, /trips/[id]
 # expects: Become a skipper lists the providers, and signing up with one gives a business account (skipper.tsx: SkipperRegisterScreen, social-login.ts: socialLogin) -> Sign up as a skipper
 # expects: Create your account lists the providers, and signing up with one gives a guest account (user.tsx: UserRegisterScreen, social-login.ts: socialLogin) -> Sign up as a guest
-# expects: a login that a link to a trip asked for goes back to that trip (social-login.tsx: SocialLogin, leave-auth.ts: leaveAuth) -> Go back to a trip
+# expects: a login or a sign-up that a link to a trip asked for goes back to that trip (social-login.tsx: SocialLogin, leave-auth.ts: leaveAuth, login.tsx: LoginScreen) -> Go back to a trip
 
 seconds=${EPOCHSECONDS: -7}
 roles() { db.sh "select string_agg(a.role_fk::text, ',' order by a.role_fk) from skp_user_role_assoc a join skp_user u on u.id = a.user_fk where u.google_id = '$1'"; }
@@ -33,10 +33,13 @@ ui.sh wait 'text=Gerda Guest' 'desc=Log out' > /dev/null
 test "$(roles "verify-social-up-g$seconds")" = 3
 ui.sh tap 'desc=Log out'
 
-step "Go back to a trip" "Signed out, open a trip's link and log in with Google from it; the trip's screen answers, saying the guest has no such trip."
+step "Go back to a trip" "Signed out, open a trip's link, go through Log in to Create an account and choose Google; the trip's screen answers, saying the guest has no such trip."
 app.sh open trips/999999999
 ui.sh wait 'text=Log in to see your trips.' > /dev/null
 ui.sh tap 'desc=Log in'
+ui.sh tap 'desc=Create an account'
+ui.sh wait 'text=Create your account' > /dev/null
+ui.sh scroll 'desc=Continue with Google' > /dev/null
 ui.sh tap 'desc=Continue with Google'
 ui.sh wait 'text=We could not find this trip.' > /dev/null
 ui.sh shot "$EVIDENCE/back-to-trip.png"

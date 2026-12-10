@@ -24,7 +24,7 @@ function validate(values: LoginValues) {
 
 export default function LoginScreen() {
   const { t } = useI18n();
-  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
+  const params = useLocalSearchParams<{ redirect?: string }>();
   const [error, setError] = useState<string>();
   const { values, errors, setValue, submit, submitting } = useForm({ username: '', password: '' }, validate);
 
@@ -33,7 +33,7 @@ export default function LoginScreen() {
       setError(undefined);
       try {
         await api.post(paths.authToken, { grant_type: 'password', scope: 'token idtoken', username, password });
-        leaveAuth(redirect);
+        leaveAuth(params.redirect);
       } catch (err) {
         setError(err instanceof ApiError ? t(`auth.login.${err.status}`, { _: t('app.request.failed') }) : t('app.request.failed'));
       }
@@ -44,7 +44,8 @@ export default function LoginScreen() {
       title={t('auth.login.title')}
       subtitle={
         <>
-          {t('auth.register.prompt')} <TextLink onPress={() => router.replace('/auth/register/user')}>{t('auth.register.link')}</TextLink>
+          {t('auth.register.prompt')}{' '}
+          <TextLink onPress={() => router.replace({ pathname: '/auth/register/user', params })}>{t('auth.register.link')}</TextLink>
         </>
       }
     >
@@ -71,7 +72,7 @@ export default function LoginScreen() {
         <Alert tone="error" messages={error ? [error] : []} />
         <Button label={t('auth.login.login')} onPress={onSubmit} disabled={submitting} />
       </View>
-      <SocialLogin roles={['role.user']} redirect={redirect} />
+      <SocialLogin roles={['role.user']} />
     </AuthScreen>
   );
 }
