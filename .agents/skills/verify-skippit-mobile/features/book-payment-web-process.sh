@@ -62,7 +62,7 @@ ui.sh wait 'text=Payments are unavailable right now. Please try again later.' 't
 ui.sh shot "$EVIDENCE/web-process-gone.png"
 fault.sh start
 ui.sh tap 'text=Try again'
-ui.sh wait 'text=Pay with card' 'text=Card Number' 30 > /dev/null
+ui.sh wait 'text=Pay with card' 30 > /dev/null
 wait_for 15 sh -c "ui.sh enabled 'desc=Pay now' | grep -qx true"
 test "$(fault.sh log | grep -c '^GET /api/payments/braintree/client_token ')" = 1
 ui.sh shot "$EVIDENCE/web-process-retried.png"
