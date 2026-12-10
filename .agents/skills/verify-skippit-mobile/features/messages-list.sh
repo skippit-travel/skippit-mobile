@@ -1,7 +1,6 @@
 # See your conversations on the Messages tab, newest first, with who they are with, the booking, the last message and its unread state.
 # touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/hooks/use-conversations-page.ts
 # covers: /messages, /messages/[id]
-# expects: signed out, Messages asks to log in to see your messages (messages.tsx: MessagesScreen) -> Signed out
 # expects: Log in on Messages opens the login, and after it Messages shows your conversations (messages.tsx: MessagesScreen) -> Log in from Messages
 # expects: an account with no conversation sees that conversations start when a booking is requested (messages.tsx: ConversationsList) -> Log in from Messages
 # expects: a pull to refresh loads conversations that started meanwhile (messages.tsx: ConversationsList, use-conversations-page.ts: refreshConversations) -> Pull to refresh

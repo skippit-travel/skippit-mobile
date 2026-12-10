@@ -1,0 +1,72 @@
+# Get a push notification when the host answers a booking request: the open trip updates, and a tap opens the trip.
+# touches: src/push/notifications.ts src/app/+native-intent.tsx
+# covers: /trips/[id]
+# expects: a host's approval makes the backend push to the guest's device with type booking, the booking id and its status (notifications.ts: pushPath) -> Push sent
+# expects: a booking push in the foreground shows a notification and updates the open trip without a pull (notifications.ts: setNotificationHandler, addNotificationReceivedListener) -> Trip updates
+# expects: tapping a booking notification with the app in the background opens the trip (+native-intent.tsx: legacy_subscribe; notifications.ts: pushPath) -> Tap in the background
+# expects: a skippit://trips/<id> link opens the trip (+native-intent.tsx: redirectSystemPath) -> Open a link
+
+s=verify-push-booking
+client=$s-client@example.com
+
+cleanup() {
+  db.sh "delete from skp_push_device where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
+  db.sh "delete from skp_booking where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
+  [[ -z ${conversation:-} ]] || conversation.sh delete "$conversation" || true
+  skipper.sh delete "$s" > /dev/null || true
+}
+
+skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" > /dev/null
+account.sh create "$client" user Verify Client > /dev/null
+booked=$(booking.sh create "$s" --offset 11)
+booking=$(jq -er .bookingId <<< "$booked")
+conversation=$(jq -er .conversationId <<< "$booked")
+owner=$(jq -er .ownerEmail <<< "$booked")
+api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=fake-valid-nonce" > /dev/null
+registered() { test "$(push.sh devices "$client")" = "$PUSH_TOKEN"; }
+notified() { adb shell dumpsys notification --noredact | grep -qF "android.text=String ($1)"; }
+pushed() { push.sh sent "$PUSH_TOKEN" | jq -e 'last.data.type == "booking"' > /dev/null; }
+
+step "Push sent" "Log in and open the trip, then the host approves; the backend pushes to this device with type booking, the booking id and APPROVED."
+app.sh reset
+ui.sh tap 'desc=Profile'
+ui.sh tap 'desc=Log in'
+ui.sh type 'desc=Email' "$client"
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'desc=Log out' > /dev/null
+wait_for 10 registered
+app.sh open "trips/$booking"
+ui.sh wait "text=Booking #$booking" 'text=Pending approval' > /dev/null
+push.sh reset
+api.sh --as "$owner" PUT "/api/bookings/$booking/approve" > /dev/null
+wait_for 10 pushed
+push.sh sent "$PUSH_TOKEN" | tee "$EVIDENCE/push.json" |
+  jq -e --argjson id "$booking" 'last.data == {type: "booking", bookingId: $id, status: "APPROVED"}' > /dev/null
+body=$(push.sh sent "$PUSH_TOKEN" | jq -er 'last.body')
+
+step "Trip updates" "Deliver the push while the trip is open; a notification shows and the trip shows Approved without a pull."
+push.sh deliver "$PUSH_TOKEN" > /dev/null
+wait_for 10 notified "$body"
+ui.sh wait 'text=Approved' > /dev/null
+ui.sh shot "$EVIDENCE/trip-updated.png"
+adb shell cmd statusbar expand-notifications
+ui.sh tap "text=$body"
+ui.sh wait "text=Booking #$booking" 'text=Approved' > /dev/null
+
+step "Tap in the background" "From Explore, send the app to the background and deliver the push again; tapping the notification opens the trip."
+app.sh open /
+ui.sh wait 'text=Choose a departure marina' > /dev/null
+adb shell input keyevent KEYCODE_HOME
+push.sh deliver "$PUSH_TOKEN" > /dev/null
+wait_for 10 notified "$body"
+adb shell cmd statusbar expand-notifications
+ui.sh tap "text=$body"
+ui.sh wait "text=Booking #$booking" 'text=Approved' > /dev/null
+ui.sh shot "$EVIDENCE/background-tap.png"
+
+step "Open a link" "From the Messages tab, open the trip's skippit:// link; the trip opens."
+adb shell input keyevent KEYCODE_BACK
+ui.sh tap 'desc=Messages'
+app.sh open "trips/$booking"
+ui.sh wait "text=Booking #$booking" 'text=Approved' > /dev/null

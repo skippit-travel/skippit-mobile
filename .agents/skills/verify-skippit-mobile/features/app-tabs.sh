@@ -1,12 +1,11 @@
-# Move between the Explore, Trips, Messages and Profile tabs; Trips asks to log in, and Messages is a placeholder for now.
-# touches: src/app/(tabs)/_layout.tsx src/app/(tabs)/trips.tsx src/app/(tabs)/messages.tsx src/components/layout/placeholder-screen.tsx
+# Move between the Explore, Trips, Messages and Profile tabs; signed out, Trips and Messages ask to log in.
+# touches: src/app/(tabs)/_layout.tsx src/app/(tabs)/trips.tsx src/app/(tabs)/messages.tsx
 # covers: /trips, /messages
 # expects: signed out, Trips shows its title and asks to log in to see your trips (trips.tsx: TripsScreen) -> Switch tabs
-# expects: Messages shows its title and the coming-soon text (messages.tsx: MessagesScreen, placeholder-screen.tsx: PlaceholderScreen) -> Switch tabs
+# expects: signed out, Messages shows its title and asks to log in to see your messages (messages.tsx: MessagesScreen) -> Switch tabs
 # expects: Log in on Trips opens the login, and after it Trips shows your trips (trips.tsx: TripsScreen) -> Log in from Trips
 # expects: the tab bar has Explore, Trips, Messages and Profile, and the chosen tab is selected (_layout.tsx: TabsLayout) -> Open Explore, Switch tabs
 
-placeholder='text=This part of Skippit is coming to the app soon.'
 client=verify-app-tabs@example.com
 account.sh create "$client" user Verify Tabs > /dev/null
 
@@ -16,13 +15,13 @@ ui.sh wait 'text=Explore@2' 'desc=Trips' 'desc=Messages' 'desc=Profile' > /dev/n
 test "$(ui.sh selected 'desc=Explore')" = true
 ui.sh shot "$EVIDENCE/explore.png"
 
-step "Switch tabs" "Tap Trips, then Messages; Trips asks to log in, and Messages shows the coming-soon text."
+step "Switch tabs" "Tap Trips, then Messages; both ask to log in."
 ui.sh tap 'desc=Trips'
 ui.sh wait 'text=Trips@2' 'text=Log in to see your trips.' 'desc=Log in' > /dev/null
 test "$(ui.sh selected 'desc=Trips')" = true
 ui.sh shot "$EVIDENCE/trips.png"
 ui.sh tap 'desc=Messages'
-ui.sh wait 'text=Messages@2' "$placeholder" > /dev/null
+ui.sh wait 'text=Messages@2' 'text=Log in to see your messages.' > /dev/null
 test "$(ui.sh selected 'desc=Messages')" = true
 test "$(ui.sh selected 'desc=Explore')" = false
 ui.sh shot "$EVIDENCE/messages.png"
