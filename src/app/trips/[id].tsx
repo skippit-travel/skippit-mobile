@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
@@ -25,7 +25,7 @@ import type BookingDef from '@/utils/shapes/booking-def';
 export default function TripScreen() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { initialized, isAuthenticated } = useAuthenticated();
+  const { initialized, isAuthenticated, authorities } = useAuthenticated();
   const { data: booking, error, mutate } = useSWR<BookingDef, Error>(isAuthenticated ? paths.booking(id) : null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -42,7 +42,11 @@ export default function TripScreen() {
   if (!isAuthenticated) return <LogInPrompt text={t('app.trips.signed.out')} redirect={`/trips/${id}`} />;
   if (!booking && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!booking) {
-    if (error instanceof ApiError && error.status === 404) return <Paragraph style={styles.message}>{t('app.trip.not.found')}</Paragraph>;
+    if (error instanceof ApiError && error.status === 404) {
+      // a booking push reaches the listing's owner too, whose bookings are not trips: Messages holds the guest's request
+      if (authorities.includes('BUSINESS_AUTHORITY')) return <Redirect href="/messages" />;
+      return <Paragraph style={styles.message}>{t('app.trip.not.found')}</Paragraph>;
+    }
     return <RequestFailed onRetry={() => mutate()} style={styles.message} />;
   }
 

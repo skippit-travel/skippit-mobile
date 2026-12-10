@@ -148,6 +148,10 @@ the app's handler in the foreground, and a tap goes through the same launch path
 - In the foreground every push shows as a notification except a message for the open chat.
 - Notification taps and links share `+native-intent.tsx`: `pushPath` turns a push's data into
   the path a link opens; a cold start reads the tap from `getLastNotificationResponse`.
+- Listing owners get booking pushes too, but a booking of their listing is not one of their trips:
+  for a business account the trip screen turns a missing trip into the Messages tab, which holds
+  the guest's request, and the chat's Booking sheet offers View booking to the guest only. Owner
+  booking screens are Phase 6.
 - No guest booking actions in the chat: the web app gives guests none (approve, reject and cancel
   are the owner's, Phase 6).
 - The trip gets a Message button to its conversation, as the web's booking details have.

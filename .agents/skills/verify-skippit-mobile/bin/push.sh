@@ -3,7 +3,8 @@
 #   array of Expo messages ({"to","title","body","sound","data"}), only those to <token> when given.
 # push.sh reset: empty the stub's list (POST /stub/reset).
 # push.sh devices <email>: the push tokens the backend holds for that account (skp_push_device), one per line.
-# push.sh deliver [token]: hand the newest message the stub got (for <token> when given) to the app on the emulator, shaped as the
+# push.sh deliver [token] [type]: hand the newest message the stub got (for <token>, with data.type <type>, when given) to the
+#   app on the emulator, shaped as the
 #   FCM notification message Expo's push service sends: a root broadcast to the app's Firebase receiver with the notification
 #   (title, body, channel: the message's channelId, else "default", Expo's channel for a message without one) and Expo's data
 #   keys (title, message, and body: the data as JSON). Firebase shows it itself while the app is in the background, and hands
@@ -14,7 +15,7 @@
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
-usage='usage: push.sh sent [token] | reset | devices <email> | deliver [--data-only] [token]'
+usage='usage: push.sh sent [token] | reset | devices <email> | deliver [--data-only] [token] [type]'
 stub=http://localhost:$EXPO_STUB_PORT
 
 case ${1:?$usage} in
@@ -28,7 +29,7 @@ case ${1:?$usage} in
     shift
     notification=true
     [[ ${1:-} == --data-only ]] && { notification=false; shift; }
-    message=$("$0" sent "${1:-}" | jq -ec 'last')
+    message=$("$0" sent "${1:-}" | jq -ec --arg type "${2:-}" 'map(select($type == "" or .data.type == $type)) | last')
     quoted() { jq -r "$1 | @sh" <<< "$message"; }
     title=$(quoted '.title // ""') body=$(quoted '.body // ""') channel=$(quoted '.channelId // "default"')
     extras="--es title $title --es message $body --es body $(quoted '.data // {} | tojson') --es channelId $channel"

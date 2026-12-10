@@ -22,6 +22,7 @@ export type CreatedBookingDef = { bookingId: number; skipPayment: boolean };
 
 type BookingDef = {
   id: number;
+  user?: { id: number };
   insertedAt: string;
   bookStatus: BookStatus;
   paymentStatus: PaymentStatus;

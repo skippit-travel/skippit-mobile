@@ -164,7 +164,7 @@ const Conversation = ({ id, me }: { id: string; me: number }) => {
       <ChatBox conversationId={id} me={me} />
       {booking && (
         <Sheet visible={detailsOpen} title={t('ChatBox.details')} onClose={() => setDetailsOpen(false)}>
-          <BookingDetails booking={booking} onLeave={() => setDetailsOpen(false)} />
+          <BookingDetails booking={booking} me={me} onLeave={() => setDetailsOpen(false)} />
         </Sheet>
       )}
     </>

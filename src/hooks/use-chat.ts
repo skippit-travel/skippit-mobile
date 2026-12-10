@@ -126,9 +126,10 @@ function createChat(conversationId: string) {
       destination: paths.chatSend(conversationId),
       body: JSON.stringify({ content: message.content, uuid: message.uuid }),
     });
+    const connection = published;
     setTimeout(() => {
       // the backend sends no heartbeats, so a connection that died without closing shows only as a missing echo
-      if (published.has(message) && state.messages.includes(message)) client?.forceDisconnect();
+      if (connection === published && state.messages.includes(message)) client?.forceDisconnect();
     }, ECHO_TIMEOUT_MS);
   }
 
@@ -206,7 +207,10 @@ function createChat(conversationId: string) {
       connect();
     },
     loadOlder,
-    reload: loadNewest,
+    reload() {
+      void loadNewest();
+      markRead();
+    },
     retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
     send(content: string, sender: UserTeaserDef) {
       const sentAfter = state.messages.find(item => !item.pending)?.insertedAt;
@@ -244,7 +248,7 @@ export const isChatOpen = (conversationId: string) => chats.get(conversationId)?
 
 export function reloadOpenChat(conversationId: string) {
   const chat = chats.get(conversationId);
-  if (chat?.isOpen()) void chat.reload();
+  if (chat?.isOpen()) chat.reload();
 }
 
 export default function useChat(conversationId: string, focused: boolean) {

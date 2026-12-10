@@ -3,7 +3,7 @@
 # covers: /messages/[id]
 # expects: a message sent on a dead connection the app has not noticed brings the chat back once its echo is missing, and goes out once (use-chat.ts: publish, loadNewest, queue) -> Dead connection
 # expects: a reconnect keeps the older messages scrolled back to without loading them again, and a message from meanwhile shows New messages (use-chat.ts: loadNewest; messages/[id].tsx: ChatBox) -> Older pages stay
-# expects: a message push for the open chat shows no notification and reloads the chat, so a message the connection missed shows (notifications.ts: setNotificationHandler, refreshFor; use-chat.ts: reloadOpenChat) -> Push for the open chat
+# expects: a message push for the open chat shows no notification and reloads the chat, so a message the connection missed shows and is marked read (notifications.ts: setNotificationHandler, refreshFor; use-chat.ts: reloadOpenChat) -> Push for the open chat
 
 s=verify-chat-dead
 client=$s-client@example.com
@@ -22,6 +22,7 @@ conversation.sh messages "$conversation" "$owner" 17 "Earlier"
 logged() { fault.sh log | grep -q "$1"; }
 registered() { test "$(push.sh devices "$client")" = "$PUSH_TOKEN"; }
 pushed() { push.sh sent "$PUSH_TOKEN" | jq -e --arg c "$1" 'last.body == $c' > /dev/null; }
+read_in_chat() { test "$(db.sh "select status from msg_message where conversation_fk = $conversation and content = '$1'")" = READ; }
 newest_is() {
   test "$(db.sh "select m.content || '|' || u.email from msg_message m join skp_user u on u.id = m.sender_fk
     where m.conversation_fk = $conversation order by m.inserted_at desc limit 1")" = "$1"
@@ -64,7 +65,7 @@ ui.sh shot "$EVIDENCE/older-pages-stay.png"
 ui.sh tap 'desc=New messages'
 ui.sh wait 'text=Written while scrolled back' > /dev/null
 
-step "Push for the open chat" "While the connection silently drops what the backend sends, the owner writes; delivering the backend's push shows no notification and the chat shows the message."
+step "Push for the open chat" "While the connection silently drops what the backend sends, the owner writes; delivering the backend's push shows no notification, and the chat shows the message and marks it read."
 fault.sh start
 fault.sh deafen
 push.sh reset
@@ -72,5 +73,6 @@ chat.mjs "$owner" "$conversation" "Heard through the push" > /dev/null
 wait_for 10 pushed "Heard through the push"
 push.sh deliver "$PUSH_TOKEN" > /dev/null
 ui.sh wait 'text=Heard through the push' > /dev/null
+wait_for 10 read_in_chat 'Heard through the push'
 test "$(adb shell dumpsys notification --noredact | grep -cF 'Heard through the push')" = 0
 ui.sh shot "$EVIDENCE/push-for-open-chat.png"

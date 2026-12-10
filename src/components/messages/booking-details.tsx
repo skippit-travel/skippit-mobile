@@ -12,9 +12,9 @@ import { formatLongDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import type BookingDef from '@/utils/shapes/booking-def';
 
-type Props = { booking: BookingDef; onLeave: () => void };
+type Props = { booking: BookingDef; me: number; onLeave: () => void };
 
-const BookingDetails = ({ booking, onLeave }: Props) => {
+const BookingDetails = ({ booking, me, onLeave }: Props) => {
   const { t } = useI18n();
   const offer = offerInEuros(booking.offer);
   return (
@@ -42,16 +42,18 @@ const BookingDetails = ({ booking, onLeave }: Props) => {
           <OfferBreakdown from={booking.from} to={booking.to} offer={offer} />
         </ProductSection>
       )}
-      <TextLink
-        accessibilityLabel={t('BookingDetails.view')}
-        onPress={() => {
-          onLeave();
-          router.push({ pathname: '/trips/[id]', params: { id: String(booking.id) } });
-        }}
-        style={styles.view}
-      >
-        {t('BookingDetails.view')}
-      </TextLink>
+      {booking.user?.id === me && (
+        <TextLink
+          accessibilityLabel={t('BookingDetails.view')}
+          onPress={() => {
+            onLeave();
+            router.push({ pathname: '/trips/[id]', params: { id: String(booking.id) } });
+          }}
+          style={styles.view}
+        >
+          {t('BookingDetails.view')}
+        </TextLink>
+      )}
     </ScrollView>
   );
 };

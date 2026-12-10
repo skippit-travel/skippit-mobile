@@ -64,7 +64,7 @@ export async function hasPushDevice() {
   return (await registeredToken()) !== null;
 }
 
-export async function unregisterPushDevice(bearer: string) {
+async function unregister(bearer: string) {
   const token = await registeredToken();
   if (!token) return;
   try {
@@ -73,4 +73,9 @@ export async function unregisterPushDevice(bearer: string) {
   } catch {
     // the device is signed out either way; the next sign-in on it moves the token to that account
   }
+}
+
+export function unregisterPushDevice(bearer: string) {
+  registration = registration.then(() => unregister(bearer));
+  return registration;
 }

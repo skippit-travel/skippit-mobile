@@ -133,8 +133,8 @@ emulator, the same address as on the host, through adb reverse.
   its STOMP CONNECT with an ERROR frame, as the backend does for a refused bearer token.
 - The Expo push stub of the backend's local stack (`EXPO_STUB_PORT`) receives every push the
   backend sends: `bin/push.sh sent [token]` lists them, `push.sh reset` empties the list, and
-  `push.sh devices <email>` lists the tokens the backend holds. `push.sh deliver [token]` hands
-  the newest one to the app as the FCM notification message Expo's push service sends (a root
+  `push.sh devices <email>` lists the tokens the backend holds. `push.sh deliver [token] [type]` hands
+  the newest one (of that push type) to the app as the FCM notification message Expo's push service sends (a root
   broadcast to the app's Firebase receiver), so Firebase shows it in the background and
   expo-notifications handles it in the foreground; `--data-only` sends it without the
   notification part, which expo-notifications shows itself and whose tap it keeps for a cold
