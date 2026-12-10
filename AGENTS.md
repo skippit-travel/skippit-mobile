@@ -72,11 +72,11 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/[product]/[id]` (booking placeholder) |
-| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown) |
+| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]` |
+| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts` |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `jwt-utils.ts` |
-| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`) |
+| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`) |
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts` |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, shapes (types) |

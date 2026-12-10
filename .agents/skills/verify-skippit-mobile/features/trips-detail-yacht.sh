@@ -7,7 +7,6 @@
 s=verify-trips-detail-yacht
 client=$s-client@example.com
 other=$s-other@example.com
-admin=verify-fixture-admin@example.com
 export LC_ALL=C
 
 cleanup() {
@@ -15,9 +14,6 @@ cleanup() {
   yacht.sh delete "$s" > /dev/null || true
 }
 
-settings=$(api.sh --as "$admin" GET /api/admin/settings)
-jq -e '.highSeasonDateFrom and .highSeasonDateTo' > /dev/null <<< "$settings" ||
-  api.sh --as "$admin" PUT /api/admin/settings "$(jq -c '. + {highSeasonDateFrom: "2027-06-01T00:00:00.000Z", highSeasonDateTo: "2027-09-30T00:00:00.000Z"}' <<< "$settings")" > /dev/null
 yacht=$(yacht.sh create "$s" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
 account.sh create "$client" user Verify Client > /dev/null
 account.sh create "$other" user Verify Other > /dev/null
