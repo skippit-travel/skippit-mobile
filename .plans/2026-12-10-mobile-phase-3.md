@@ -77,8 +77,8 @@ The stub change is its own pull request in skippit-backend.
 
 ### Verification
 
-New recipes: `book-request`, `book-request-rules`, `book-payment`, `book-payment-declined`,
-`book-payment-errors`, `trips-list`, `trips-detail` and `trips-detail-yacht`; `app-tabs`,
+New recipes: `book-request`, `book-request-rules`, `book-request-timeout`, `book-payment`,
+`book-payment-declined`, `book-payment-errors`, `book-payment-web-process`, `trips-list`, `trips-detail` and `trips-detail-yacht`; `app-tabs`,
 `profiles-skipper` and `profiles-yacht` follow the new Trips tab and booking step. `verify up` writes
 the WebView flags on the run's emulator and forwards the stub's TLS port. Until the backend pull
 request merges, the run uses its branch through `VERIFY_BACKEND_REF`. `bin/card.sh` types a card
@@ -97,7 +97,13 @@ backend authorizes the booking's total at the stub, and the host's approval capt
 - **The script is pinned** (`braintree-web-drop-in` 1.48.0) and loaded from Braintree's CDN with
   its integrity hash, as Braintree asks (it is not allowed to be bundled for card compliance).
 - **The payment screen replaces the Request to book screen**, so going back cannot send the
-  request twice.
+  request twice. Back waits while a request or payment is sent, so the next screen follows the
+  right one.
+- **Backend requests give up after 30 seconds.** React Native's Android client has no timeout, so
+  a stalled connection would hold Back forever. A request or payment that times out or fails with a
+  server error says it could not be confirmed and points to Trips, since it may have gone through.
+- **A fresh client token each time the payment screen opens**, as the web page does; Braintree
+  client tokens expire after a day.
 - **No message box for yachts.** The web app shows one, but the backend drops a yacht booking's
   message (only skipper bookings get a conversation). The web app needs the same fix.
 - **The owner check only for skippers.** The backend's owner check (`me-info`) exists for skippers;

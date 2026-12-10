@@ -42,11 +42,9 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
   const {
     data: clientToken,
     error: tokenError,
+    isValidating,
     mutate: retryToken,
-  } = useSWR<string, Error>(paths.braintreeClientToken, {
-    revalidateIfStale: false,
-    revalidateOnReconnect: false,
-  });
+  } = useSWR<string, Error>(paths.braintreeClientToken, { revalidateOnReconnect: false });
   const [ready, setReady] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const [payStep, setPayStep] = useState<'nonce' | 'checkout'>();
@@ -82,6 +80,7 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
       allowLeaving();
       router.replace({ pathname: '/book/success', params: { bookingId } });
     } catch (error) {
+      refreshTrips();
       setFailure(failureOf(error));
       webView.current?.injectJavaScript(clearCard);
       setPayStep(undefined);
@@ -102,7 +101,7 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
       )}
       {!unavailable && (
         <View style={styles.form}>
-          {clientToken && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
+          {clientToken && !isValidating && <DropIn ref={webView} clientToken={clientToken} onMessage={onMessage} />}
           {!ready && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         </View>
       )}
