@@ -16,7 +16,7 @@ import { config } from '@/utils/config';
 const initialValues = { email: '', firstName: '', lastName: '', password: '', passwordRepeat: '', acceptTerms: false };
 
 type RegisterValues = typeof initialValues;
-type ValidationErrors = { validationErrors?: { code: string }[] };
+type ValidationErrors = { errors?: { code: string }[] };
 
 function validate(values: RegisterValues) {
   const errors: FormErrors<RegisterValues> = {};
@@ -36,7 +36,7 @@ function validate(values: RegisterValues) {
 
 function errorsOf(err: unknown, t: (key: string) => string) {
   if (!(err instanceof ApiError)) return [t('app.request.failed')];
-  const validationErrors = (err.data as ValidationErrors | null)?.validationErrors;
+  const validationErrors = (err.data as ValidationErrors | null)?.errors;
   if (err.status === 400 && validationErrors?.length) return validationErrors.map(error => t(error.code));
   if (err.status === 409) return [t('RegisterForm.409')];
   return [t('app.request.failed')];
