@@ -9,6 +9,8 @@ import { config } from '@/utils/config';
 
 const PERMISSION_ASKED_KEY = 'skippit.notifications-asked';
 const REGISTERED_TOKEN_KEY = 'skippit.push-token';
+
+let registration: Promise<void> = Promise.resolve();
 const projectId = config.eas.projectId;
 const expoTokenAvailable = Boolean(projectId) && (Platform.OS !== 'android' || config.androidPushEnabled);
 
@@ -32,7 +34,7 @@ async function readDeviceToken() {
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }
 
-export async function registerPushDevice(sessionBearer: () => Promise<string | null>) {
+async function register(sessionBearer: () => Promise<string | null>) {
   if (!config.stubPushToken && !expoTokenAvailable) return;
   try {
     if (!(await notificationsAllowed())) return;
@@ -41,7 +43,7 @@ export async function registerPushDevice(sessionBearer: () => Promise<string | n
     if (!bearer) return;
     await SecureStore.setItemAsync(REGISTERED_TOKEN_KEY, token);
     await backendFetch('POST', paths.pushDevices, { body: { token }, token: bearer });
-    // a logout while the request was on its way may have deleted the device before the backend saved it
+    // the session ended while the request was on its way: a logout may have deleted the device first, and a next session registers after this
     if (!(await sessionBearer())) await backendFetch('DELETE', paths.pushDevices, { body: { token }, token: bearer });
   } catch {
     // push is best effort: the next sign-in or app start registers the device again
@@ -53,6 +55,10 @@ const registeredToken = () =>
     // an unreadable store, such as one whose key the OS dropped after a restore from backup, holds no token
     return null;
   });
+
+export function registerPushDevice(sessionBearer: () => Promise<string | null>) {
+  registration = registration.then(() => register(sessionBearer));
+}
 
 export async function hasPushDevice() {
   return (await registeredToken()) !== null;

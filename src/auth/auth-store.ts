@@ -93,7 +93,7 @@ export const currentSession = () => session;
 
 function registerDevice() {
   const startedIn = session;
-  void registerPushDevice(async () => (startedIn === session ? getAccessToken() : null));
+  registerPushDevice(async () => (startedIn === session ? getAccessToken() : null));
 }
 
 export function startSession(tokens: Tokens) {

@@ -57,7 +57,9 @@ status change. Tapping it opens the conversation or the trip. It builds on Phase
 - Each connect reads a valid access token (refreshing an expired one). A refused `CONNECT` forces
   one refresh before the next try. The client reconnects after a lost connection, and after every
   connect reloads the newest page, so messages sent before the subscription appear; older pages
-  already loaded stay.
+  already loaded stay. The backend sends no heartbeats, so a connection that died without closing
+  shows only as a missing echo: a message not echoed within 10 s makes the chat drop the connection
+  and reconnect.
 - The app going to the background closes the open chat's connection; coming back reopens it. A
   chat covered by another screen (the trip opened from it) also counts as closed, so its pushes
   show.
@@ -74,8 +76,10 @@ status change. Tapping it opens the conversation or the trip. It builds on Phase
 - The permission (Android 13+ `POST_NOTIFICATIONS`, iOS) is asked right after the first sign-in on
   the device, the moment the account starts getting pushes; it is never asked again once answered.
 - In the foreground a notification shows as a banner, except a message for the chat that is open,
-  which the chat already shows. A message push refreshes the conversations list; a booking push
-  refreshes that booking, the trips and the open conversations. A tap refreshes the same.
+  which reloads the chat instead, so it shows the message even if its connection missed it. A
+  message push refreshes the conversations list; a booking push refreshes that booking, the trips
+  and the open conversations. A tap refreshes the same. A booking request refreshes the
+  conversations list, as it does the trips.
 - A tap opens the conversation (`/messages/<id>`) or the trip (`/trips/<id>`), also when the tap
   starts the app. Notification taps and `skippit://` links go through expo-router's linking in
   `+native-intent.tsx`: one function turns a push's data into the same path a link opens.
@@ -135,9 +139,10 @@ the app's handler in the foreground, and a tap goes through the same launch path
   the ask in the secure store: Android reports an unasked permission as denied with "can ask
   again", the same as one refused once. iOS reports both states correctly.
 - Push registration is best effort: a failure is ignored and the next sign-in or app start
-  registers again. Logout reads a valid access token, signs out, then deletes the token this
-  install registered and revokes the refresh token. A registration whose request was on its way
-  when the session ended deletes the device itself.
+  registers again. Registrations run one after another. Logout reads a valid access token, signs
+  out, then deletes the token this install registered and revokes the refresh token. A
+  registration whose request was on its way when the session ended deletes the device itself, and
+  the next session's registration adds it again.
   A logout that cannot reach the backend leaves the device registered until the next sign-in on
   it moves the token to that account; removing it for good needs backend support.
 - In the foreground every push shows as a notification except a message for the open chat.

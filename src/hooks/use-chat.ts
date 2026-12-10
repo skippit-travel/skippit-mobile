@@ -14,6 +14,7 @@ type MessagesSlice = { content: MessageDef[]; last: boolean };
 
 const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, failed: null };
 const RECONNECT_DELAY_MS = 3000;
+const ECHO_TIMEOUT_MS = 10_000;
 const chatUrl = `${config.apiUrl.replace(/^http/, 'ws')}${paths.chatNative}`;
 const newUuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const subscribeNothing = () => () => undefined;
@@ -42,15 +43,16 @@ function createChat(conversationId: string) {
   }
 
   async function loadNewest() {
-    const earlier = state.messages.filter(message => message.pending && !unsent.includes(message) && !published.has(message));
+    const sent = state.messages.filter(message => message.pending && !unsent.includes(message)).reverse();
+    const earlier = sent.filter(message => !published.has(message));
     const started = ++generation;
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
       if (started !== generation) return;
-      const copies = [...slice.content];
-      // pages carry no uuid: a published message is saved when the page has its sender's same text from after it was sent
-      const confirmed = state.messages.filter(message => {
-        if (!message.pending || unsent.includes(message)) return false;
+      const known = new Set(state.messages.map(message => message.id));
+      const copies = slice.content.filter(message => !known.has(message.id)).reverse();
+      // pages carry no uuid: a sent message is saved when the page brings its sender's same text from after it was sent
+      const confirmed = sent.filter(message => {
         const copy = copies.findIndex(
           item => item.sender.id === message.sender.id && item.content === message.content && item.insertedAt > (message.sentAfter ?? '')
         );
@@ -59,9 +61,10 @@ function createChat(conversationId: string) {
       });
       const newest = slice.content[0]?.insertedAt ?? '';
       const oldest = slice.content.at(-1)?.insertedAt ?? '';
-      const lost = earlier.filter(message => !confirmed.includes(message) && (slice.last || oldest <= (message.sentAfter ?? '')));
+      const lost = earlier.filter(
+        message => state.messages.includes(message) && !confirmed.includes(message) && (slice.last || oldest <= (message.sentAfter ?? ''))
+      );
       const ids = new Set(slice.content.map(message => message.id));
-      const known = new Set(state.messages.map(message => message.id));
       const joined = state.loaded && slice.content.some(message => known.has(message.id));
       const above = state.messages.filter(message =>
         message.pending
@@ -88,7 +91,11 @@ function createChat(conversationId: string) {
     try {
       const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId), { cursor: oldest.insertedAt });
       if (oldestSaved()?.id !== oldest.id) return;
-      setState({ messages: [...state.messages, ...slice.content], hasMore: !slice.last, failed: null });
+      setState({
+        messages: [...state.messages, ...slice.content],
+        hasMore: !slice.last,
+        failed: state.failed === 'older' ? null : state.failed,
+      });
     } catch {
       if (oldestSaved()?.id === oldest.id) setState({ failed: 'older' });
     } finally {
@@ -119,6 +126,10 @@ function createChat(conversationId: string) {
       destination: paths.chatSend(conversationId),
       body: JSON.stringify({ content: message.content, uuid: message.uuid }),
     });
+    setTimeout(() => {
+      // the backend sends no heartbeats, so a connection that died without closing shows only as a missing echo
+      if (published.has(message) && state.messages.includes(message)) client?.forceDisconnect();
+    }, ECHO_TIMEOUT_MS);
   }
 
   function queue(message: ChatMessage) {
@@ -133,6 +144,7 @@ function createChat(conversationId: string) {
       reconnectDelay: RECONNECT_DELAY_MS,
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
+      discardWebsocketOnCommFailure: true,
       beforeConnect: async (): Promise<void> => {
         token = await getAccessToken();
         if (session !== currentSession()) return stomp.deactivate();
@@ -194,6 +206,7 @@ function createChat(conversationId: string) {
       connect();
     },
     loadOlder,
+    reload: loadNewest,
     retry: () => (state.failed === 'older' ? loadOlder() : loadNewest()),
     send(content: string, sender: UserTeaserDef) {
       const sentAfter = state.messages.find(item => !item.pending)?.insertedAt;
@@ -228,6 +241,11 @@ function getChat(conversationId: string) {
 }
 
 export const isChatOpen = (conversationId: string) => chats.get(conversationId)?.isOpen() ?? false;
+
+export function reloadOpenChat(conversationId: string) {
+  const chat = chats.get(conversationId);
+  if (chat?.isOpen()) void chat.reload();
+}
 
 export default function useChat(conversationId: string, focused: boolean) {
   const chat = getChat(conversationId);

@@ -10,6 +10,7 @@
 # expects: Back and the listing link do nothing while the request is sent, so the payment step follows the request (book/[product]/[id].tsx: BookScreen) -> Send request
 # expects: the keyboard keeps the message field and Request to book in view while typing (book/[product]/[id].tsx: BookScreen) -> Request fails
 # expects: Request to book sends the dates, guests, departure and message; the message opens the conversation with the skipper, and the payment step replaces the booking step (book/[product]/[id].tsx: onRequest) -> Send request
+# expects: a sent request refreshes the Messages tab, so it lists the new conversation without a pull (book/[product]/[id].tsx: onRequest) -> Send request
 
 s=verify-book-request
 client=$s-client@example.com
@@ -21,6 +22,10 @@ message="Hello from $s, two of us want to see Kea."
 cleanup() {
   fault.sh stop
   skipper.sh delete "$s" > /dev/null || true
+  for conversation in $(db.sh "select id from msg_conversation where (select id from skp_user where email = '$client') in (participant1_fk, participant2_fk)"); do
+    db.sh "delete from skp_booking where conversation_fk = $conversation" > /dev/null || true
+    conversation.sh delete "$conversation" || true
+  done
 }
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
@@ -40,6 +45,8 @@ ui.sh type 'desc=Email' "$client"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
+ui.sh tap 'desc=Messages'
+ui.sh wait 'text=No messages yet. Conversations start when a booking is requested.' > /dev/null
 app.sh open "$link"
 ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Lavrio' 'text=2' > /dev/null
 ui.sh wait "text=$name" 'text=Skipper' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
@@ -67,7 +74,7 @@ ui.sh wait 'text=We couldn’t confirm your booking request. Check your trips be
 ui.sh shot "$EVIDENCE/request-unconfirmed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
-step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, and back leaves the payment step for Explore."
+step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, back leaves the payment step for Explore, and the Messages tab lists the conversation without a pull."
 ui.sh scroll "desc=$name" 8 up > /dev/null
 fault.sh start POST /api/bookings +4
 ui.sh tap 'desc=Request to book'
@@ -82,3 +89,5 @@ test "$(db.sh "select content from msg_message where conversation_fk = $(cut -d'
 adb shell input keyevent KEYCODE_BACK
 ui.sh wait 'desc=Explore' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
+ui.sh tap 'desc=Messages'
+ui.sh wait "text=$message" > /dev/null

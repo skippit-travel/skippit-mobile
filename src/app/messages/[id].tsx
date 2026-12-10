@@ -122,7 +122,9 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
 
 const Conversation = ({ id, me }: { id: string; me: number }) => {
   const { t } = useI18n();
+  const focused = useIsFocused();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  if (detailsOpen && !focused) setDetailsOpen(false);
   const { data: conversation, error, mutate } = useSWR<ConversationDef, Error>(paths.conversation(id));
   if (!conversation && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!conversation) {
