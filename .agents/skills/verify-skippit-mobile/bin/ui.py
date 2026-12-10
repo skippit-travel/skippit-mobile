@@ -7,14 +7,14 @@ React Native puts accessibilityLabel in content-desc: buttons, fields and checkb
 A selector may end in @<n> to take the n-th match (from 1) in tree order instead of the first.
 
 Commands (timeouts in seconds; every failure names what it waited for and saves the screen tree to ui-last.xml):
-  wait <selector> [timeout=20]       wait until the node shows; print its text, content-desc and bounds
+  wait <selector>... [timeout=20]    wait until every node shows on one screen; print their text, content-desc and bounds
   gone <selector> [timeout=20]       wait until no node matches
   has <selector>                     exit 0 when the node shows now, 1 when not
   tap <selector> [timeout=20]        hide the keyboard, wait for the node and tap the middle of its bounds
   type <selector> <text> [timeout]   tap the field, clear it and type the text
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
-  scroll <selector> [swipes=8]       swipe up until the node shows
+  scroll <selector> [swipes=8] [up]  swipe until the node shows: toward the end of the list, or its start with up
   shot <file.png>                    save a screenshot
   dump <file.xml>                    save the screen tree
   hide-keyboard                      close the on-screen keyboard when it shows
@@ -77,15 +77,21 @@ def describe(node):
     return f"text={node.get('text')!r} desc={node.get('content-desc')!r} bounds={node.get('bounds')}"
 
 
-def wait(selector, timeout=20.0):
+def wait_all(selectors, timeout=20.0):
     until = time.time() + timeout
     while True:
-        node = find(dump(), selector)
-        if node is not None:
-            return node
+        tree = dump()
+        nodes = [find(tree, selector) for selector in selectors]
+        missing = [selector for selector, node in zip(selectors, nodes) if node is None]
+        if not missing:
+            return nodes
         if time.time() >= until:
-            raise SystemExit(f'ui: {selector} did not show within {timeout:g} s (screen tree: {STATE_DIR}/ui-last.xml)')
+            raise SystemExit(f'ui: {", ".join(missing)} did not show within {timeout:g} s (screen tree: {STATE_DIR}/ui-last.xml)')
         time.sleep(0.3)
+
+
+def wait(selector, timeout=20.0):
+    return wait_all([selector], timeout)[0]
 
 
 def keyboard_shown():
@@ -123,7 +129,9 @@ def main(argv):
         raise SystemExit(__doc__)
     command, args = argv[1], argv[2:]
     if command == 'wait':
-        print(describe(wait(args[0], float(args[1]) if len(args) > 1 else 20)))
+        timed = len(args) > 1 and re.fullmatch(r'\d+(\.\d+)?', args[-1])
+        for node in wait_all(args[:-1] if timed else args, float(args[-1]) if timed else 20):
+            print(describe(node))
     elif command == 'gone':
         timeout = float(args[1]) if len(args) > 1 else 20
         until = time.time() + timeout
@@ -143,12 +151,16 @@ def main(argv):
         print(wait(args[0], float(args[1]) if len(args) > 1 else 20).get('checked', 'false'))
     elif command == 'scroll':
         hide_keyboard()
-        for _ in range(int(args[1]) if len(args) > 1 else 8):
+        previous = None
+        for _ in range(int(args[1]) if len(args) > 1 and args[1] else 8):
             node = find(dump(), args[0])
-            if node is not None and center(node)[1] < 1700:
+            bounds = node.get('bounds') if node is not None else None
+            if bounds is not None and (300 < center(node)[1] < 1700 or bounds == previous):
                 print(describe(node))
                 return 0
-            adb('shell', 'input', 'swipe', '540', '1500', '540', '700', '300')
+            previous = bounds
+            start, end = ('700', '1500') if args[2:3] == ['up'] else ('1500', '700')
+            adb('shell', 'input', 'swipe', '540', start, '540', end, '300')
         raise SystemExit(f'ui: {args[0]} did not show after scrolling (screen tree: {STATE_DIR}/ui-last.xml)')
     elif command == 'shot':
         with open(args[0], 'wb') as file:

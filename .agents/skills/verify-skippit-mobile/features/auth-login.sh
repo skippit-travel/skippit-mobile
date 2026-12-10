@@ -1,0 +1,56 @@
+# Log in with email and password and see your account on the Profile tab.
+# touches: src/app/auth/login.tsx src/app/(tabs)/profile.tsx src/auth/auth-store.ts src/actions/api.ts src/actions/backend-client.ts
+# covers: /auth/login, /profile
+# expects: signed out, Profile offers Log in, Sign up and Become a skipper (profile.tsx: ProfileScreen) -> Open log in
+# expects: an empty form shows Enter your email and Enter your password (login.tsx: validate) -> Refuse empty form
+# expects: a wrong password shows Wrong email or password from the 403 (login.tsx: LoginScreen) -> Refuse wrong password
+# expects: a correct login closes the form and Profile shows the name and email (login.tsx: LoginScreen, profile.tsx: ProfileScreen) -> Log in
+# expects: a login stores a refresh token for the device (auth-store.ts: startSession, api.ts: request) -> Log in
+# expects: Create an account opens the sign-up form in place of the log-in form (login.tsx: LoginScreen) -> Switch to sign up
+
+user=verify-auth-login-1@example.com
+account.sh create "$user" user Verify Login > /dev/null
+id=$(account.sh id "$user")
+tokens() { db.sh "select count(*) from skp_refresh_token where user_fk = $id"; }
+before=$(tokens)
+
+step "Open log in" "Open Profile signed out; it offers Log in, Sign up and Become a skipper, and Log in opens the form."
+app.sh reset
+ui.sh tap 'desc=Profile'
+ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+ui.sh wait 'desc=Sign up' > /dev/null
+ui.sh wait 'desc=Become a skipper' > /dev/null
+ui.sh shot "$EVIDENCE/profile-signed-out.png"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'text=Welcome back' > /dev/null
+
+step "Refuse empty form" "Choose Log in with both fields empty; Enter your email and Enter your password show."
+ui.sh tap 'desc=Log in'
+ui.sh wait 'text=Enter your email' > /dev/null
+ui.sh wait 'text=Enter your password' > /dev/null
+ui.sh shot "$EVIDENCE/empty-form.png"
+
+step "Refuse wrong password" "Log in with a wrong password; Wrong email or password shows and the form stays."
+ui.sh type 'desc=Email' "$user"
+ui.sh type 'desc=Password' 'Wrong-Pass-999'
+ui.sh tap 'desc=Log in'
+ui.sh wait 'text=Wrong email or password' > /dev/null
+ui.sh shot "$EVIDENCE/wrong-password.png"
+test "$(tokens)" = "$before"
+
+step "Log in" "Log in with the right password; the form closes, Profile shows Verify Login and the email, and one more refresh token row exists."
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'text=Verify Login' > /dev/null
+ui.sh wait "text=$user" > /dev/null
+ui.sh gone 'text=Welcome back' > /dev/null
+ui.sh shot "$EVIDENCE/signed-in.png"
+test "$(tokens)" = $((before + 1))
+
+step "Switch to sign up" "Signed out, open Log in and choose Create an account; the sign-up form replaces it."
+app.sh reset
+ui.sh tap 'desc=Profile'
+ui.sh tap 'desc=Log in'
+ui.sh tap 'desc=Create an account'
+ui.sh wait 'text=Create your account' > /dev/null
+ui.sh gone 'text=Welcome back' > /dev/null
