@@ -118,8 +118,8 @@ the app's handler in the foreground, and a tap goes through the same launch path
   `appendMissingNULLonIncoming`, the settings React Native needs; one connection per open chat.
 - After a reconnect the chat reloads the newest page and drops its own messages that were
   published but never echoed back. A message published at the moment the connection drops is
-  either saved, and in the reloaded page, or lost; the backend has no acknowledgement to tell
-  which, and the web app has the same gap.
+  either saved, and in the reloaded page, or lost; the backend sends no acknowledgement that
+  would tell which.
 - A failed older page waits for Try again; scrolling does not retry it.
 - The user id for "mine" comes from the access token's `jti` (the backend's user id), because a
   session started by sign-up carries no id token.
