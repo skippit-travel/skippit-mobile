@@ -11,7 +11,7 @@ Commands (timeouts in seconds; every failure names what it waited for and saves 
   gone <selector> [timeout=20]       wait until no node matches
   has <selector>                     exit 0 when the node shows now, 1 when not
   tap <selector> [timeout=20]        hide the keyboard, wait for the node and tap the middle of its bounds
-  type <selector> <text> [timeout]   tap the field, clear it and type the text
+  type <selector> <text> [timeout]   tap the field, wait for the keyboard, clear it and type the text
   text <selector> [timeout=20]       print the node's text
   checked <selector> [timeout=20]    print true or false: the node's checked state
   selected <selector> [timeout=20]   print true or false: the node's selected state (the chosen tab)
@@ -51,7 +51,8 @@ def dump():
             with open(os.path.join(STATE_DIR, 'ui-last.xml'), 'w') as file:
                 file.write(match.group(0))
             return ET.fromstring(match.group(0))
-        time.sleep(0.5)
+        # keys sent while the screen re-lays out above the opening keyboard can be dropped
+    time.sleep(0.5)
     raise SystemExit(f'ui: uiautomator dump failed: {output[-300:]}')
 
 
@@ -120,6 +121,10 @@ def tap(selector, timeout=20.0):
 
 def type_text(selector, text, timeout=20.0):
     node = tap(selector, timeout)
+    until = time.time() + 3
+    while not keyboard_shown() and time.time() < until:
+        time.sleep(0.2)
+    time.sleep(0.5)
     adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
     length = len(node.get('text', ''))
     if length:
