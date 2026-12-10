@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { socialLogin, socialProviders, type SocialProvider } from '@/auth/social-login';
@@ -23,6 +23,7 @@ const isNameMissing = () =>
 
 const SocialLogin = ({ roles, redirect }: Props) => {
   const { t } = useI18n();
+  const navigation = useNavigation();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -32,6 +33,7 @@ const SocialLogin = ({ roles, redirect }: Props) => {
     try {
       if (!(await socialLogin(provider, roles))) return;
       const nameMissing = await isNameMissing();
+      if (!navigation.isFocused()) return;
       leaveAuth(redirect);
       if (nameMissing) router.push('/settings/name');
     } catch (err) {

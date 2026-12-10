@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { authStyles } from '@/components/auth/auth-screen';
@@ -24,6 +24,7 @@ function validate({ email }: EmailValues) {
 
 const EmailForm = ({ email }: SettingsDef) => {
   const { t } = useI18n();
+  const navigation = useNavigation();
   const [error, setError] = useState<string>();
   const { values, errors, setValue, submit, submitting } = useForm({ email: email ?? '' }, validate);
 
@@ -32,7 +33,7 @@ const EmailForm = ({ email }: SettingsDef) => {
       setError(undefined);
       try {
         await api.put(paths.settingsPersonalEmail, change);
-        router.back();
+        if (navigation.isFocused()) router.back();
       } catch (err) {
         setError(err instanceof ApiError && err.status === 409 ? 'settings.personal.email.409' : 'settings.personal.save.failed');
       }

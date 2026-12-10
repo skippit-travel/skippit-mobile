@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { authStyles } from '@/components/auth/auth-screen';
@@ -25,6 +25,7 @@ function validate({ firstName, lastName }: NameValues) {
 
 const NameForm = ({ firstName, lastName }: SettingsDef) => {
   const { t } = useI18n();
+  const navigation = useNavigation();
   const [failed, setFailed] = useState(false);
   const { values, errors, setValue, submit, submitting } = useForm({ firstName: firstName ?? '', lastName: lastName ?? '' }, validate);
 
@@ -33,7 +34,7 @@ const NameForm = ({ firstName, lastName }: SettingsDef) => {
       setFailed(false);
       try {
         await api.put(paths.settingsPersonalName, { firstName: name.firstName.trim(), lastName: name.lastName.trim() });
-        router.back();
+        if (navigation.isFocused()) router.back();
       } catch {
         setFailed(true);
       }

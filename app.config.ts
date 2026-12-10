@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 
 const environments = {
   local: { apiUrl: process.env.SKIPPIT_API_URL || 'http://localhost:8080', webUrl: 'http://localhost:3000' },
@@ -51,9 +52,15 @@ if (facebookEnabled) {
     { appID: facebookAppId, clientToken: facebookClientToken, displayName: 'Skippit', scheme: `fb${facebookAppId}` },
   ]);
 }
-if (appleSignInEnabled) socialPlugins.push('expo-apple-authentication');
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+// Expo applies expo-apple-authentication's plugin by itself, also when the app ID has no Sign in with Apple
+const withoutAppleSignIn: ConfigPlugin = config =>
+  withEntitlementsPlist(config, entitlements => {
+    delete entitlements.modResults['com.apple.developer.applesignin'];
+    return entitlements;
+  });
+
+const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Skippit',
   slug: 'skippit',
@@ -110,3 +117,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: { projectId: easProjectId },
   },
 });
+
+export default (context: ConfigContext) => (appleSignInEnabled ? appConfig(context) : withoutAppleSignIn(appConfig(context)));

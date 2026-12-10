@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { usePathname } from 'expo-router';
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
@@ -21,8 +22,9 @@ const Settings = ({ children }: Pick<Props, 'children'>) => {
 
 const SettingsScreen = ({ title, subtitle, children }: Props) => {
   const { t } = useI18n();
+  const pathname = usePathname();
   const { initialized, isAuthenticated, userId } = useAuthenticated();
-  if (initialized && !isAuthenticated) return <LogInPrompt text={t('app.settings.signed.out')} />;
+  if (initialized && !isAuthenticated) return <LogInPrompt text={t('app.settings.signed.out')} redirect={pathname} />;
   return (
     <AuthScreen title={title} subtitle={subtitle}>
       {isAuthenticated ? <Settings key={userId}>{children}</Settings> : <ActivityIndicator color={colors.primary} />}
