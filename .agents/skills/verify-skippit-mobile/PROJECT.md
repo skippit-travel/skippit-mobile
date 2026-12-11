@@ -5,29 +5,32 @@ Read this once before the first command. Paths are relative to
 
 ## Drivers
 
-- The app: the box's Android emulator (`emulator-5554`, AVD `tourikos`), driven with `adb` and
+- The app: the box's Android emulator (AVD `tourikos`), driven with `adb` and
   `uiautomator` through `bin/ui.sh` and `bin/app.sh`.
 - The backend: `curl` through `bin/api.sh`, `bin/account.sh`, `bin/mail.sh` and `bin/db.sh`.
 - No iOS: the box has no macOS. iOS stays a manual check on a real device.
 
 ## Isolation
 
-Level: full. The run owns everything it uses and removes it on `verify down`:
+Level: full. The run owns everything it uses and removes it on `verify down`. It has one to three
+environments, `<run>-1` to `<run>-3` (`VERIFY_RUN_ID`), on `emulator-5554`, `-5556` and `-5558`.
+They share the checkout, the APK and the backend worktree; the rest each has of its own:
 
 - The backend: a detached git worktree of the skippit-backend clone at `origin/main` (or
   `origin/$VERIFY_BACKEND_REF` when the first `verify up` has it set) in
-  `.cache/backend/<run id>`, never the clone's own checkout, and its local stack started from
-  that worktree with `local-stack/stack up --app --stubs --name <run id>` (Docker project
-  `skippit-<run id>`). The developer's default stack is never touched.
+  `.cache/backend/<run>`, never the clone's own checkout, and a local stack per environment,
+  started from that worktree with `local-stack/stack up --app --stubs --name <run id>` (Docker
+  project `skippit-<run id>`). The developer's default stack is never touched.
 - The emulator: started by `verify up` with the android-emulator skill's flags
-  (`-read-only`, so the AVD image never changes). `verify up` refuses to start when
-  `emulator-5554` already runs and the run did not start it. `verify down` stops it with
+  (`-read-only`, so the AVD image never changes) plus a port, 4 cores and 4 GB. `verify up`
+  refuses to start when that emulator already runs and the run did not start it. `verify down` stops it with
   `adb emu kill`, and stops the adb server only when the run started it.
 - Metro: `expo start` on a spare port, marked with `VERIFY_SKIPPIT_MOBILE_RUN=<run id>` in its
   environment, so cleanup finds it and nothing else.
 - The fault proxy: `bin/fault-proxy.py` on a spare port, marked the same way.
 - adb reverse rules for the API and Metro ports live in the run's emulator only.
-- The run id is in `.cache/run-id`; `VERIFY_RUN_ID` overrides it for helpers run by hand.
+- `.cache/run-id` names the run. Helpers run by hand use its first environment;
+  `VERIFY_RUN_ID=<run>-2` picks another, for a plain `adb` too with `ANDROID_SERIAL=emulator-5556`.
 
 ## Environment
 
@@ -65,6 +68,7 @@ Measured on this box:
 | APK build, incremental | 103 s |
 | `expo prebuild --clean` | 3 s |
 | First `verify up` (backend images built, APK built) | about 6 min |
+| `verify up` with the APK built, or one more environment | 90 s |
 | `verify up` reusing the run | 25 to 40 s |
 | Metro's first bundle (3716 modules) | 3 s |
 | One `uiautomator dump` | 2 s |
@@ -123,9 +127,9 @@ emulator, the same address as on the host, through adb reverse.
 
 - Mailpit receives every email (`$MAIL`). `bin/mail.sh link|token|text|count`.
 - Email links point at the web app (`http://localhost:3000/auth/verify/<token>` and
-  `/auth/forgot/change?token=<token>`). The app opens the same paths as
-  `skippit://auth/verify/<token>` and `skippit://auth/forgot/change?token=<token>`:
-  recipes take the token from the email and open the app link with `bin/app.sh open`.
+  `/auth/forgot/change?token=<token>`), and the app opens them itself: recipes take the link from
+  the email and hand it to the app with `bin/app.sh link`. Android does not choose the app for
+  such a link by itself here, as a local build claims none.
 - The fault proxy (`bin/fault.sh start <METHOD> <path prefix> <status>...`) answers chosen
   requests with an error, once each, in order, and logs every request the app sends. A status
   `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
@@ -164,11 +168,12 @@ emulator, the same address as on the host, through adb reverse.
 
 ## Helpers
 
-- `bin/app.sh launch|restart|reset|reset-unasked|stop|connect|open <path>`: `reset` clears the
+- `bin/app.sh launch|restart|reset|reset-unasked|stop|connect|open <path>|link <url>`: `reset` clears the
   app's data (signed out, nothing stored), grants the notification permission and launches it;
   `reset-unasked` leaves the permission unanswered, so the app asks after a sign-in; `restart`
   keeps the data, like a person reopening the app; `connect` opens the run's Metro without
-  stopping the app, as picking the server on the dev launcher does.
+  stopping the app, as picking the server on the dev launcher does; `open` opens the app's own
+  `skippit://` link, and `link` a web link.
 - `bin/conversation.sh create|messages|delete`: a conversation without a booking between two
   accounts, and messages in it, by SQL. A booking's own conversation comes from `booking.sh`.
 - `bin/chat.mjs <email> <conversation id> <text>`: sends a chat message as that account over
@@ -210,7 +215,7 @@ emulator, the same address as on the host, through adb reverse.
 
 - Memory: the box kills a command over its memory limit. Metro with one worker per CPU and
   Gradle with one native compiler per CPU each crossed it, hence 4 Metro workers, `taskset`
-  and `--no-daemon` for Gradle. The emulator takes about 3.5 GB.
+  and `--no-daemon` for Gradle. One environment takes about 7 GB, 4 to 5 of them the emulator.
 - The dev client's launch link must carry `__expo_disable_onboarding=1`,
   `__expo_disable_fab=1` and `__expo_disable_auto_launch=1`; without the last, the dev menu
   opens over the app after `pm clear`.
@@ -221,7 +226,7 @@ emulator, the same address as on the host, through adb reverse.
 - The soft keyboard shows while a field has focus, and auth screens and sheets shrink above
   it. uiautomator still lists nodes under the keyboard, so `ui.sh wait` finds them: `ui.sh
   scroll` (it hides the keyboard) to a message before a screenshot that must show it.
-- `useSWRImmutable` keeps an email confirmation's result for the life of the app process:
+- SWR keeps an email confirmation's result for the life of the app process:
   reopening the same link in the same process shows the earlier result. Restart the app to
   open a used link fresh.
 - The emulator once shut down on its own during a drive, with no memory kill recorded;

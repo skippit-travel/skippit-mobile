@@ -36,11 +36,12 @@ export default function BookSuccessScreen() {
     );
   }
 
+  const texts = booking.bookStatus === 'APPROVED' ? 'BookSuccess.confirmed' : 'BookSuccess';
   return (
     <View style={styles.screen}>
       <CircleCheck size={48} color={colors.primary} />
-      <Heading>{t('BookSuccess.title')}</Heading>
-      <Paragraph>{t('BookSuccess.description')}</Paragraph>
+      <Heading>{t(`${texts}.title`)}</Heading>
+      <Paragraph>{t(`${texts}.description`)}</Paragraph>
       <View style={styles.summary}>
         <View style={styles.row}>
           <Text style={styles.label}>{t('BookSuccess.booking')}</Text>

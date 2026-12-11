@@ -1,6 +1,6 @@
 import { ActivityIndicator } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import useSWRImmutable from 'swr/immutable';
+import useSWR from 'swr';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import AuthScreen from '@/components/auth/auth-screen';
@@ -14,7 +14,7 @@ const confirm = ([path, token]: [string, string]) => api.put(path, undefined, { 
 export default function VerifyEmailScreen() {
   const { t } = useI18n();
   const { token } = useLocalSearchParams<{ token: string }>();
-  const { data, error, mutate } = useSWRImmutable([paths.authConfirm, token], confirm);
+  const { data, error, mutate } = useSWR([paths.authConfirm, token], confirm, { revalidateIfStale: false });
 
   if (error instanceof ApiError && error.status < 500) {
     return <AuthScreen title={t('auth.verify.failed.title')} subtitle={t('auth.verify.failed.text')} />;

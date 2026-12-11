@@ -4,7 +4,8 @@
 # assets/; JavaScript is not in the APK: Metro serves it, so a JavaScript change never rebuilds. The build runs
 # `expo prebuild --platform android --clean` (android/ is generated and git-ignored) and Gradle's assembleDebug for
 # x86_64 only, with a 2 GB Gradle heap, in-process Kotlin compilation, no Gradle daemon left behind, and at most 6 CPUs,
-# because the native (CMake) steps start one compiler per CPU and the world's memory limit kills a wider build.
+# because the native (CMake) steps start one compiler per CPU and the world's memory limit kills a wider build. Environments
+# that start at once wait for one build.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 apks=$VERIFY_SKILL/.cache/apk
@@ -19,6 +20,8 @@ fingerprint=$({
   [[ -z ${GOOGLE_MAPS_ANDROID_API_KEY:-} ]] || printf 'maps %s\n' "$GOOGLE_MAPS_ANDROID_API_KEY" | sha256sum
 } | sha256sum | cut -c 1-16)
 apk=$apks/app-$fingerprint.apk
+exec 9> "$apks/build.lock"
+flock 9
 if [[ -f $apk ]]; then
   echo "$apk"
   exit 0

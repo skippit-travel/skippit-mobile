@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# doctor.sh: read-only check that the environment is this run's and healthy: the run's record, the emulator this run
+# doctor.sh: read-only check that one environment (VERIFY_RUN_ID) is this run's and healthy: its record, the emulator it
 # started (booted, the app installed, both ports reversed), the fault proxy and Metro of this run answering, the backend
 # stack's services running, the backend API and Mailpit answering. Never adopts anything.
 set -uo pipefail

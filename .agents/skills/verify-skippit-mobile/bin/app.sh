@@ -8,12 +8,14 @@
 # app.sh stop: stop the app.
 # app.sh connect: open the run's Metro from the dev launcher without stopping the app, as picking the server there does: a dev
 #   build that starts cold (from a notification tap) stops at its launcher, while a release build opens the app at once.
-# app.sh open <path>: open skippit://<path> in the running app, as a link from an email would (auth/verify/<token>).
+# app.sh open <path>: open skippit://<path> in the running app.
+# app.sh link <url>: hand the app a web link, as Android does with a link from an email once it knows the site is Skippit's. A
+#   local build claims no links, so this names the app's activity.
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
 package=gr.skippit.app
-usage='usage: app.sh launch|reset|reset-unasked|restart|stop|connect|open <path>'
+usage='usage: app.sh launch|reset|reset-unasked|restart|stop|connect|open <path>|link <url>'
 
 connect() {
   local url
@@ -41,5 +43,6 @@ case ${1:?$usage} in
   stop) adb shell am force-stop "$package" ;;
   connect) connect ;;
   open) adb shell "am start -a android.intent.action.VIEW -d 'skippit://${2:?$usage}' $package" > /dev/null ;;
+  link) adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${2:?$usage}' -n $package/.MainActivity" > /dev/null ;;
   *) echo "app.sh: unknown command $1; $usage" >&2; exit 2 ;;
 esac

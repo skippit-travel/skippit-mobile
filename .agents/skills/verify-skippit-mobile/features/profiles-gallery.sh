@@ -40,7 +40,7 @@ ui.sh wait 'text=2 of 3' > /dev/null
 step "Show all" "Tap Show all 3 photos; the viewer opens on 1 of 3, and the back button closes it."
 ui.sh tap 'desc=Show all 3 photos'
 ui.sh wait 'desc=Photo 1' 'text=1 of 3' 'desc=Close photos' > /dev/null
-adb -s emulator-5554 shell input keyevent KEYCODE_BACK
+adb shell input keyevent KEYCODE_BACK
 ui.sh gone 'desc=Close photos' > /dev/null
 ui.sh wait "text=$g" 'text=2 of 3' > /dev/null
 

@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 
 const environments = {
   local: { apiUrl: process.env.SKIPPIT_API_URL || 'http://localhost:8080', webUrl: 'http://localhost:3000' },
@@ -15,13 +15,14 @@ function readEnvironment(value = 'local'): Environment {
 }
 
 const environment = readEnvironment(process.env.SKIPPIT_ENV);
+const isLocal = environment === 'local';
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
 const easProjectId = process.env.EAS_PROJECT_ID || undefined;
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
 const stubPushToken = process.env.SKIPPIT_STUB_PUSH_TOKEN || undefined;
 const stubSocialPath = process.env.SKIPPIT_STUB_SOCIAL_PATH || undefined;
-if (stubPushToken && environment !== 'local') throw new Error('SKIPPIT_STUB_PUSH_TOKEN is for the local environment only');
-if (stubSocialPath && environment !== 'local') throw new Error('SKIPPIT_STUB_SOCIAL_PATH is for the local environment only');
+if (stubPushToken && !isLocal) throw new Error('SKIPPIT_STUB_PUSH_TOKEN is for the local environment only');
+if (stubSocialPath && !isLocal) throw new Error('SKIPPIT_STUB_SOCIAL_PATH is for the local environment only');
 
 const googleWebClientId = process.env.GOOGLE_WEB_CLIENT_ID || undefined;
 const googleIosClientId = process.env.GOOGLE_IOS_CLIENT_ID || undefined;
@@ -30,6 +31,47 @@ const facebookClientToken = process.env.FACEBOOK_CLIENT_TOKEN || undefined;
 const facebookEnabled = facebookAppId !== undefined && facebookClientToken !== undefined;
 const appleSignInEnabled = process.env.APPLE_SIGN_IN_ENABLED === 'true';
 
+const { hostname: webHost } = new URL(environments[environment].webUrl);
+const linkedPaths = [
+  '/auth/verify/*',
+  '/auth/forgot/change',
+  '/trips',
+  '/trips/*',
+  '/messages',
+  '/messages/*',
+  '/business/bookings/*',
+  '/business/messages',
+  '/business/messages/*',
+  '/profiles/*',
+  '/yachts/*',
+].flatMap(path => [path, `/el${path}`]);
+const androidLinks = linkedPaths.map(path => ({
+  scheme: 'https',
+  host: webHost,
+  ...(path.endsWith('*') ? { pathPrefix: path.slice(0, -1) } : { path }),
+}));
+
+const collectedData = [
+  'Name',
+  'EmailAddress',
+  'PhoneNumber',
+  'PhysicalAddress',
+  'PaymentInfo',
+  'PurchaseHistory',
+  'EmailsOrTextMessages',
+  'PhotosorVideos',
+  'OtherUserContent',
+  'UserID',
+  'DeviceID',
+  'OtherDataTypes',
+];
+
+const unneededPermissions = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+];
 const facebookAdPermissions = [
   'com.google.android.gms.permission.AD_ID',
   'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
@@ -60,11 +102,25 @@ const withoutAppleSignIn: ConfigPlugin = config =>
     return entitlements;
   });
 
+// a release build refuses plain HTTP, which the local backend speaks
+const withPlainHttp: ConfigPlugin = config =>
+  withAndroidManifest(config, manifest => {
+    AndroidConfig.Manifest.getMainApplicationOrThrow(manifest.modResults).$['android:usesCleartextTraffic'] = 'true';
+    return manifest;
+  });
+
+// WorkManager's shrinking rules predate the Android build's strict mode: with it, a release build crashes as it starts
+const withLenientShrinking: ConfigPlugin = config =>
+  withGradleProperties(config, properties => {
+    properties.modResults.push({ type: 'property', key: 'android.r8.strictFullModeForKeepRules', value: 'false' });
+    return properties;
+  });
+
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Skippit',
   slug: 'skippit',
-  version: '0.1.0',
+  version: '1.0.0',
   scheme: 'skippit',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
@@ -72,11 +128,23 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: 'gr.skippit.app',
     usesAppleSignIn: appleSignInEnabled,
+    associatedDomains: isLocal ? undefined : [`applinks:${webHost}`],
+    config: { usesNonExemptEncryption: false },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyCollectedDataTypes: collectedData.map(type => ({
+        NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+    },
   },
   android: {
     package: 'gr.skippit.app',
     googleServicesFile,
-    blockedPermissions: facebookAdPermissions,
+    blockedPermissions: [...unneededPermissions, ...facebookAdPermissions],
+    intentFilters: isLocal ? undefined : [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data: androidLinks }],
     adaptiveIcon: {
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -84,15 +152,16 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   plugins: [
-    'expo-router',
-    'expo-secure-store',
+    ['expo-router', { sitemap: false }],
+    ['expo-dev-client', { addGeneratedScheme: isLocal }],
+    ['expo-secure-store', { faceIDPermission: false }],
     ['expo-notifications', { icon: './assets/images/notification-icon.png', color: '#cc3604' }],
     ['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidApiKey }],
     [
       'expo-image-picker',
       {
-        photosPermission: 'Skippit uses your photos so you can choose a profile photo.',
-        cameraPermission: 'Skippit uses the camera so you can take a profile photo.',
+        photosPermission: 'Skippit uses your photos so you can choose a profile photo, or the photos and documents of your listing.',
+        cameraPermission: 'Skippit uses the camera so you can take a profile photo, or photos of your listing and its documents.',
         microphonePermission: false,
       },
     ],
@@ -118,4 +187,8 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   },
 });
 
-export default (context: ConfigContext) => (appleSignInEnabled ? appConfig(context) : withoutAppleSignIn(appConfig(context)));
+export default (context: ConfigContext) => {
+  const base = withLenientShrinking(appConfig(context));
+  const signIn = appleSignInEnabled ? base : withoutAppleSignIn(base);
+  return isLocal ? withPlainHttp(signIn) : signIn;
+};

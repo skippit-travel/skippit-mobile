@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# verify: drive this project's feature recipes on the run's environment (one Android emulator, so one feature at a time).
-# verify up                 start or reuse the run's environment (launch.sh, then doctor.sh)
-# verify down               remove the run's environment (cleanup.sh)
+# verify: drive this project's feature recipes on the run's environments. Each has one Android emulator and drives one
+# feature at a time.
+# verify up                 start the run's first environment, or refresh every one it has (launch.sh, then doctor.sh)
+# verify down               remove the run's environments (cleanup.sh) and what they share
 # verify affected [--dry]   drive the features whose recipe a change against the default branch edited, and the features
 #                           whose '# touches:' or '# expects:' lines name a file it edited, but none that passed on this
 #                           code already; --base <ref> picks another base; --dry only lists them
@@ -10,18 +11,20 @@
 # verify list               every feature with its summary
 # verify lint [feature...]  check the recipe rules
 # verify uncovered          screens (bin/entrypoints.sh) that no feature's '# covers:' line names
-# Options: --deadline SECONDS per feature (default 180).
+# Options: --deadline SECONDS per feature (default 180); --envs N environments at most (default 3). A drive of several
+# features starts the environments it lacks, one per feature at most and only while 8 GB of memory is free for each.
 set -uo pipefail
 
 skill=$(cd "$(dirname "$0")/.." && pwd)
 root=$(cd "$skill/../../.." && pwd)
 cache=$skill/.cache
-deadline=180 budget=90 base="" dry=""
+deadline=180 budget=90 envs=3 base="" dry=""
 
 args=()
 while (($#)); do
   case $1 in
     --deadline) deadline=${2:?--deadline needs seconds}; shift 2 ;;
+    --envs) envs=${2:?--envs needs a number}; shift 2 ;;
     --base) base=${2:?--base needs a ref}; shift 2 ;;
     --dry) dry=1; shift ;;
     *) args+=("$1"); shift ;;
@@ -29,6 +32,7 @@ while (($#)); do
 done
 set -- "${args[@]}"
 [[ "$deadline" =~ ^[0-9]+$ ]] || { echo "verify: --deadline takes seconds" >&2; exit 2; }
+[[ "$envs" =~ ^[1-9][0-9]*$ ]] || { echo "verify: --envs takes a number" >&2; exit 2; }
 
 all_features() {
   local file
@@ -106,42 +110,101 @@ line_of() {
 }
 
 run_feature() {
-  local feature=$1 dir=$cache/drive/$1 evidence=$cache/evidence/$1 start=$SECONDS limit status
+  local env=$1 feature=$2 dir=$cache/drive/$2 evidence=$cache/evidence/$2 start=$SECONDS limit status
   limit=$(header "$feature" deadline)
   limit=${limit:-$deadline}
   rm -rf "${dir:?}" "${evidence:?}"
   mkdir -p "$dir" "$evidence"
   VERIFY_RUNNER=$$ VERIFY_FEATURE=$feature VERIFY_DIR=$dir EVIDENCE=$evidence VERIFY_SKILL=$skill VERIFY_ROOT=$root \
-    VERIFY_RUN_ID=$(cat "$cache/run-id") timeout -k 30 "$limit" bash "$skill/bin/lib.sh" "$skill/features/$feature.sh" > "$dir/log" 2>&1 < /dev/null
+    VERIFY_RUN_ID=$env timeout -k 30 "$limit" bash "$skill/bin/lib.sh" "$skill/features/$feature.sh" > "$dir/log" 2>&1 < /dev/null
   status=$?
   echo $((SECONDS - start)) > "$dir/seconds"
   echo "$status" > "$dir/status"
 }
 
-drive() {
-  local feature total=$# done=0 failed=0 code
-  (($#)) || { echo "verify: no features to drive" >&2; return 2; }
-  [[ -f "$cache/run-id" ]] || { echo "verify: no environment; run 'bin/verify up' first" >&2; return 2; }
-  lint "$@" || { echo "verify: fix the recipes above first" >&2; return 2; }
-  VERIFY_RUN_ID=$(cat "$cache/run-id") "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1 ||
-    { echo "verify: doctor.sh failed, see $cache/doctor.log:" >&2; grep FAIL "$cache/doctor.log" >&2; return 2; }
-  code=$(code_fingerprint)
-  mkdir -p "$cache/passed"
-  for feature in "$@"; do
-    run_feature "$feature"
-    done=$((done + 1))
+healthy() {
+  mkdir -p "$cache/logs/$1"
+  VERIFY_RUN_ID=$1 "$skill/bin/doctor.sh" > "$cache/logs/$1/doctor.log" 2>&1
+}
+
+launch_env() {
+  local env=$1 log=$cache/logs/$1/launch.log since=$EPOCHSECONDS
+  mkdir -p "$cache/logs/$env"
+  if ! VERIFY_RUN_ID=$env "$skill/bin/launch.sh" > "$log" 2>&1 < /dev/null; then
+    echo "verify: $env did not start ($log):" >&2
+    tail -n 20 "$log" >&2
+    VERIFY_RUN_ID=$env "$skill/bin/server-errors.sh" "$since" 2> /dev/null | head -n 20 >&2
+    echo "verify: run 'bin/verify down' to remove what it started" >&2
+    return 1
+  fi
+  healthy "$env" || { echo "verify: doctor.sh failed after launch, see $cache/logs/$env/doctor.log" >&2; return 1; }
+}
+
+recorded_envs() {
+  local dir
+  for dir in "$cache/runs/$run"-*; do [[ -d $dir ]] && basename "$dir"; done
+}
+
+env_count() {
+  local free count=1 wanted=$(($1 < envs ? $1 : envs))
+  free=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo)
+  while ((count < wanted)); do
+    if [[ ! -d $cache/runs/$run-$((count + 1)) ]]; then
+      ((free >= 8)) || { echo "verify: ${free} GB of memory is free, so this drive uses $count of $wanted environments" >&2; break; }
+      free=$((free - 8))
+    fi
+    count=$((count + 1))
+  done
+  echo "$count"
+}
+
+locked() {
+  local file=$1
+  shift
+  (flock 9; "$@") 9> "$file.lock"
+}
+take_first_line() { head -n 1 "$1"; sed -i 1d "$1"; }
+report() {
+  echo "$1" >> "$cache/drive/report"
+  echo "[$(wc -l < "$cache/drive/report")/$2] $1"
+}
+
+work() {
+  local env=$1 total=$2 feature line failed=0
+  healthy "$env" || launch_env "$env" || { echo "verify: $env drives nothing" >&2; return 1; }
+  while feature=$(locked "$cache/drive/queue" take_first_line "$cache/drive/queue") && [[ -n $feature ]]; do
+    run_feature "$env" "$feature"
     if line=$(line_of "$feature"); then
       [[ -f $cache/up-code && $(cat "$cache/up-code") == "$code" ]] && pass_stamp "$code" "$feature" > "$cache/passed/$feature"
+      locked "$cache/drive/queue" report "$line" "$total"
     else
       failed=1
       rm -f "$cache/passed/$feature"
-    fi
-    echo "[$done/$total] $line"
-    if ((failed)) && ! VERIFY_RUN_ID=$(cat "$cache/run-id") "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1; then
-      echo "verify: doctor.sh failed after $feature, so no other feature starts; see $cache/doctor.log" >&2
-      return 1
+      locked "$cache/drive/queue" report "$line" "$total"
+      healthy "$env" || { echo "verify: doctor.sh failed on $env after $feature, so it drives no other feature; see $cache/logs/$env/doctor.log" >&2; return 1; }
     fi
   done
+  return $failed
+}
+
+drive() {
+  local total=$# failed=0 code count number pid pids=()
+  (($#)) || { echo "verify: no features to drive" >&2; return 2; }
+  [[ -n $run ]] || { echo "verify: no environment; run 'bin/verify up' first" >&2; return 2; }
+  lint "$@" || { echo "verify: fix the recipes above first" >&2; return 2; }
+  healthy "$run-1" ||
+    { echo "verify: doctor.sh failed, see $cache/logs/$run-1/doctor.log:" >&2; grep FAIL "$cache/logs/$run-1/doctor.log" >&2; return 2; }
+  code=$(code_fingerprint)
+  mkdir -p "$cache/passed" "$cache/drive"
+  printf '%s\n' "$@" > "$cache/drive/queue"
+  : > "$cache/drive/report"
+  count=$(env_count "$total")
+  for ((number = 1; number <= count; number++)); do
+    work "$run-$number" "$total" &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  [[ ! -s $cache/drive/queue ]] || { echo "verify: not driven: $(tr '\n' ' ' < "$cache/drive/queue")" >&2; failed=1; }
   return $failed
 }
 
@@ -182,33 +245,42 @@ affected() {
 }
 
 up_env() {
-  [[ -f "$cache/run-id" ]] || echo "verify-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')" > "$cache/run-id"
-  local run_id since=$EPOCHSECONDS began=$SECONDS
-  run_id=$(cat "$cache/run-id")
-  if ! VERIFY_RUN_ID=$run_id "$skill/bin/launch.sh" > "$cache/launch.log" 2>&1 < /dev/null; then
-    echo "verify: $run_id did not start ($cache/launch.log):" >&2
-    tail -n 20 "$cache/launch.log" >&2
-    VERIFY_RUN_ID=$run_id "$skill/bin/server-errors.sh" "$since" 2> /dev/null | head -n 20 >&2
-    echo "verify: run 'bin/verify down' to remove what it started" >&2
-    return 1
-  fi
-  VERIFY_RUN_ID=$run_id "$skill/bin/doctor.sh" > "$cache/doctor.log" 2>&1 ||
-    { echo "verify: doctor.sh failed after launch, see $cache/doctor.log" >&2; return 1; }
+  local began=$SECONDS env pid pids=() failed=0
+  [[ -n $run ]] || { run=verify-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n'); echo "$run" > "$cache/run-id"; }
+  launch_env "$run-1" || return 1
+  for env in $(recorded_envs); do
+    [[ $env == "$run-1" ]] && continue
+    launch_env "$env" &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  ((failed)) && return 1
   code_fingerprint > "$cache/up-code"
-  echo "up: $run_id ($((SECONDS - began))s)"
+  echo "up: $(recorded_envs | tr '\n' ' ')($((SECONDS - began))s)"
 }
 
 down_env() {
-  local run_id
-  run_id=$(cat "$cache/run-id" 2> /dev/null || echo none)
-  VERIFY_RUN_ID=$run_id "$skill/bin/cleanup.sh" || { echo "verify: cleanup.sh failed; the run's record stays in $cache" >&2; return 1; }
-  rm -f "$cache/run-id" "$cache/up-code"
+  local env pid pids=() failed=0 worktree=$cache/backend/$run
+  [[ -n $run ]] || { echo "down: no run recorded"; return 0; }
+  for env in $(recorded_envs); do
+    VERIFY_RUN_ID=$env "$skill/bin/cleanup.sh" &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  ((failed)) && { echo "verify: cleanup.sh failed; the run's record stays in $cache" >&2; return 1; }
+  if [[ -d $worktree ]]; then
+    git --git-dir="$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)" worktree remove --force "$worktree" ||
+      { echo "verify: backend worktree $worktree remains" >&2; return 1; }
+  fi
+  [[ ! -f $cache/adb-server ]] || adb kill-server
+  rm -f "$cache/adb-server" "$cache/run-id" "$cache/up-code"
   rm -rf "${cache:?}/passed"
   echo "down"
 }
 
 cd "$root"
 mkdir -p "$cache"
+run=$(cat "$cache/run-id" 2> /dev/null)
 command=${1:-}
 [[ $# -gt 0 ]] && shift
 case $command in
@@ -219,7 +291,7 @@ case $command in
   uncovered) uncovered ;;
   affected) affected ;;
   all) drive $(all_features) ;;
-  "" | -h | --help) sed -n '2,13s/^# \{0,1\}//p' "$0" ;;
+  "" | -h | --help) sed -n '2,17s/^# \{0,1\}//p' "$skill/bin/verify" ;;
   *)
     for feature in "$command" "$@"; do
       [[ -f "$skill/features/$feature.sh" ]] || { echo "verify: no feature $feature (verify list)" >&2; exit 2; }

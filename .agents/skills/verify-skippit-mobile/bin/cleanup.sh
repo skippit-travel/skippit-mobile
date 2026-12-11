@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# cleanup.sh: remove everything the run created: Metro, the emulator (adb emu kill) and the adb server when the run
-# started it, the backend stack (containers, volumes, built images and stack files, after saving the app's log to
-# .cache/logs/<run id>/backend-app.log) and the backend worktree, then check none of it remains. Logs and evidence stay
-# in .cache/logs/ and .cache/evidence/. With no run recorded it exits 0. Safe to repeat after a failure.
+# cleanup.sh: remove everything one environment (VERIFY_RUN_ID) created: Metro, the emulator (adb emu kill) and the backend
+# stack (containers, volumes, built images and stack files, after saving the app's log to
+# .cache/logs/<run id>/backend-app.log), then check none of it remains. Logs and evidence stay in .cache/logs/ and
+# .cache/evidence/. What the environments share is bin/verify's to remove. With none recorded it exits 0. Safe to repeat after a failure.
 set -uo pipefail
 source "$(dirname "$0")/common.sh"
 [[ -d $RUN ]] || { echo "cleanup: no run $VERIFY_RUN_ID recorded"; exit 0; }
@@ -29,11 +29,10 @@ if alive "$RUN/emulator.pid"; then
   fi
   alive "$RUN/emulator.pid" && { echo "cleanup: the emulator of run $VERIFY_RUN_ID is still running" >&2; status=1; }
 fi
-[[ -f $RUN/adb-server ]] && adb kill-server > /dev/null 2>&1
 
-worktree=$(recorded backend-dir)
+worktree=$BACKEND_WORKTREE
 project=$(recorded backend-project)
-if [[ -n $worktree && -x $worktree/local-stack/stack ]]; then
+if [[ -x $worktree/local-stack/stack ]]; then
   stack=$worktree/local-stack/stack
   if [[ -n $project ]]; then
     app=$(docker ps -aq --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=app" | head -n 1)
@@ -46,15 +45,6 @@ fi
 if [[ -n $project && -n $(project_resources "$project") ]]; then
   echo "cleanup: Docker resources of $project remain" >&2
   status=1
-fi
-
-clone=$(recorded backend-clone)
-if ((status == 0)) && [[ -n $worktree && -d $worktree ]]; then
-  if [[ -n $clone ]]; then
-    git -C "$clone" worktree remove --force "$worktree" >> "$LOGS/stack-destroy.log" 2>&1
-    git -C "$clone" worktree prune
-  fi
-  [[ ! -d $worktree ]] || { echo "cleanup: backend worktree $worktree remains" >&2; status=1; }
 fi
 
 if ((status)); then

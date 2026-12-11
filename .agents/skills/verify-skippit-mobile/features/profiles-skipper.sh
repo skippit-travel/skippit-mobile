@@ -62,7 +62,7 @@ ui.sh wait 'text=Main Land' > /dev/null
 ui.sh scroll 'desc=Download CV' > /dev/null
 ui.sh shot "$EVIDENCE/trips-cv.png"
 ui.sh tap 'desc=Download CV'
-wait_for 15 sh -c "adb -s emulator-5554 shell dumpsys window | grep mCurrentFocus | grep -v gr.skippit.app" > /dev/null
+wait_for 15 sh -c "adb shell dumpsys window | grep mCurrentFocus | grep -v gr.skippit.app" > /dev/null
 ui.sh shot "$EVIDENCE/cv-opened.png"
 
 step "Departure" "Open the skipper with dates and tap Request to book; the departure list opens, and after Lavrio the booking step asks to log in, then shows the dates, two guests and Lavrio."
