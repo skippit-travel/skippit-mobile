@@ -3,6 +3,7 @@
 # covers: /business/companies, /business/companies/[id]
 # expects: a company opens with its name and its stored details; saving a change shows its new name in the list (companies/[id].tsx: CompanyScreen, company-editor.tsx: CompanyEditor) -> Change the company
 # expects: when the company fails to load, Try again opens it (companies/[id].tsx: CompanyScreen) -> Change the company
+# expects: a change or a deletion that fails says so and changes nothing (company-editor.tsx: onSave, settings-list.tsx: onDelete) -> Change the company, Delete the company
 # expects: deleting a company asks first and keeps the others (settings-list.tsx: onDelete) -> Delete the company
 
 owner=verify-company-${EPOCHSECONDS: -5}@example.com
@@ -15,7 +16,7 @@ add() {
 }
 id=$(add 'Aegean Sailing Ltd' | jq -er .id)
 
-step "Change the company" "Log in and open a company while the backend fails and choose Try again; it shows its details. Change its name and save; the list shows the new name and the rest is kept."
+step "Change the company" "Log in and open a company while the backend fails and choose Try again; it shows its details. Change its name and save, first while the backend fails; the list shows the new name and the rest is kept."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -32,11 +33,16 @@ test "$(ui.sh text 'desc=Brand name')" = 'Aegean Sailing'
 ui.sh shot "$EVIDENCE/stored.png"
 ui.sh type 'desc=Registered name' 'Ionian Sailing Ltd'
 ui.sh scroll 'desc=Save' 12 > /dev/null
+fault.sh start PUT /api/companies 500
+ui.sh tap 'desc=Save'
+ui.sh wait 'text=The company could not be saved. Check the details and try again.' > /dev/null
+ui.sh shot "$EVIDENCE/not-saved.png"
+ui.sh scroll 'desc=Save' > /dev/null
 ui.sh tap 'desc=Save'
 ui.sh wait 'desc=Ionian Sailing Ltd' > /dev/null
 companies | jq -e --argjson id "$id" 'length == 1 and (.[0] | .id == $id and .registeredName == "Ionian Sailing Ltd" and .vatNumber == "123456789" and .country.name == "Greece")' > /dev/null
 
-step "Delete the company" "With a second company, delete the first: choose Cancel, then delete it; the second one stays."
+step "Delete the company" "With a second company, delete the first: choose Cancel, then delete it, first while the backend fails; the second one stays."
 add 'Second Company' > /dev/null
 app.sh restart
 app.sh open business/companies
@@ -44,6 +50,11 @@ ui.sh tap 'desc=Delete Ionian Sailing Ltd'
 ui.sh wait 'text=Delete Ionian Sailing Ltd' > /dev/null
 ui.sh shot "$EVIDENCE/confirm-delete.png"
 ui.sh tap 'text=CANCEL'
+fault.sh start DELETE "/api/companies/$id" 500
+ui.sh tap 'desc=Delete Ionian Sailing Ltd'
+ui.sh tap 'text=DELETE'
+ui.sh wait 'text=Something went wrong. Please try again.' 'desc=Ionian Sailing Ltd' > /dev/null
+ui.sh shot "$EVIDENCE/not-deleted.png"
 ui.sh tap 'desc=Delete Ionian Sailing Ltd'
 ui.sh tap 'text=DELETE'
 ui.sh gone 'desc=Ionian Sailing Ltd' > /dev/null

@@ -4,6 +4,7 @@
 # expects: the business side's Messages lists the owner's conversations, and a card opens the chat (business/(tabs)/messages.tsx: MessagesScreen) -> Open a conversation
 # expects: the owner's Booking sheet offers Approve and Reject for a request that waits for an answer; Approve asks first (booking-details.tsx: BookingDetails, booking-actions.tsx: BookingActions) -> Approve in the chat
 # expects: an approval shows in the sheet at once, with Cancel booking in place of Approve and Reject (booking-actions.tsx: BookingActions, refresh.ts: refreshBooking) -> Approve in the chat
+# expects: Cancel booking in the sheet cancels the approved booking (booking-actions.tsx: BookingActions) -> Cancel in the chat
 # expects: the owner's View booking opens the request on the business side, and Back returns to the chat (booking-details.tsx: BookingDetails) -> View booking
 
 s=verify-business-messages
@@ -57,3 +58,12 @@ ui.sh shot "$EVIDENCE/request.png"
 adb shell input keyevent KEYCODE_BACK
 ui.sh wait 'text=Can we sail at night?' 'desc=Write a message' > /dev/null
 ui.sh gone "text=Booking #$id" > /dev/null
+
+step "Cancel in the chat" "Open the Booking sheet again and cancel the booking; the sheet shows Cancelled and nothing more to choose."
+ui.sh tap 'desc=Booking'
+ui.sh tap 'desc=Cancel booking'
+ui.sh tap 'text=CANCEL BOOKING'
+ui.sh wait 'text=Cancelled' > /dev/null
+test "$(ui.sh has 'desc=Cancel booking' && echo shown || echo absent)" = absent
+ui.sh shot "$EVIDENCE/cancelled.png"
+test "$(status)" = CANCELED

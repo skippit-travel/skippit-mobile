@@ -59,8 +59,10 @@ ui.sh wait 'text=Location' 'text=Lavrio' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
 ui.sh scroll 'text=Beam' > /dev/null
 ui.sh wait 'text=Length' 'text=12' > /dev/null
+for detail in 'Full batten' Engine 40 150 'Water tank' 300; do ui.sh scroll "text=$detail" > /dev/null; done
+ui.sh scroll 'text=Price for your dates' > /dev/null
 ui.sh scroll 'text=Total' > /dev/null
-ui.sh wait 'text=Full batten' 'text=Engine' 'text=40' 'text=150' 'text=300' 'text=Price for your dates' 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
+ui.sh wait 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
   "text=$(money "$(jq -r .commission <<< "$offer")")" 'text=VAT' "text=$(money "$(jq -r .vat <<< "$offer")")" "text=You won't be charged yet" > /dev/null
 ui.sh shot "$EVIDENCE/price.png"
 

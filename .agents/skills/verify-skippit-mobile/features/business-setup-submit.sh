@@ -3,7 +3,7 @@
 # covers: /business/listings/[id]/setup, /business/listings/[id]/availability, /business/listings
 # expects: Submit for Review on a complete listing asks for the identity card, and both sides are required (setup-form.tsx: onSubmit, identity-card-sheet.tsx: IdentityCardForm) -> Ask for the identity card
 # expects: a failed upload says so and keeps the photos; a listing the backend finds incomplete closes the sheet and says something is missing (identity-card-sheet.tsx: onSubmit, setup-form.tsx: SetupForm) -> Show failures
-# expects: the sent listing is under review, its availability opens, and Listings shows Pending confirmation (setup-form.tsx: SetupForm, listing-card.tsx: ListingCard) -> Send for review
+# expects: the sent listing is under review and its company approved, its availability opens, and Listings shows Pending confirmation (setup-form.tsx: SetupForm, listing-card.tsx: ListingCard) -> Send for review
 # deadline: 300
 
 s=verify-business-setup-submit
@@ -69,6 +69,7 @@ ui.sh tap 'desc=Submit'
 ui.sh wait 'text=Availability' 'desc=Next month' > /dev/null
 ui.sh shot "$EVIDENCE/availability.png"
 test "$(status)" = PENDING
+api.sh --as "$owner" GET "$listing" | jq -e '.values.company.status == "ACTIVE"' > /dev/null
 ui.sh tap 'desc=Navigate up'
 ui.sh wait 'text=Pending confirmation' 'text=We are reviewing your listing. Guests see it once we approve it.' > /dev/null
 ui.sh shot "$EVIDENCE/pending.png"

@@ -1,12 +1,13 @@
 # Set up a listing, step 1: your name, date of birth, phone and languages; leave and come back to the draft.
 # touches: src/components/business/setup/setup-form.tsx src/components/business/setup/setup-steps.tsx src/components/business/setup/personal-step.tsx src/components/general/birthday-field.tsx src/components/general/phone-field.tsx src/components/general/select-field.tsx src/components/general/field-frame.tsx src/utils/listing.ts src/app/business/listings/[id]/setup.tsx
 # covers: /business/listings/[id]/setup, /business/listings
+# expects: Back saves the step and returns to the one before (setup-form.tsx: SetupForm) -> Go back a step
 # expects: Edit on a draft opens its setup, the public name follows the name fields, and Save & Exit keeps the draft and goes to Listings (listing-card.tsx: ListingCard, personal-step.tsx: PersonalStep, setup-form.tsx: onExit) -> Save and exit
 # expects: when the draft cannot be saved, the step says so and keeps what was entered (setup-form.tsx: open) -> Show save failure
 # expects: Next saves and opens the next step; a step with missing fields is marked, and shows what is missing (setup-form.tsx: errorOf, setup-steps.tsx: SetupSteps) -> Show what is missing
 # expects: an impossible date, an age under 18 and a wrong phone are refused (birthday-field.tsx: BirthdayField, personal-step.tsx: PersonalStep) -> Refuse wrong values
 # expects: with the fields right the step is marked Complete (setup-steps.tsx: SetupSteps, select-field.tsx: SelectField, phone-field.tsx: PhoneField) -> Complete the step
-# deadline: 300
+# deadline: 360
 
 owner=verify-business-setup-personal-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Personal > /dev/null
@@ -102,3 +103,11 @@ ui.sh tap 'desc=Next'
 ui.sh wait 'desc=Personal Details, Complete' 'text=Profile photo' > /dev/null
 ui.sh shot "$EVIDENCE/complete.png"
 saved '.birthday == "1985-02-20" and .phone.rawValue == "6912345678" and [.languages[].description] == ["English"]'
+
+step "Go back a step" "Choose Back on the Profile step with a new description; Personal Details shows, and the draft has the description."
+ui.sh scroll 'desc=Description' > /dev/null
+ui.sh type 'desc=Description' 'Sailing since 2001'
+ui.sh scroll 'desc=Back' 12 > /dev/null
+ui.sh tap 'desc=Back'
+ui.sh wait 'desc=First name' > /dev/null
+saved '.bio == "Sailing since 2001"'

@@ -4,7 +4,7 @@
 # expects: Approve asks first, and Cancel keeps the request pending (booking-actions.tsx: BookingActions) -> Keep it pending
 # expects: when the backend refuses, the card says the booking could not be approved or rejected and keeps the request pending (booking-actions.tsx: BookingActions) -> Show failure
 # expects: approving charges the guest's authorized card, emails the guest and takes the request off the pending list (booking-actions.tsx: BookingActions, refresh.ts: refreshBooking) -> Approve
-# expects: Reject asks first, emails the guest and takes the request off the list (booking-actions.tsx: BookingActions) -> Reject
+# expects: the request's own screen offers Approve and Reject too; Reject asks first, emails the guest and shows the request as rejected, off the list (booking-actions.tsx: BookingActions, booking-screen.tsx: BookingScreen) -> Reject
 # expects: an approved booking offers Cancel booking on its request alone, which asks first, says so when it fails, and leaves the booking cancelled with nothing more to choose (booking-actions.tsx: BookingActions, business-booking-card.tsx: BusinessBookingCard) -> Cancel the booking
 # deadline: 240
 
@@ -66,10 +66,16 @@ transaction=$(db.sh "select braintree_id from skp_booking where id = $paid")
 curl -fsS "$stub/settles" | tee "$EVIDENCE/settles.json" | jq -e --arg t "$transaction" 'last == $t' > /dev/null
 wait_for 10 mailed
 
-step "Reject" "Reject the other request; nothing is left to answer, and the guest gets an email."
+step "Reject" "Open the other request and reject it; it shows as rejected, the list has nothing left to answer, and the guest gets an email."
 mails=$(mail.sh count "$client")
+ui.sh tap "desc~= #$unpaid$"
+ui.sh wait "text=Booking #$unpaid" 'desc=Approve' 'desc=Reject' > /dev/null
 ui.sh tap 'desc=Reject'
 ui.sh tap 'text=REJECT'
+ui.sh wait 'text=Rejected' > /dev/null
+test "$(ui.sh has 'desc~=^(Approve|Reject|Cancel booking)$' && echo shown || echo absent)" = absent
+ui.sh shot "$EVIDENCE/rejected.png"
+ui.sh tap 'desc=Navigate up'
 ui.sh wait 'text=Nothing to show' > /dev/null
 test "$(status "$unpaid")" = REJECTED
 wait_for 10 mailed
