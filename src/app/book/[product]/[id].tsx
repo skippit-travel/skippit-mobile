@@ -56,6 +56,7 @@ export default function BookScreen() {
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
+  const texts = overview?.requireApproval === false ? 'BookInstant' : 'BookRequest';
 
   async function onRequest() {
     if (!overview?.offer || !from || !to) return;
@@ -97,7 +98,7 @@ export default function BookScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Heading>{t('BookRequest.title')}</Heading>
+        <Heading>{t(`${texts}.title`)}</Heading>
         {unavailable && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
         {!unavailable && error && (
           <View style={styles.failedLoad}>
@@ -141,16 +142,16 @@ export default function BookScreen() {
               </ProductSection>
             )}
             <View style={styles.explanation}>
-              <Text style={styles.explanationTitle}>{t('BookRequest.explanation.title')}</Text>
-              <Text style={styles.explanationText}>{t('BookRequest.explanation.charge')}</Text>
+              <Text style={styles.explanationTitle}>{t(`${texts}.explanation.title`)}</Text>
+              <Text style={styles.explanationText}>{t(`${texts}.explanation.charge`)}</Text>
             </View>
           </>
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failure ? [t(failure === 'failed' ? 'BookRequest.failed' : 'app.book.unconfirmed')] : []} />
+        <Alert tone="error" messages={failure ? [t(failure === 'failed' ? `${texts}.failed` : 'app.book.unconfirmed')] : []} />
         <Button
-          label={t('BookRequest.submit')}
+          label={t(`${texts}.submit`)}
           disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
           onPress={onRequest}
         />
