@@ -40,8 +40,6 @@ Both are open today, and each can stop the app at review.
 - **Report and block.** Apple (guideline 1.2) and Google ask an app where people write to each
   other for a way to report a message or profile, to block a person, and for someone to act on it. The
   app has none. The reviewer may refuse the app for it.
-- **Links of the site in Greek** open the browser on an iPhone until the web app's
-  `.well-known/apple-app-site-association` lists its paths under `/el` too. On Android they open the app.
 - **A support page.** Apple wants a Support URL with a way to contact you. Today only the privacy
   policy has an address.
 
