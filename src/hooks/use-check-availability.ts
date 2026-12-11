@@ -1,7 +1,7 @@
 import useSWR, { mutate } from 'swr';
 import { paths } from '@/actions/paths';
 import { offerInEuros } from '@/utils/money';
-import type OfferDef from '@/utils/shapes/offer-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 export const refreshAvailability = (id: string) =>
   mutate(key => Array.isArray(key) && (key[0] === paths.availability || key[0] === paths.availabilityCheck(id)));
@@ -9,7 +9,11 @@ export const refreshAvailability = (id: string) =>
 export default function useCheckAvailability(id: string, from?: string, to?: string) {
   const { data: dates } = useSWR<string[]>([paths.availability, { product: id }]);
   const dated = !!from && !!to;
-  const { data: check, error, mutate } = useSWR<{ offer?: OfferDef }, Error>(dated ? [paths.availabilityCheck(id), { from, to }] : null);
+  const {
+    data: check,
+    error,
+    mutate,
+  } = useSWR<Api.AvailabilityCheckResponse, Error>(dated ? [paths.availabilityCheck(id), { from, to }] : null);
   return {
     isDayDisabled: (day: string) => !!dates && !dates.includes(day),
     offer: dated && check ? offerInEuros(check.offer) : undefined,

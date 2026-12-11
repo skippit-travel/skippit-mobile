@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "generate:api": "pnpm dlx openapi-typescript@7.13.0 ../skippit-backend/openapi.json --output src/utils/shapes/api-types.d.ts --root-types --root-types-no-schema-prefix"
   },
   "dependencies": {
     "@expo-google-fonts/montserrat": "^0.4.2",

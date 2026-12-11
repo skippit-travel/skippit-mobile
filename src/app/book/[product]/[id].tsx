@@ -25,6 +25,7 @@ import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatLongDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booking-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 type Params = { product: string; id: string; from?: string; to?: string; guests?: string; departure?: string };
 
@@ -49,7 +50,7 @@ export default function BookScreen() {
   } = useSWR<BookingOverviewDef, Error>(
     isAuthenticated && from && to && guests ? [paths.bookingsOverview, { product: id, from, to, guests, departure }] : null
   );
-  const { data: meInfo } = useSWR<{ isOwner?: boolean }>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
+  const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed'>();

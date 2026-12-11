@@ -1,6 +1,5 @@
-type PageDef<T> = {
-  content: T[];
-  page: { size: number; number: number; totalElements: number; totalPages: number };
-};
+import type * as Api from '@/utils/shapes/api-types';
+
+type PageDef<T> = { content: T[]; page: Api.PageMetadata };
 
 export default PageDef;

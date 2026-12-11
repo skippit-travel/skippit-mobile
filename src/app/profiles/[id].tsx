@@ -23,11 +23,11 @@ export default function SkipperProfileScreen() {
   const photo = profile.user?.photo?.small;
   const photos = profile.galleryPhotos?.filter(image => image.uploadType === 'GALLERY') ?? [];
   const qualifications = profile.qualifications ?? [];
-  const cv = profile.cv?.url;
+  const cv = profile.cv && 'url' in profile.cv ? profile.cv.url : undefined;
   const details = [
     {
       title: t('BusinessProfile.speaks'),
-      items: profile.languages?.map(language => ({ key: language.id, label: language.description })) ?? [],
+      items: profile.languages?.map(language => ({ key: language.id ?? '', label: language.description })) ?? [],
     },
     { title: t('BusinessProfile.licence-types'), items: profile.licenceTypes?.map(type => ({ key: type, label: t(type) })) ?? [] },
     { title: t('BusinessProfile.travels'), items: profile.areaGroups?.map(group => ({ key: group.id, label: t(group.code) })) ?? [] },

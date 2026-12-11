@@ -5,10 +5,11 @@ import { ApiError, backendFetch } from '@/actions/backend-client';
 import { paths } from '@/actions/paths';
 import { decodeJwt, isExpired } from '@/auth/jwt-utils';
 import { hasPushDevice, registerPushDevice, unregisterPushDevice } from '@/push/push-device';
+import type * as Api from '@/utils/shapes/api-types';
 
 type Jwt = { accessToken: string; expiration: number; authorities: string[]; userId: number };
-export type IdToken = { id: number; name?: string; username?: string };
-export type Tokens = { token_type: 'Bearer'; access_token: string; refresh_token?: string; id_token?: IdToken };
+export type IdToken = Api.IdToken;
+export type Tokens = Api.JwtToken;
 type AuthState = { initialized: boolean; jwt: Jwt | null; idToken: IdToken | null };
 
 const REFRESH_TOKEN_KEY = 'skippit.refresh-token';

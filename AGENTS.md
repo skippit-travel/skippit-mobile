@@ -8,9 +8,9 @@ Related repositories, usually checked out next to this one:
 - `../skippit-backend`: the Spring Boot backend. It owns every `/api`, `/authentication`,
   `/oauth` and `/chat` route. `docs/routing-and-auth.md` there describes the native client
   mode this app uses.
-- `../skippit-web`: the Next.js web app. Screens, types (`src/utils/shapes/`), API paths
-  (`src/actions/paths.ts`), English strings (`src/i18n/lang/i18n.en.ts`) and brand tokens are
-  copied from it and kept in sync by hand.
+- `../skippit-web`: the Next.js web app. Screens, API paths (`src/actions/paths.ts`), English
+  strings (`src/i18n/lang/i18n.en.ts`) and brand tokens are copied from it and kept in sync by
+  hand. Types are not: both apps generate them from the backend (see Conventions).
 
 Plans live in `.plans/`; the mobile plan is `.plans/2026-12-10-mobile-app.md`.
 
@@ -31,6 +31,7 @@ pnpm install
 pnpm lint            # ESLint (Expo's flat config plus this repo's rules)
 pnpm typecheck       # tsc --noEmit
 pnpm format          # Prettier
+pnpm generate:api    # rebuild the backend's types from ../skippit-backend/openapi.json
 pnpm start           # Metro for a development build already on a device
 pnpm android         # prebuild, build and install the development build, then start Metro
 ```
@@ -123,6 +124,11 @@ barrel files: import each module from its own path.
 - Read backend data with SWR: `useSWR(paths.x)` or `useSWR([paths.x, query])`, with the global
   fetcher. Write with `api.post`, `api.put` or `api.del`, then `mutate`. Call `fetch` only in
   `src/actions/backend-client.ts`.
+- Backend types come from `src/utils/shapes/api-types.d.ts`, generated from the backend's
+  `openapi.json`. Never edit it or copy a backend type by hand: write `Api.BookingResponse` after
+  `import type * as Api from '@/utils/shapes/api-types'`. The other files in `src/utils/shapes/`
+  name those types for the app. When the backend's API changes, run `pnpm generate:api` against
+  its branch and commit the result.
 - All user-visible text goes through `const { t } = useI18n()`. Keys copied from the web app
   keep their names; text only the app shows gets keys under `app.`.
 - Style with `StyleSheet` and the tokens in `src/styles/theme.ts`, never raw colors: colors
