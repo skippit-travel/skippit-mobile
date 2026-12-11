@@ -109,7 +109,7 @@ Skippit is free to download. You pay for the trips you book.
 | Google Play | 2 to 8 phone screenshots | the Android emulator, 1080 × 1920 |
 | App Store | 1 to 10 of an iPhone with the Dynamic Island, 1179 × 2556 or 1206 × 2622 pixels | the TestFlight build on such an iPhone (15, 15 Pro, 16, 16 Pro or 17): hold the side button and volume up |
 
-Apple refuses screenshots that show Android. Upload them in this order, and leave the last three
+If App Store Connect asks for a larger size too, take them on a Plus or Pro Max. Apple refuses screenshots that show Android. Upload them in this order, and leave the last three
 out if they do not fit:
 
 1. Search: skippers free on the chosen dates
