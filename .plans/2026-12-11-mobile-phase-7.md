@@ -67,7 +67,8 @@ and are not committed.
 ## Out of scope
 
 - Anything that logs in to or uploads to Expo, Apple, Google or Meta.
-- The features the web app gained meanwhile: instant booking, rejection reasons, guest
+- The features the web app gained meanwhile: instant booking (but for the texts that told a guest
+  they would not be charged yet), rejection reasons, guest
   cancellation and refunds, reviews, yacht and skipper trips, unread badges.
 - iOS builds and iOS screenshots, which need a Mac or EAS.
 

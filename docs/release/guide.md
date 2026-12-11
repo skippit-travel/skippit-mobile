@@ -290,6 +290,7 @@ The app has no over-the-air updates: every change goes through a build.
 | What you see | What to do |
 | --- | --- |
 | `Your working tree is dirty` or `Commit all changes` | commit, then run the command again |
+| `eas submit` says `Package not found` (Google Play) | on <https://expo.dev>, open the build and **Download** the `.aab`; in Play Console, **Internal testing > Create new release > Upload**, then **Next > Save as draft**. The next upload goes through `eas submit` |
 | The log-in button of Google says it could not log you in, Android | the SHA-1 of the key that signed that build is missing in Google (Part 6). A build from Google Play needs Google Play's SHA-1 |
 | A link opens the browser | the `.well-known` pages (Part 7) must be right **before** the app is installed: fix them, delete the app and install it again |
 | No notifications, Android | Part 3, steps 2 to 4, then a new build |
