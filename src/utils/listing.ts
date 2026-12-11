@@ -22,7 +22,7 @@ const companyDraft = (company?: CompanyDef) =>
 
 export const draftOf = (
   { firstName, lastName, birthday, phone, languages, bio, regions, areaGroups, licenceTypes, qualifications, company }: ListingDef,
-  step: SetupStep
+  step: ListingDef['step']
 ) => ({
   step,
   types: ['SKIPPER'],

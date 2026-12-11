@@ -68,20 +68,20 @@ const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
   );
 };
 
-type Props = { id: string; qualifications?: QualificationAssocDef[]; options: QualificationDef[]; onChange: () => Promise<unknown> };
+type Props = {
+  id: string;
+  qualifications?: QualificationAssocDef[];
+  options: QualificationDef[];
+  onAdded: () => Promise<unknown>;
+  onRemove: (qualificationId: number) => Promise<unknown>;
+};
 
-const ListingQualifications = ({ id, qualifications = [], options, onChange }: Props) => {
+const ListingQualifications = ({ id, qualifications = [], options, onAdded, onRemove }: Props) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
   const [adding, setAdding] = useState<Kind>();
   const held = qualifications.map(({ qualification }) => qualification?.id);
   const onClose = () => setAdding(undefined);
-
-  const onRemove = (qualificationId: number) =>
-    save(async () => {
-      await api.del(paths.businessSkipperQualification(id, qualificationId));
-      await onChange();
-    }, 'listing.save.failed');
 
   return (
     <View style={styles.block}>
@@ -94,7 +94,7 @@ const ListingQualifications = ({ id, qualifications = [], options, onChange }: P
             <TextLink
               accessibilityLabel={t('listing.crew.licence.remove', { name })}
               disabled={saving}
-              onPress={() => onRemove(qualificationId)}
+              onPress={() => save(() => onRemove(qualificationId), 'listing.save.failed')}
             >
               {t('app.remove')}
             </TextLink>
@@ -111,7 +111,7 @@ const ListingQualifications = ({ id, qualifications = [], options, onChange }: P
             kind={adding}
             options={options.filter(option => option.type === (adding === 'licence' ? 'LICENCE' : 'GENERIC') && !held.includes(option.id))}
             onAdded={async () => {
-              await onChange();
+              await onAdded();
               onClose();
             }}
           />
