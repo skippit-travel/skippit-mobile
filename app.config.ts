@@ -148,10 +148,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-router', { sitemap: false }],
     ['expo-dev-client', { addGeneratedScheme: isLocal }],
     ['expo-secure-store', { faceIDPermission: false }],
-    [
-      'expo-notifications',
-      { icon: './assets/images/notification-icon.png', color: '#cc3604', mode: isLocal ? 'development' : 'production' },
-    ],
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: '#cc3604' }],
     ['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidApiKey }],
     [
       'expo-image-picker',
