@@ -3,6 +3,7 @@ type SettingsDef = {
   firstName?: string;
   lastName?: string;
   passwordLastChanged?: string;
+  hasPassword?: boolean;
 };
 
 export default SettingsDef;

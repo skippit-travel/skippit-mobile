@@ -19,11 +19,11 @@ function errorKey(err: unknown) {
   if (!(err instanceof ApiError)) return 'settings.personal.save.failed';
   if (err.status === 409) return 'settings.personal.email.409';
   const { error } = (err.data ?? {}) as { error?: string };
-  if (error === 'error.email.change.password.not.match') return 'settings.personal.email.password.wrong';
+  if (error === 'error.email.change.password.not.match') return 'settings.change.password.old.wrong';
   return 'settings.personal.save.failed';
 }
 
-const EmailForm = ({ email }: SettingsDef) => {
+const EmailForm = ({ email, hasPassword }: SettingsDef) => {
   const { t } = useI18n();
   const navigation = useNavigation();
   const [error, setError] = useState<string>();
@@ -32,7 +32,7 @@ const EmailForm = ({ email }: SettingsDef) => {
     const errors: FormErrors<EmailValues> = {};
     if (!values.email) errors.email = 'RegisterForm.email.required';
     else if (!isEmail(values.email)) errors.email = 'RegisterForm.email.invalid';
-    if (email && !values.password) errors.password = 'settings.change.password.old.required';
+    if (hasPassword && !values.password) errors.password = 'settings.change.password.old.required';
     return errors;
   }
 
@@ -59,7 +59,7 @@ const EmailForm = ({ email }: SettingsDef) => {
         keyboardType="email-address"
         autoComplete="email"
       />
-      {email && (
+      {hasPassword && (
         <TextField
           label={t('settings.change.password.old')}
           value={values.password}

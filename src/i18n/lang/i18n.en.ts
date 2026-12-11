@@ -85,8 +85,6 @@ const en = {
   'settings.name': 'Name',
   'settings.email': 'Email',
   'settings.personal.email.409': 'There is already an account with this email',
-  'settings.personal.email.password.wrong':
-    'Your current password is not correct. If you never set one, log out and choose “Forgot password”.',
   'settings.personal.save.failed': 'Your change could not be saved. Please try again.',
   'settings.change.password': 'Change password',
   'settings.change.password.last': 'Last changed %{date}',
