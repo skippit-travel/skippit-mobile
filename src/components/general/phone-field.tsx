@@ -14,7 +14,7 @@ const PhoneField = ({ label, value, error, onChange }: Props) => {
   const { t } = useI18n();
   const dialCode = digits(value?.dialCode ?? GREECE);
   const rawValue = value?.rawValue ?? '';
-  const change = (code: string, number: string) => onChange({ dialCode: code, rawValue: number, value: code + number });
+  const change = (code: string, number: string) => onChange({ dialCode: code, rawValue: number, value: number && code + number });
   return (
     <View style={styles.row}>
       <View style={styles.code}>

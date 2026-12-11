@@ -4,11 +4,13 @@
 # expects: an owner with an approved company chooses it from a list, without those they deleted, and sees its details without a form (company-step.tsx: CompanyStep) -> Choose the approved company
 # expects: Add new company opens an empty form, and the draft keeps the new company (company-step.tsx: CompanyStep, listing.ts: draftOf) -> Add another company
 # expects: the approved company can be chosen again in place of the new one (company-step.tsx: CompanyStep) -> Choose it again
-# deadline: 240
+# expects: the step says when the companies cannot load, with a way to try again (company-step.tsx: CompanyStep) -> Choose the approved company
+# expects: a company deleted since is no longer the draft's company (setup-form.tsx: SetupForm) -> Drop a deleted company
+# deadline: 300
 
 s=verify-business-company-${EPOCHSECONDS: -5}
 owner=$s-owner@example.com
-cleanup() { skipper.sh delete "$s" > /dev/null || true; }
+cleanup() { fault.sh stop; skipper.sh delete "$s" > /dev/null || true; }
 skipper.sh create "$s" > /dev/null
 skipper.sh delete "$s" > /dev/null
 id=$(api.sh --as "$owner" POST /api/business/listings/skippers | jq -er .id)
@@ -16,7 +18,7 @@ deleted=$(api.sh --as "$owner" POST /api/companies '{"brandName":"Deleted Sailin
 api.sh --as "$owner" DELETE "/api/companies/$deleted" > /dev/null
 company() { api.sh --as "$owner" GET "/api/business/listings/skippers/$id" | jq -r '.values.company | "\(.registeredName)|\(.status)"'; }
 
-step "Choose the approved company" "Log in and open the setup's Company Details step; choose the approved company. Its details show, with no field to change them, and Save & Exit keeps it."
+step "Choose the approved company" "Log in and open the setup's Company Details step; the companies do not load at first, and Try again brings them. Choose the approved company. Its details show, with no field to change them, and Save & Exit keeps it."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -25,8 +27,13 @@ ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Personal & Security' > /dev/null
 app.sh open business/listings
+fault.sh start GET /api/companies 500 GET /api/companies 500
 ui.sh tap 'text=Edit'
 ui.sh tap 'desc=Company Details'
+ui.sh wait 'text=Try again' > /dev/null
+ui.sh shot "$EVIDENCE/companies-failed.png"
+fault.sh stop
+ui.sh tap 'text=Try again'
 ui.sh tap 'desc=Company, Select a company'
 ui.sh wait "desc=$s Sailing" > /dev/null
 test "$(ui.sh has 'desc=Deleted Sailing' && echo shown || echo absent)" = absent
@@ -53,8 +60,9 @@ ui.sh scroll 'desc=Save & Exit' 12 > /dev/null
 ui.sh tap 'desc=Save & Exit'
 ui.sh wait 'text=Draft' > /dev/null
 test "$(company)" = 'Second Company|DRAFT'
+second=$(api.sh --as "$owner" GET /api/companies | jq -er '.[] | select(.registeredName == "Second Company") | .id')
 
-step "Choose it again" "Open the step again; the new company's form shows. Choose the approved company and leave with Save & Exit; the draft has it again."
+step "Choose it again" "Open the step again; the new company's form shows. Choose the approved company; its details take the form's place."
 ui.sh tap 'text=Edit'
 ui.sh tap 'desc~=^Company Details'
 ui.sh wait 'desc=Company, Second Company' 'desc=Registered name' > /dev/null
@@ -62,6 +70,18 @@ test "$(ui.sh text 'desc=Registered name')" = 'Second Company'
 ui.sh tap 'desc=Company, Second Company'
 ui.sh tap "desc=$s Sailing"
 ui.sh wait 'text=Company details' > /dev/null
+
+step "Drop a deleted company" "Go back without saving, delete the new company elsewhere and open the step again; no company is chosen and no form shows. Choose the approved company and leave with Save & Exit; the draft has it."
+ui.sh tap 'desc=Navigate up'
+ui.sh wait 'text=Draft' > /dev/null
+api.sh --as "$owner" DELETE "/api/companies/$second" > /dev/null
+ui.sh tap 'text=Edit'
+ui.sh tap 'desc~=^Company Details'
+ui.sh wait 'desc=Company, Select a company' > /dev/null
+test "$(ui.sh has 'desc=Registered name' && echo shown || echo absent)" = absent
+ui.sh shot "$EVIDENCE/dropped.png"
+ui.sh tap 'desc=Company, Select a company'
+ui.sh tap "desc=$s Sailing"
 ui.sh scroll 'desc=Save & Exit' > /dev/null
 ui.sh tap 'desc=Save & Exit'
 ui.sh wait 'text=Draft' > /dev/null

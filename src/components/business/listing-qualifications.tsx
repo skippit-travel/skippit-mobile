@@ -21,7 +21,7 @@ type Kind = 'licence' | 'qualification';
 
 const OTHER = 0;
 
-type FormProps = { id: string; kind: Kind; options: QualificationDef[]; onAdded: () => Promise<unknown> };
+type FormProps = { id: string; kind: Kind; options: QualificationDef[]; onAdded: (held: QualificationAssocDef[]) => Promise<unknown> };
 
 const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
   const { t } = useI18n();
@@ -36,8 +36,8 @@ const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
     save(async () => {
       if (!photo) return;
       const title: Record<string, string> = isOther ? { other: other.trim() } : { qualification: String(chosen) };
-      await api.post(paths.businessSkipperQualifications(id), formOf({ ...title, file: await photoFile(photo), meta: '{}' }));
-      await onAdded();
+      const form = formOf({ ...title, file: await photoFile(photo), meta: '{}' });
+      await onAdded(await api.post<QualificationAssocDef[]>(paths.businessSkipperQualifications(id), form));
     }, 'upload.failed');
 
   return (
@@ -72,7 +72,7 @@ type Props = {
   id: string;
   qualifications?: QualificationAssocDef[];
   options: QualificationDef[];
-  onAdded: () => Promise<unknown>;
+  onAdded: (held: QualificationAssocDef[]) => Promise<unknown>;
   onRemove: (qualificationId: number) => Promise<unknown>;
 };
 
@@ -110,8 +110,8 @@ const ListingQualifications = ({ id, qualifications = [], options, onAdded, onRe
             id={id}
             kind={adding}
             options={options.filter(option => option.type === (adding === 'licence' ? 'LICENCE' : 'GENERIC') && !held.includes(option.id))}
-            onAdded={async () => {
-              await onAdded();
+            onAdded={async added => {
+              await onAdded(added);
               onClose();
             }}
           />

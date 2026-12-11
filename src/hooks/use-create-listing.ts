@@ -12,9 +12,8 @@ export default function useCreateListing() {
     error,
     create: () =>
       save(async () => {
-        const { id } = await api.post<{ id: number }>(paths.businessSkippers);
-        // the business role came with the listing, and only a new access token carries it
-        await refreshToken();
+        // the business role comes with the listing and only a new access token carries it, and an answer that got lost may hide a listing
+        const { id } = await api.post<{ id: number }>(paths.businessSkippers).finally(refreshToken);
         refreshListings();
         router.push({ pathname: '/business/listings/[id]/setup', params: { id: String(id) } });
       }, 'app.listing.create.failed'),

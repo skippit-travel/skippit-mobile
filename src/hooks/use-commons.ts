@@ -5,7 +5,7 @@ import type CommonsDef from '@/utils/shapes/commons-def';
 
 export default function useCommons() {
   const { t } = useI18n();
-  const { data } = useSWR<CommonsDef>(paths.commons);
+  const { data } = useSWR<CommonsDef>(paths.commons, { shouldRetryOnError: true });
   return {
     languages: data?.languages.map(({ id, description }) => ({ value: id, label: description })) ?? [],
     regions: data?.regions.map(({ id, name }) => ({ value: id, label: name })) ?? [],

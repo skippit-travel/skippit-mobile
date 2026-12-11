@@ -37,6 +37,7 @@ export const paths = {
   businessSkipperPhone: (id: string) => `${skipper(id)}/phone`,
   businessSkipperBirth: (id: string) => `${skipper(id)}/birth`,
   businessSkipperQualifications: (id: string) => `${skipper(id)}/qualifications`,
+  businessSkipperQualification: (id: string, qualificationId: number) => `${skipper(id)}/qualifications/${qualificationId}`,
   businessSkipperAvailability: (id: string) => `${skipper(id)}/availability`,
   businessSkipperAvailabilityDates: (id: string) => `${skipper(id)}/availability/dates`,
   businessBookings: '/api/business/bookings',

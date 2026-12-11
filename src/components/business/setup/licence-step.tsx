@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { mutate } from 'swr';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import ListingQualifications from '@/components/business/listing-qualifications';
@@ -7,18 +8,20 @@ import type { StepProps } from '@/components/business/setup/step-props';
 import CheckboxField from '@/components/general/checkbox-field';
 import useCommons from '@/hooks/use-commons';
 import useI18n from '@/i18n/use-i18n';
-import { draftOf } from '@/utils/listing';
 import { licenceTypes } from '@/utils/search';
+import type { ListingResponse, QualificationAssocDef } from '@/utils/shapes/listing-def';
 
-const LicenceStep = ({ id, values, errorOf, change, reload }: StepProps) => {
+const LicenceStep = ({ id, values, errorOf, change }: StepProps) => {
   const { t } = useI18n();
   const { qualifications: options } = useCommons();
   const chosen = values.licenceTypes ?? [];
 
+  const store = (qualifications: QualificationAssocDef[] = []) =>
+    mutate<ListingResponse>(paths.businessSkipper(id), listing => listing && { ...listing, values: { ...listing.values, qualifications } });
+
   async function onRemove(qualificationId: number) {
-    const qualifications = values.qualifications?.filter(held => held.id !== qualificationId);
-    await api.put(paths.businessSkipper(id), draftOf({ ...values, qualifications }, values.step));
-    await reload();
+    await api.del(paths.businessSkipperQualification(id, qualificationId));
+    await store(values.qualifications?.filter(held => held.id !== qualificationId));
   }
 
   return (
@@ -42,7 +45,7 @@ const LicenceStep = ({ id, values, errorOf, change, reload }: StepProps) => {
         description={t('listing.crew.licence.qualifications.description')}
         error={errorOf('qualifications')}
       >
-        <ListingQualifications id={id} qualifications={values.qualifications} options={options} onAdded={reload} onRemove={onRemove} />
+        <ListingQualifications id={id} qualifications={values.qualifications} options={options} onAdded={store} onRemove={onRemove} />
       </ListingSection>
     </View>
   );

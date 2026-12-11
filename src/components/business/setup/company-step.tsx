@@ -1,21 +1,25 @@
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import CompanyForm from '@/components/business/company-form';
 import ListingSection from '@/components/business/listing-section';
 import type { StepProps } from '@/components/business/setup/step-props';
 import Button from '@/components/general/button';
+import RequestFailed from '@/components/general/request-failed';
 import SelectField from '@/components/general/select-field';
 import FactList from '@/components/product/fact-list';
 import useCompanies from '@/hooks/use-companies';
 import useI18n from '@/i18n/use-i18n';
-import { space } from '@/styles/theme';
+import { colors, space } from '@/styles/theme';
 import { phoneText } from '@/utils/listing';
 
 const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }: StepProps) => {
   const { t } = useI18n();
-  const { companies = [], isLoading } = useCompanies();
+  const { companies, error, mutate } = useCompanies();
+  if (!companies && error) return <RequestFailed onRetry={() => mutate()} style={styles.step} />;
+  if (!companies) return <ActivityIndicator color={colors.primary} style={styles.step} />;
+
   const approved = company?.status === 'ACTIVE';
   const isNew = company !== undefined && !company.id;
-  const editable = (!isLoading && !companies.length) || isNew || company?.status === 'DRAFT';
+  const editable = !companies.length || isNew || company?.status === 'DRAFT';
   const others = companies.some(({ id: other, status }) => status === 'ACTIVE' || other !== company?.id);
 
   return (
@@ -26,7 +30,7 @@ const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }
           placeholder={t('listing.crew.company.select')}
           options={companies.map(({ id: value, brandName, registeredName }) => ({
             value,
-            label: brandName ?? registeredName ?? `#${value}`,
+            label: brandName || registeredName || t('settings.company.fallback', { id: value }),
           }))}
           value={company?.id ? [company.id] : []}
           error={errorOf('company')}

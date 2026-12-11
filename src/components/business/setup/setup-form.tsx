@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import { router, useNavigation } from 'expo-router';
 import { mutate } from 'swr';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
@@ -28,13 +28,16 @@ type Props = { id: string; listing: ListingResponse; reload: () => Promise<unkno
 
 const SetupForm = ({ id, listing, reload }: Props) => {
   const { t } = useI18n();
+  const navigation = useNavigation();
   const { saving, error, save } = useSaving();
   const { companies } = useCompanies();
   const [current, setCurrent] = useState(0);
   const [changes, setChanges] = useState<Partial<ListingDef>>({});
   const [incomplete, setIncomplete] = useState(false);
   const [identity, setIdentity] = useState(false);
-  const values = { ...listing.values, ...changes };
+  const { company: storedCompany, ...storedRest } = listing.values;
+  const stored = storedCompany?.status === 'DELETED' ? storedRest : listing.values;
+  const values: ListingDef = { ...stored, ...changes };
   const visited = setupSteps.findIndex(({ step }) => step === listing.values.step);
   const { step, title } = setupSteps[current];
   const last = current === setupSteps.length - 1;
@@ -42,10 +45,11 @@ const SetupForm = ({ id, listing, reload }: Props) => {
 
   function errorOf(path: string) {
     const code = listing.errors[step]?.[path];
-    return code && valueAt(values, path) === valueAt(listing.values, path) ? `listing.crew.${step}.${path}.${code}` : undefined;
+    return code && valueAt(values, path) === valueAt(stored, path) ? `listing.crew.${step}.${path}.${code}` : undefined;
   }
 
   async function saveDraft(reached: number) {
+    Keyboard.dismiss();
     setIncomplete(false);
     const company = values.company ?? (companies?.length === 0 ? {} : undefined);
     const draft = draftOf({ ...values, company }, setupSteps[Math.max(visited, reached)].step);
@@ -62,7 +66,7 @@ const SetupForm = ({ id, listing, reload }: Props) => {
   }
 
   async function onExit() {
-    if (await save(() => saveDraft(current), 'listing.save.failed')) router.dismissTo('/business/listings');
+    if ((await save(() => saveDraft(current), 'listing.save.failed')) && navigation.isFocused()) router.dismissTo('/business/listings');
   }
 
   const onSubmit = () =>
@@ -81,16 +85,16 @@ const SetupForm = ({ id, listing, reload }: Props) => {
         disabled={saving}
         onOpen={target => open(setupSteps.findIndex(item => item.step === target))}
       />
-      <StepForm
-        id={id}
-        values={values}
-        errorOf={errorOf}
-        change={fields => setChanges(latest => ({ ...latest, ...fields }))}
-        changeCompany={fields =>
-          setChanges(latest => ({ ...latest, company: { ...(latest.company ?? listing.values.company), ...fields } }))
-        }
-        reload={reload}
-      />
+      <View pointerEvents={saving ? 'none' : 'auto'}>
+        <StepForm
+          id={id}
+          values={values}
+          errorOf={errorOf}
+          change={fields => setChanges(latest => ({ ...latest, ...fields }))}
+          changeCompany={fields => setChanges(latest => ({ ...latest, company: { ...(latest.company ?? values.company), ...fields } }))}
+          reload={reload}
+        />
+      </View>
       <View style={styles.actions}>
         <Alert tone="error" messages={error ? [t(error)] : incomplete ? [t('app.setup.incomplete')] : []} />
         {last ? (
@@ -116,7 +120,7 @@ const SetupForm = ({ id, listing, reload }: Props) => {
           setIdentity(false);
           mutate(paths.companies);
           refreshListings();
-          router.replace({ pathname: '/business/listings/[id]/availability', params: { id } });
+          if (navigation.isFocused()) router.replace({ pathname: '/business/listings/[id]/availability', params: { id } });
         }}
       />
     </AuthScreen>

@@ -71,9 +71,11 @@ export default function ProfileScreen() {
         {authorities.includes('BUSINESS_AUTHORITY') ? (
           <Button variant="outline" label={t('header.user.menu.dashboard')} onPress={() => router.push('/business')} />
         ) : (
-          <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating} />
+          <>
+            <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating} />
+            <Alert tone="error" messages={createError ? [t(createError)] : []} />
+          </>
         )}
-        <Alert tone="error" messages={createError ? [t(createError)] : []} />
         <Button variant="outline" label={t('settings.personal.security.title')} onPress={() => router.push('/settings/personal')} />
         <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>
