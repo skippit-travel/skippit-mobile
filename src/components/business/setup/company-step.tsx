@@ -21,6 +21,20 @@ const CompanyStep = ({ id, values: { company }, saving, save, errorOf, change, c
   const isNew = company !== undefined && !company.id;
   const editable = !companies.length || isNew || company?.status === 'DRAFT';
   const others = companies.some(({ id: other, status }) => status === 'ACTIVE' || other !== company?.id);
+  const details = {
+    registeredName: company?.registeredName,
+    brandName: company?.brandName,
+    country: company?.country?.name,
+    city: company?.city,
+    state: company?.state,
+    zip: company?.zip,
+    address: company?.address,
+    phone: phoneText(company?.phone),
+    email: company?.email,
+    vatCode: company?.vatCode,
+    vatNumber: company?.vatNumber,
+    directorName: company?.directorName,
+  };
 
   return (
     <View style={styles.step}>
@@ -52,23 +66,13 @@ const CompanyStep = ({ id, values: { company }, saving, save, errorOf, change, c
         />
       )}
       {approved && (
-        <ListingSection title={t('CrewListingCompanyPreview.title')}>
-          <FactList
-            facts={[
-              { label: t('CrewListingCompanyPreview.registeredName'), value: company.registeredName },
-              { label: t('CrewListingCompanyPreview.brandName'), value: company.brandName },
-              { label: t('CrewListingCompanyPreview.country'), value: company.country?.name },
-              { label: t('CrewListingCompanyPreview.city'), value: company.city },
-              { label: t('CrewListingCompanyPreview.state'), value: company.state },
-              { label: t('CrewListingCompanyPreview.zip'), value: company.zip },
-              { label: t('CrewListingCompanyPreview.address'), value: company.address },
-              { label: t('CrewListingCompanyPreview.phone'), value: phoneText(company.phone) },
-              { label: t('CrewListingCompanyPreview.email'), value: company.email },
-              { label: t('CrewListingCompanyPreview.vatCode'), value: company.vatCode },
-              { label: t('CrewListingCompanyPreview.vatNumber'), value: company.vatNumber },
-              { label: t('CrewListingCompanyPreview.directorName'), value: company.directorName },
-            ]}
-          />
+        <ListingSection
+          title={t('CrewListingCompanyPreview.title')}
+          error={Object.keys(details)
+            .map(field => errorOf(`company.${field}`))
+            .find(Boolean)}
+        >
+          <FactList facts={Object.entries(details).map(([field, value]) => ({ label: t(`CrewListingCompanyPreview.${field}`), value }))} />
         </ListingSection>
       )}
     </View>

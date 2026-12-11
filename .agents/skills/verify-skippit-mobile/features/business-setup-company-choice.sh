@@ -6,7 +6,8 @@
 # expects: the approved company can be chosen again in place of the new one (company-step.tsx: CompanyStep) -> Choose it again
 # expects: the step says when the companies cannot load, with a way to try again (company-step.tsx: CompanyStep) -> Choose the approved company
 # expects: a company deleted since is no longer the draft's company (setup-form.tsx: SetupForm) -> Drop a deleted company
-# deadline: 300
+# expects: what is wrong with the approved company shows below its details (company-step.tsx: CompanyStep) -> Name the company's error
+# deadline: 360
 
 s=verify-business-company-${EPOCHSECONDS: -5}
 owner=$s-owner@example.com
@@ -86,3 +87,13 @@ ui.sh scroll 'desc=Save & Exit' > /dev/null
 ui.sh tap 'desc=Save & Exit'
 ui.sh wait 'text=Draft' > /dev/null
 test "$(company)" = "$s Sailing Ltd|ACTIVE"
+
+step "Name the company's error" "Give the approved company a phone with three digits elsewhere, open the step again and choose Submit for Review; the step says the phone is not valid."
+approved=$(api.sh --as "$owner" GET /api/companies | jq -ec '.[] | select(.status == "ACTIVE") | .phone = {dialCode: "30", rawValue: "123", value: "30123"}')
+api.sh --as "$owner" PUT /api/companies "$approved" > /dev/null
+ui.sh tap 'text=Edit'
+ui.sh tap 'desc~=^Company Details'
+ui.sh scroll 'desc=Submit for Review' > /dev/null
+ui.sh tap 'desc=Submit for Review'
+ui.sh wait 'text=Something is missing. Open the steps marked with “!” to complete them.' 'text=Phone is not valid' > /dev/null
+ui.sh shot "$EVIDENCE/company-error.png"

@@ -1,8 +1,9 @@
 # Submit a listing again when the answer to the first try got lost on the way.
-# touches: src/components/business/setup/identity-card-sheet.tsx src/components/business/setup/setup-form.tsx
+# touches: src/app/business/listings/[id]/setup.tsx src/components/business/setup/identity-card-sheet.tsx src/components/business/setup/setup-form.tsx
 # covers: /business/listings/[id]/setup, /business/listings/[id]/availability
 # expects: a try whose answer does not come within 30 seconds counts as failed (identity-card-sheet.tsx: IdentityCardForm) -> Lose the answer
-# expects: sending a listing that was sent already goes on as sent, in place of saying something is missing (identity-card-sheet.tsx: onSubmit) -> Send again
+# expects: sending a listing that was sent already goes on as sent, in place of saying something is missing (setup.tsx: SetupScreen) -> Send again
+# expects: closing the sheet of a listing that was sent already leaves the setup too (setup-form.tsx: closeIdentity) -> Close the sheet
 # deadline: 300
 
 s=verify-business-setup-again
@@ -56,3 +57,16 @@ step "Send again" "Choose Submit again; the listing's availability opens."
 ui.sh tap 'desc=Submit'
 ui.sh wait 'text=Availability' 'desc=Next month' > /dev/null
 ui.sh shot "$EVIDENCE/availability.png"
+
+step "Close the sheet" "Open the sheet for the listing as a draft again in a restarted app, then send it behind the app's back and close the sheet; the availability opens."
+db.sh "update skp_product set status = 'DRAFT' where id = $id" > /dev/null
+app.sh restart
+app.sh open business/listings
+ui.sh tap 'text=Edit'
+ui.sh wait 'desc=First name' > /dev/null
+ui.sh tap 'desc~=^Company Details'
+ui.sh wait 'text=Company details' > /dev/null
+submit
+db.sh "update skp_product set status = 'PENDING' where id = $id" > /dev/null
+ui.sh tap 'desc=Close'
+ui.sh wait 'text=Availability' 'desc=Next month' > /dev/null

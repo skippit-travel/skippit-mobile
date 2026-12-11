@@ -77,6 +77,12 @@ const SetupForm = ({ id, listing, reload }: Props) => {
       else setIdentity(true);
     }, 'listing.save.failed');
 
+  function closeIdentity() {
+    setIdentity(false);
+    reload();
+    refreshListings();
+  }
+
   return (
     <AuthScreen key={step} title={t(title)}>
       <SetupSteps
@@ -113,11 +119,10 @@ const SetupForm = ({ id, listing, reload }: Props) => {
       <IdentityCardSheet
         id={id}
         visible={identity}
-        onClose={() => setIdentity(false)}
+        onClose={closeIdentity}
         onRefused={() => {
-          setIdentity(false);
+          closeIdentity();
           setIncomplete(true);
-          reload();
         }}
         onSent={() => {
           setIdentity(false);

@@ -33,7 +33,7 @@ export default function AvailabilityScreen() {
   const { saving, error, save } = useSaving();
   const [days, setDays] = useState(noDays);
   const [from, to] = days;
-  const prices = new Map(data?.dates?.map(({ date, amountFinal }) => [date, `€${amountFinal / 100}`]));
+  const prices = new Map(data?.dates?.map(({ date, amountFinal }) => [date, `€${(amountFinal / 100).toFixed(amountFinal % 100 ? 2 : 0)}`]));
 
   const change = (request: () => Promise<unknown>) =>
     save(async () => {
@@ -89,7 +89,7 @@ export default function AvailabilityScreen() {
               </View>
             )}
           </DateRangeCalendar>
-          {from && to && (
+          {from && to && !saving && (
             <DailyPriceSheet
               from={from}
               to={to}
