@@ -41,7 +41,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AreaGroupDto"];
+                    "application/json": components["schemas"]["AdminAreaGroupDto"];
                 };
             };
             responses: {
@@ -81,7 +81,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AreaGroupDto"];
+                    "application/json": components["schemas"]["AdminAreaGroupDto"];
                 };
             };
             responses: {
@@ -235,6 +235,41 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1157,7 +1192,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["QualificationDto"];
+                    "application/json": components["schemas"]["AdminQualificationDto"];
                 };
             };
             responses: {
@@ -1197,7 +1232,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["QualificationDto"];
+                    "application/json": components["schemas"]["AdminQualificationDto"];
                 };
             };
             responses: {
@@ -1392,7 +1427,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["SkippitSettings"];
+                    "application/json": components["schemas"]["SkippitSettingsDto"];
                 };
             };
             responses: {
@@ -1449,7 +1484,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["TagDto"];
+                    "application/json": components["schemas"]["AdminTagDto"];
                 };
             };
             responses: {
@@ -1489,7 +1524,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["TagDto"];
+                    "application/json": components["schemas"]["AdminTagDto"];
                 };
             };
             responses: {
@@ -2282,7 +2317,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["SkipperListingDto"];
+                    "application/json": components["schemas"]["SkipperDraftDto"];
                 };
             };
             responses: {
@@ -2464,7 +2499,29 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
+        delete: {
+            parameters: {
+                query: {
+                    startDate: string;
+                    endDate: string;
+                };
+                header?: never;
+                path: {
+                    skipperId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3075,7 +3132,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CompanyDetailsDto"];
+                    "application/json": components["schemas"]["CompanyUpdateDto"];
                 };
             };
             responses: {
@@ -3099,7 +3156,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CompanyDetailsDto"];
+                    "application/json": components["schemas"]["CompanyCreateDto"];
                 };
             };
             responses: {
@@ -3131,9 +3188,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: {
+                query: {
                     crewId?: number;
-                    meta?: string;
+                    meta: string;
                 };
                 header?: never;
                 path?: never;
@@ -3225,8 +3282,8 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: {
-                    meta?: string;
+                query: {
+                    meta: string;
                 };
                 header?: never;
                 path: {
@@ -3336,6 +3393,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PagedModelConversationResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": number;
                     };
                 };
             };
@@ -3602,7 +3694,26 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: {
+            parameters: {
+                query: {
+                    token: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post: {
             parameters: {
                 query?: never;
@@ -3678,9 +3789,7 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": Record<string, never>;
-                    };
+                    content?: never;
                 };
             };
         };
@@ -5137,6 +5246,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminAreaGroupDto: {
+            code?: string;
+            status?: components["schemas"]["Status"];
+        };
         AdminAreaGroupResponse: {
             code: string;
             /** Format: int64 */
@@ -5154,14 +5267,27 @@ export interface components {
             order?: number;
             status: components["schemas"]["Status"];
         };
-        AdminCountryDto: {
-            code?: string;
+        AdminBookingResponse: {
+            bookStatus?: components["schemas"]["BookStatus"];
+            cardAuthorized?: boolean;
+            customerEmail?: string;
+            customerName?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            guests?: number;
             /** Format: int64 */
             id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
+            paymentStatus?: components["schemas"]["PaymentStatus"];
+            productName?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int32 */
+            total?: number;
+        };
+        AdminCountryDto: {
+            code?: string;
             iso: string;
-            name?: string;
             nameTranslations?: components["schemas"]["Translation"];
             status?: components["schemas"]["Status"];
         };
@@ -5184,18 +5310,13 @@ export interface components {
         };
         AdminLocationDto: {
             code?: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
             /** Format: float */
             latitude?: number;
             /** Format: float */
             longitude?: number;
-            name?: string;
             nameTranslations?: components["schemas"]["Translation"];
             nausysLocationMapping?: components["schemas"]["LocationMappingDto"];
-            region?: components["schemas"]["RegionDto"];
+            region?: components["schemas"]["EntityRef"];
             status?: components["schemas"]["Status"];
         };
         AdminLocationResponse: {
@@ -5217,6 +5338,12 @@ export interface components {
             /** Format: int64 */
             nausysId: number;
         };
+        AdminQualificationDto: {
+            country?: string;
+            status?: components["schemas"]["Status"];
+            title?: string;
+            type?: components["schemas"]["QualificationType"];
+        };
         AdminQualificationResponse: {
             country?: string;
             /** Format: int64 */
@@ -5227,12 +5354,7 @@ export interface components {
         };
         AdminRegionDto: {
             code?: string;
-            country?: components["schemas"]["CountryDto"];
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
-            name?: string;
+            country?: components["schemas"]["EntityRef"];
             nameTranslations?: components["schemas"]["Translation"];
             status?: components["schemas"]["Status"];
         };
@@ -5244,6 +5366,10 @@ export interface components {
             name: string;
             nameTranslations: components["schemas"]["Translation"];
             status: components["schemas"]["Status"];
+        };
+        AdminTagDto: {
+            status?: components["schemas"]["Status"];
+            title?: string;
         };
         AdminTagResponse: {
             /** Format: int64 */
@@ -5258,12 +5384,8 @@ export interface components {
             roles?: string[];
         };
         AreaDto: {
-            areaGroup?: components["schemas"]["AreaGroupDto"];
+            areaGroup?: components["schemas"]["EntityRef"];
             code?: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
             isPort?: boolean;
             keywords?: string;
             /** Format: int32 */
@@ -5271,7 +5393,6 @@ export interface components {
             status?: components["schemas"]["Status"];
         };
         AreaGroupDto: {
-            areas?: components["schemas"]["AreaDto"][];
             code?: string;
             /** Format: int64 */
             id?: number;
@@ -5301,21 +5422,6 @@ export interface components {
         AvailabilityCheckResponse: {
             offer?: components["schemas"]["OfferResponse"];
         };
-        AvailabilityDateDto: {
-            /** Format: int32 */
-            amount: number;
-            /** Format: int32 */
-            amountFinal?: number;
-            /** Format: date */
-            date: string;
-            /** Format: int32 */
-            discount?: number;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
-            status?: components["schemas"]["Status"];
-        };
         AvailabilityDateResponse: {
             /** Format: int32 */
             amount: number;
@@ -5329,17 +5435,11 @@ export interface components {
             id: number;
         };
         AvailabilityDto: {
-            dates?: components["schemas"]["AvailabilityDateDto"][];
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
             /** Format: int32 */
             maxDays?: number;
             /** Format: int32 */
             minDays?: number;
             requireApproval?: boolean;
-            status?: components["schemas"]["Status"];
         };
         AvailabilityOptionsResponse: {
             /** Format: int64 */
@@ -5438,6 +5538,22 @@ export interface components {
             regions: components["schemas"]["RegionResponse"][];
             tags: components["schemas"]["TagResponse"][];
         };
+        CompanyCreateDto: {
+            address?: string;
+            address2?: string;
+            brandName?: string;
+            city?: string;
+            country?: components["schemas"]["EntityRef"];
+            directorName?: string;
+            email?: string;
+            phone?: components["schemas"]["PhoneDto"];
+            registeredName?: string;
+            state?: string;
+            vatCode?: string;
+            vatNumber?: string;
+            website?: string;
+            zip?: string;
+        };
         CompanyDetailsDto: {
             address?: string;
             address2?: string;
@@ -5475,6 +5591,24 @@ export interface components {
             registeredName?: string;
             state?: string;
             status: components["schemas"]["Status"];
+            vatCode?: string;
+            vatNumber?: string;
+            website?: string;
+            zip?: string;
+        };
+        CompanyUpdateDto: {
+            address?: string;
+            address2?: string;
+            brandName?: string;
+            city?: string;
+            country?: components["schemas"]["EntityRef"];
+            directorName?: string;
+            email?: string;
+            /** Format: int64 */
+            id?: number;
+            phone?: components["schemas"]["PhoneDto"];
+            registeredName?: string;
+            state?: string;
             vatCode?: string;
             vatNumber?: string;
             website?: string;
@@ -5520,7 +5654,7 @@ export interface components {
             id?: number;
             /** Format: date-time */
             insertedAt?: string;
-            iso: string;
+            iso?: string;
             name?: string;
             status?: components["schemas"]["Status"];
         };
@@ -5580,13 +5714,9 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_CANCELED";
+        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_CONFIRM" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_CANCELED" | "NEW_MESSAGE";
         EmailTemplateDto: {
             event: components["schemas"]["EmailEvent"];
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
             status?: components["schemas"]["Status"];
             test?: components["schemas"]["EmailTemplateTestDto"];
             translations?: {
@@ -5606,7 +5736,7 @@ export interface components {
         EmailTemplateTestDto: {
             email: string;
             locale?: string;
-            params?: unknown[];
+            params: unknown[];
         };
         EmailTemplateTestResponse: {
             email?: string;
@@ -5614,8 +5744,6 @@ export interface components {
         };
         EmailTranslationDto: {
             body: string;
-            /** Format: int64 */
-            id?: number;
             status?: components["schemas"]["Status"];
             subject: string;
         };
@@ -5625,6 +5753,10 @@ export interface components {
             id: number;
             status?: components["schemas"]["Status"];
             subject: string;
+        };
+        EntityRef: {
+            /** Format: int64 */
+            id: number;
         };
         EquipmentCategoryResponse: {
             /** Format: int64 */
@@ -5720,10 +5852,6 @@ export interface components {
         LanguageDto: {
             code?: string;
             description?: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
             iso?: string;
             status?: components["schemas"]["Status"];
         };
@@ -5797,6 +5925,8 @@ export interface components {
             insertedAt: string;
         };
         NewsletterResponse: {
+            /** Format: date-time */
+            confirmedAt?: string;
             crewTypes?: components["schemas"]["CrewType"][];
             email: string;
             /** Format: int64 */
@@ -5874,11 +6004,6 @@ export interface components {
             bankName: string;
             holderName: string;
             iban: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
-            status?: components["schemas"]["Status"];
             swift: string;
             type: components["schemas"]["PayoutType"];
         };
@@ -5942,7 +6067,6 @@ export interface components {
         };
         RegionDto: {
             code?: string;
-            country?: components["schemas"]["CountryDto"];
             /** Format: int64 */
             id?: number;
             /** Format: date-time */
@@ -6001,6 +6125,7 @@ export interface components {
             email?: string;
             firstName: string;
             lastName: string;
+            password?: string;
             /** Format: date */
             passwordLastChanged?: string;
             passwordNew?: string;
@@ -6010,6 +6135,7 @@ export interface components {
         SettingsResponse: {
             email?: string;
             firstName?: string;
+            hasPassword?: boolean;
             lastName?: string;
             /** Format: date */
             passwordLastChanged?: string;
@@ -6025,8 +6151,25 @@ export interface components {
             /** Format: date */
             birthday?: string;
         };
+        SkipperDraftDto: {
+            areaGroups?: components["schemas"]["EntityRef"][];
+            bio?: string;
+            /** Format: date */
+            birthday?: string;
+            company?: components["schemas"]["CompanyUpdateDto"];
+            firstName?: string;
+            languages?: components["schemas"]["EntityRef"][];
+            lastName?: string;
+            licenceTypes?: components["schemas"]["LicenceType"][];
+            phone?: components["schemas"]["PhoneDto"];
+            qualifications?: components["schemas"]["EntityRef"][];
+            regions?: components["schemas"]["EntityRef"][];
+            step?: components["schemas"]["SkipperStep"];
+            tags?: components["schemas"]["EntityRef"][];
+            types?: components["schemas"]["CrewType"][];
+        };
         SkipperLanguagesEditDto: {
-            languages: components["schemas"]["Language"][];
+            languages: components["schemas"]["EntityRef"][];
         };
         SkipperListingDto: {
             areaGroups?: components["schemas"]["AreaGroupDto"][];
@@ -6136,7 +6279,7 @@ export interface components {
             id?: number;
         };
         SkipperRegionsEditDto: {
-            regions: components["schemas"]["RegionDto"][];
+            regions: components["schemas"]["EntityRef"][];
         };
         SkipperSearchResultResponse: {
             /** Format: int32 */
@@ -6154,7 +6297,7 @@ export interface components {
         /** @enum {string} */
         SkipperStep: "STEP_0" | "STEP_1" | "STEP_2" | "STEP_3" | "STEP_4";
         SkipperTagsEditDto: {
-            tags: components["schemas"]["TagDto"][];
+            tags: components["schemas"]["EntityRef"][];
         };
         SkipperTeaserResponse: {
             /** Format: int64 */
@@ -6188,6 +6331,26 @@ export interface components {
             skipPayment?: boolean;
             /** Format: int32 */
             vat?: number;
+        };
+        SkippitSettingsDto: {
+            /** Format: int32 */
+            commission: number;
+            commissionType: components["schemas"]["CommissionType"];
+            /** Format: date */
+            highSeasonDateFrom?: string;
+            /** Format: date */
+            highSeasonDateTo?: string;
+            /** Format: int32 */
+            highSeasonFullRefundDays: number;
+            /** Format: int32 */
+            highSeasonPartialRefundDays: number;
+            /** Format: int32 */
+            lowSeasonFullRefundDays: number;
+            /** Format: int32 */
+            lowSeasonPartialRefundDays: number;
+            skipPayment: boolean;
+            /** Format: int32 */
+            vat: number;
         };
         SliceMessageResponse: {
             content: components["schemas"]["MessageResponse"][];
@@ -6381,17 +6544,21 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AdminAreaGroupDto = components['schemas']['AdminAreaGroupDto'];
 export type AdminAreaGroupResponse = components['schemas']['AdminAreaGroupResponse'];
 export type AdminAreaResponse = components['schemas']['AdminAreaResponse'];
+export type AdminBookingResponse = components['schemas']['AdminBookingResponse'];
 export type AdminCountryDto = components['schemas']['AdminCountryDto'];
 export type AdminCountryResponse = components['schemas']['AdminCountryResponse'];
 export type AdminLanguageResponse = components['schemas']['AdminLanguageResponse'];
 export type AdminLocationDto = components['schemas']['AdminLocationDto'];
 export type AdminLocationResponse = components['schemas']['AdminLocationResponse'];
 export type AdminNausysLocationDto = components['schemas']['AdminNausysLocationDto'];
+export type AdminQualificationDto = components['schemas']['AdminQualificationDto'];
 export type AdminQualificationResponse = components['schemas']['AdminQualificationResponse'];
 export type AdminRegionDto = components['schemas']['AdminRegionDto'];
 export type AdminRegionResponse = components['schemas']['AdminRegionResponse'];
+export type AdminTagDto = components['schemas']['AdminTagDto'];
 export type AdminTagResponse = components['schemas']['AdminTagResponse'];
 export type AppleDto = components['schemas']['AppleDto'];
 export type AreaDto = components['schemas']['AreaDto'];
@@ -6401,7 +6568,6 @@ export type AreaResponse = components['schemas']['AreaResponse'];
 export type AuthenticationError = components['schemas']['AuthenticationError'];
 export type AuthenticationResponse = components['schemas']['AuthenticationResponse'];
 export type AvailabilityCheckResponse = components['schemas']['AvailabilityCheckResponse'];
-export type AvailabilityDateDto = components['schemas']['AvailabilityDateDto'];
 export type AvailabilityDateResponse = components['schemas']['AvailabilityDateResponse'];
 export type AvailabilityDto = components['schemas']['AvailabilityDto'];
 export type AvailabilityOptionsResponse = components['schemas']['AvailabilityOptionsResponse'];
@@ -6415,8 +6581,10 @@ export type CancellationResponse = components['schemas']['CancellationResponse']
 export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];
 export type CommissionType = components['schemas']['CommissionType'];
 export type CommonsDto = components['schemas']['CommonsDto'];
+export type CompanyCreateDto = components['schemas']['CompanyCreateDto'];
 export type CompanyDetailsDto = components['schemas']['CompanyDetailsDto'];
 export type CompanyDetailsResponse = components['schemas']['CompanyDetailsResponse'];
+export type CompanyUpdateDto = components['schemas']['CompanyUpdateDto'];
 export type ConversationBookingResponse = components['schemas']['ConversationBookingResponse'];
 export type ConversationRefResponse = components['schemas']['ConversationRefResponse'];
 export type ConversationResponse = components['schemas']['ConversationResponse'];
@@ -6436,6 +6604,7 @@ export type EmailTemplateTestDto = components['schemas']['EmailTemplateTestDto']
 export type EmailTemplateTestResponse = components['schemas']['EmailTemplateTestResponse'];
 export type EmailTranslationDto = components['schemas']['EmailTranslationDto'];
 export type EmailTranslationResponse = components['schemas']['EmailTranslationResponse'];
+export type EntityRef = components['schemas']['EntityRef'];
 export type EquipmentCategoryResponse = components['schemas']['EquipmentCategoryResponse'];
 export type EquipmentResponse = components['schemas']['EquipmentResponse'];
 export type ErrorDto = components['schemas']['ErrorDto'];
@@ -6502,6 +6671,7 @@ export type SettingsResponse = components['schemas']['SettingsResponse'];
 export type SitemapResponse = components['schemas']['SitemapResponse'];
 export type SkipperBioEditDto = components['schemas']['SkipperBioEditDto'];
 export type SkipperBirthEditDto = components['schemas']['SkipperBirthEditDto'];
+export type SkipperDraftDto = components['schemas']['SkipperDraftDto'];
 export type SkipperLanguagesEditDto = components['schemas']['SkipperLanguagesEditDto'];
 export type SkipperListingDto = components['schemas']['SkipperListingDto'];
 export type SkipperListingRefResponse = components['schemas']['SkipperListingRefResponse'];
@@ -6520,6 +6690,7 @@ export type SkipperStep = components['schemas']['SkipperStep'];
 export type SkipperTagsEditDto = components['schemas']['SkipperTagsEditDto'];
 export type SkipperTeaserResponse = components['schemas']['SkipperTeaserResponse'];
 export type SkippitSettings = components['schemas']['SkippitSettings'];
+export type SkippitSettingsDto = components['schemas']['SkippitSettingsDto'];
 export type SliceMessageResponse = components['schemas']['SliceMessageResponse'];
 export type SortObject = components['schemas']['SortObject'];
 export type Status = components['schemas']['Status'];
