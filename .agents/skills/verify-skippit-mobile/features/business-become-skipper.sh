@@ -5,7 +5,7 @@
 # expects: a link into the business side takes an account without the business role to Profile (_layout.tsx: BusinessLayout) -> Keep guests out
 # expects: when the listing cannot be created, Profile says so and the account stays a guest (use-create-listing.ts: useCreateListing) -> Show failure
 # expects: Become a skipper creates a draft listing, gives the account the business role and opens the setup (use-create-listing.ts: useCreateListing, auth-store.ts: refreshToken) -> Become a skipper
-# expects: the business side has Dashboard and Listings, and its back button returns to Profile (_layout.tsx: BusinessTabsLayout) -> Cross sides
+# expects: the business side has Dashboard, Messages, Listings and Settings, and its back button returns to Profile (_layout.tsx: BusinessTabsLayout) -> Cross sides
 
 user=verify-business-become-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Become > /dev/null
@@ -48,7 +48,7 @@ ui.sh wait 'desc=Dashboard' 'desc=Personal & Security' > /dev/null
 test "$(ui.sh has 'desc=Become a skipper' && echo shown || echo absent)" = absent
 ui.sh shot "$EVIDENCE/profile.png"
 ui.sh tap 'desc=Dashboard'
-ui.sh wait 'text=Bookings' 'desc=Pending approval' 'desc=Listings' > /dev/null
+ui.sh wait 'text=Bookings' 'desc=Pending approval' 'desc=Messages' 'desc=Listings' 'desc=Settings' > /dev/null
 test "$(ui.sh selected 'desc=Dashboard')" = true
 ui.sh shot "$EVIDENCE/dashboard.png"
 ui.sh tap 'desc=Listings'

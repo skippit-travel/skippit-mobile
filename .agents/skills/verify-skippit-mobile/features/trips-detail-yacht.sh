@@ -1,8 +1,8 @@
 # Open a yacht trip in high season, and a trip of another guest.
-# touches: src/app/trips/[id].tsx src/components/booking/product-summary.tsx src/app/auth/login.tsx
+# touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/product-summary.tsx src/app/auth/login.tsx
 # covers: /trips/[id]
 # expects: signed out, a trip link asks to log in, and logging in opens the trip (trips/[id].tsx: TripScreen) -> Yacht trip
-# expects: a yacht trip names the listing a Yacht, and a trip in the high season shows High season with its refund dates (trips/[id].tsx: TripScreen, product-summary.tsx: ProductSummary) -> Yacht trip
+# expects: a yacht trip names the listing a Yacht, and a trip in the high season shows High season with its refund dates (booking-screen.tsx: BookingScreen, product-summary.tsx: ProductSummary) -> Yacht trip
 # expects: another guest's trip shows We could not find this trip (trips/[id].tsx: TripScreen) -> Not yours
 
 s=verify-trips-detail-yacht

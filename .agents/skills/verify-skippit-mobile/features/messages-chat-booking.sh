@@ -1,5 +1,5 @@
 # Read a conversation's booking beside the chat, open its listing and its trip, and get from a trip back to its conversation.
-# touches: src/components/messages/booking-details.tsx src/app/messages/[id].tsx src/app/trips/[id].tsx src/components/booking/product-summary.tsx src/hooks/use-chat.ts
+# touches: src/components/messages/booking-details.tsx src/app/messages/[id].tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/product-summary.tsx src/hooks/use-chat.ts
 # covers: /messages/[id], /trips/[id]
 # expects: the chat header's Booking button opens the booking with its number and the book and payment status badges (messages/[id].tsx: Conversation; booking-details.tsx: BookingDetails) -> Open details
 # expects: the booking lists the check-in date, the check-out date and the guests, and the price details with the total (booking-details.tsx: BookingDetails) -> Open details
@@ -8,7 +8,7 @@
 # expects: View booking opens the trip and closes the booking (booking-details.tsx: BookingDetails) -> View booking
 # expects: while another screen covers the chat, the other participant's new message is not marked read and its push shows a notification (use-chat.ts: useChat, isChatOpen; messages/[id].tsx: ChatBox) -> Covered chat
 # expects: coming back to the chat marks that message read (use-chat.ts: start, markRead) -> Covered chat
-# expects: a trip's Message button opens its conversation (trips/[id].tsx: TripScreen) -> Message from the trip
+# expects: a trip's Message button opens its conversation (booking-screen.tsx: BookingScreen) -> Message from the trip
 
 s=verify-messages-chat-booking
 client=$s-client@example.com

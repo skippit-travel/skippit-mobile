@@ -83,11 +83,31 @@ of the days in one range, so they can't be booked. Its own pull request.
 
 ## Part B: bookings, messages, money
 
-- **Booking requests:** approve and decline from the dashboard, and the owner's booking details. A
-  booking push opens them.
-- **Business messages:** the conversations in the business area.
-- **Companies and payout accounts**, as in the web's settings.
-- The review loop of the whole pull request.
+### Navigation
+
+The business area's tabs become Dashboard, Messages, Listings and Settings.
+
+| Route | Screen |
+| --- | --- |
+| `/business/bookings/<id>` | a booking request: the client, the trip, the price, and its actions |
+| `/business/messages` | the owner's conversations |
+| `/business/settings` | Companies, Payout, and Personal & Security |
+| `/business/companies`, `/business/companies/add`, `/business/companies/<id>` | the companies, and one's form |
+| `/business/payouts`, `/business/payouts/add` | the bank accounts, and the form of a new one |
+
+### Behavior
+
+- **Booking requests:** a dashboard card opens the request. A request that waits for an answer offers
+  Approve and Reject on its card, on its screen and in the chat's Booking sheet; an approved one
+  offers Cancel booking on its screen and in the sheet. Each asks first with the web's message and
+  reports a failure with the web's message. The backend charges the guest's card on approval.
+- **Booking push:** an owner's tap opens the request. The push does not say who it is for, so the
+  app opens it as a trip first, and goes to the request when the trip is not the account's own.
+- **Messages:** Phase 4's list and chat. The owner's View booking opens the request.
+- **Companies:** the setup's company form with the web's required fields. A logo chosen before the
+  company is saved makes a draft company, as on the web.
+- **Payout accounts:** the web's fields and rules, checked with the same library (`ibantools`).
+  Spaces and small letters in an IBAN or a SWIFT code are put right as they are typed.
 
 ## Decisions
 
@@ -104,6 +124,11 @@ of the days in one range, so they can't be booked. Its own pull request.
   phone library.
 - **The documents are the web's:** a photo of each licence or qualification and of both sides of the
   identity card. The web has no CV upload.
+
+- **Companies and payout accounts live in the business area**, whose layout already keeps everyone
+  else out. On the web they sit in the account settings, behind the same role.
+- **Deleting a company or a bank account asks first**, unlike the web: a stray tap is easy on a
+  phone.
 
 ## Verification
 
