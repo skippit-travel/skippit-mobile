@@ -39,6 +39,7 @@ ui.sh shot "$EVIDENCE/bad-email.png"
 
 step "Refuse without the password" "Save a new email with no password, then with a wrong one; each says why it is refused and the account keeps its email."
 ui.sh type 'desc=Email' "$new"
+ui.sh tap 'desc=Save'
 ui.sh wait 'text=Enter your current password' > /dev/null
 ui.sh type 'desc=Current password' Wrong-pass-1
 ui.sh tap 'desc=Save'

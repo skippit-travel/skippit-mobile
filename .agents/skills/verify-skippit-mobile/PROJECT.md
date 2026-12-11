@@ -104,7 +104,8 @@ emulator, the same address as on the host, through adb reverse.
   sessions (auth-session-restore); a booking set to `APPROVED`/`PAYMENT_CONFIRMED` in the past
   counts as a completed trip; `skp_crew_area_group_assoc` gives a skipper an area group;
   deleting one `skp_availability_date` row makes that day unavailable; `skp_yacht.main_image`
-  sets a yacht's search photo (search returns only `{uploadType}` without it).
+  sets a yacht's search photo (search returns only `{uploadType}` without it); an account with
+  `email` null and `password` `SOCIAL_PASSWORD_SSO` is one made with Google.
 
 ## Timers
 
