@@ -21,7 +21,8 @@
       "distribution": "internal",
       "autoIncrement": true,
       "environment": "preview",
-      "env": { "SKIPPIT_ENV": "staging" }
+      "env": { "SKIPPIT_ENV": "production" },
+      "android": { "buildType": "apk" }
     },
     "production": {
       "extends": "base",

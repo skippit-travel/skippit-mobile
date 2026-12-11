@@ -17,7 +17,7 @@ function readEnvironment(value = 'local'): Environment {
 const environment = readEnvironment(process.env.SKIPPIT_ENV);
 const isLocal = environment === 'local';
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
-const easProjectId = process.env.EAS_PROJECT_ID || undefined;
+const easProjectId = process.env.EAS_PROJECT_ID || '9d16a504-0e02-4f34-a2d2-2cfe4652d626';
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
 const stubPushToken = process.env.SKIPPIT_STUB_PUSH_TOKEN || undefined;
 const stubSocialPath = process.env.SKIPPIT_STUB_SOCIAL_PATH || undefined;
@@ -120,6 +120,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Skippit',
   slug: 'skippit',
+  owner: 'thanostourik',
   version: '1.0.0',
   scheme: 'skippit',
   orientation: 'portrait',
