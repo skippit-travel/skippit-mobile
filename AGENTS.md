@@ -69,10 +69,17 @@ environment (native build and Metro). `.plans/2026-12-10-mobile-phase-5.md` says
 that path of the API address in place of the SDK. `app.config.ts` refuses it outside
 `SKIPPIT_ENV=local`.
 
-EAS builds the app for the stores: `eas.json` has the `development` (local), `preview` (staging) and
-`production` profiles, and the names above are EAS environment variables there. Never run
-`eas build`, `eas submit` or `eas login`: they need a person's accounts. `docs/release/guide.md`
-tells that person what to do, step by step.
+EAS builds the app in the cloud, in the Expo account `app.config.ts` names. `eas.json` has the
+profiles, and the names above are EAS environment variables there:
+
+- `development`: the dev build, "Skippit Dev" (`gr.skippit.app.dev`, so it installs next to the
+  others). It loads its code from Metro: `SKIPPIT_ENV=production pnpm start --dev-client`.
+- `preview`: an APK to install, on the live backend.
+- `production`: the stores. `docs/release/guide.md` tells a person how to publish.
+
+Start one with `EXPO_TOKEN=... pnpm dlx eas-cli build --platform android --profile preview`, or run the
+workflow of the same name in `.eas/workflows/` from expo.dev. iPhone builds need an Apple Developer
+account. Run `eas build` only when asked; never run `eas submit`.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
