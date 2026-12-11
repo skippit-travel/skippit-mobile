@@ -15,8 +15,8 @@ file gives.
    - a failing recipe is repaired, or its product defect marked `# known failure:`;
    - an uncovered screen gets a feature, or a step in the feature it belongs to;
    - an `# expects:` line whose not-driven reason does not hold gets a step.
-3. The run has one emulator, so recorders never drive at the same time: they write and
-   probe one after the other, or you drive their recipes for them. Give each recorder the
+3. Recorders share the run's first environment, so they never drive at the same time: they
+   write and probe one after the other, or you drive their recipes for them. Give each recorder the
    environment only while it records.
 4. When every recorder is back, run `verify all` once more as the final proof: a new or
    repaired recipe is done only when it passes there. Send a failure back to its recorder.

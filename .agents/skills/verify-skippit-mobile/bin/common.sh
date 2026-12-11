@@ -1,12 +1,16 @@
 # common.sh: shared values and functions of launch.sh, cleanup.sh, doctor.sh and the helpers. Sourced; never creates resources.
+# A run has one environment or more. VERIFY_RUN_ID names one of them, "<run>-<number>": number 1 has emulator-5554, 2 has
+# emulator-5556, and so on.
 : "${VERIFY_SKILL:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-: "${VERIFY_RUN_ID:=$(cat "$VERIFY_SKILL/.cache/run-id" 2> /dev/null || echo none)}"
+: "${VERIFY_RUN_ID:=$(cat "$VERIFY_SKILL/.cache/run-id" 2> /dev/null || echo none)-1}"
 ROOT=$(cd "$VERIFY_SKILL/../../.." && pwd)
 RUN=$VERIFY_SKILL/.cache/runs/$VERIFY_RUN_ID
 LOGS=$VERIFY_SKILL/.cache/logs/$VERIFY_RUN_ID
 MARKER=VERIFY_SKIPPIT_MOBILE_RUN
 PACKAGE=gr.skippit.app
-DEVICE=emulator-5554
+DEVICE_PORT=$((5552 + 2 * ${VERIFY_RUN_ID##*-}))
+DEVICE=emulator-$DEVICE_PORT
+BACKEND_WORKTREE=$VERIFY_SKILL/.cache/backend/${VERIFY_RUN_ID%-*}
 export ANDROID_SERIAL=$DEVICE
 # The Drop-in accepts only Braintree's domains, so the WebView sends stub.braintreegateway.com to the stub (its port
 # reaches it through adb reverse) and accepts its self-signed certificate; PayPal's analytics stay unreached.
@@ -34,8 +38,9 @@ project_resources() {
     docker "$kind" ls -q $([[ $kind == container ]] && echo -a) --filter "label=com.docker.compose.project=$1"
   done
 }
-# Only this world's emulator: other sessions' worlds run their own, each in its own network namespace.
-emulator_pid() { pgrep -u "$(id -u)" --ns $$ --nslist net -f -- 'qemu-system.* -avd tourikos' | head -n 1; }
+# Only this world's processes: other sessions' worlds run their own, each in its own network namespace.
+world_pgrep() { pgrep -u "$(id -u)" --ns $$ --nslist net "$@"; }
+emulator_pid() { world_pgrep -f -- "qemu-system.* -avd tourikos .*-port $DEVICE_PORT( |\$)" | head -n 1; }
 device_ready() { [[ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" == 1 ]]; }
 # The skippit-backend clone next to this repo's main clone (SKIPPIT_BACKEND overrides it). Only its git refs and worktree
 # list are touched: the run's stack runs in a worktree of its own under .cache/backend/.

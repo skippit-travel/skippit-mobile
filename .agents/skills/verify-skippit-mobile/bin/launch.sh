@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# launch.sh: start or reuse the run's environment, in this order (memory: the build runs before the emulator starts):
+# launch.sh: start or reuse one environment of the run (VERIFY_RUN_ID), in this order (memory: the build runs before the emulator starts):
 # 1. bin/build.sh: the dev client APK for the current native inputs (built once, then reused).
-# 2. A detached git worktree of the skippit-backend clone at origin/main (origin/$VERIFY_BACKEND_REF when set) in .cache/backend/<run id> (never the clone's
-#    own checkout), and the backend's local stack from it: `local-stack/stack up --app --stubs --name <run id>`
+# 2. A detached git worktree of the skippit-backend clone at origin/main (origin/$VERIFY_BACKEND_REF when set) in .cache/backend/<run> (never the clone's
+#    own checkout), which every environment of the run shares, and the backend's local stack from it: `local-stack/stack up --app --stubs --name <run id>`
 #    (Spring, PostgreSQL, MinIO, Mailpit and the fakes of every outside API). A second up runs `stack up` again, which
 #    keeps what did not change.
-# 3. The box's Android emulator (emulator-5554), started with the android-emulator skill's flags; autofill off.
+# 3. The box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
+#    and 4 GB (the AVD's 2 cores and 2 GB starve the app); autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
 #    and SKIPPIT_STUB_PUSH_TOKEN set to env.sh's PUSH_TOKEN, so the app registers that token for push without Firebase, and
 #    SKIPPIT_STUB_SOCIAL_PATH set to the fault proxy's stand-in for the Google, Facebook and Apple SDKs (bin/social.sh).
@@ -22,7 +23,7 @@ cd "$ROOT"
 
 apk=$("$VERIFY_SKILL/bin/build.sh")
 
-worktree=$VERIFY_SKILL/.cache/backend/$VERIFY_RUN_ID
+worktree=$BACKEND_WORKTREE
 if [[ ! -d $worktree ]]; then
   backend=$(backend_clone)
   ref=${VERIFY_BACKEND_REF:-main}
@@ -30,11 +31,8 @@ if [[ ! -d $worktree ]]; then
   git -C "$backend" fetch -q origin "$ref"
   mkdir -p "$(dirname "$worktree")"
   git -C "$backend" worktree add -q --detach "$worktree" "origin/$ref"
-  echo "$backend" > "$RUN/backend-clone"
 fi
-echo "$worktree" > "$RUN/backend-dir"
 stack=$worktree/local-stack/stack
-echo "$VERIFY_RUN_ID" > "$RUN/backend-stack"
 echo "launch: local-stack/stack up --app --stubs --name $VERIFY_RUN_ID (backend $(git -C "$worktree" rev-parse --short HEAD))"
 timeout -k 30 1800 "$stack" up --app --stubs --name "$VERIFY_RUN_ID" >> "$LOGS/stack-up.log" 2>&1 || # slow: a first start builds the backend image
   { tail -n 30 "$LOGS/stack-up.log" >&2; exit 1; }
@@ -46,15 +44,14 @@ source "$RUN/stack.env"
 echo "$LOCAL_STACK_PROJECT" > "$RUN/backend-project"
 
 if ! alive "$RUN/emulator.pid"; then
-  pgrep -u "$(id -u)" -x adb > /dev/null || touch "$RUN/adb-server"
+  world_pgrep -x adb > /dev/null || touch "$VERIFY_SKILL/.cache/adb-server"
   if adb devices 2> /dev/null | grep -q "^$DEVICE"; then
     echo "launch: $DEVICE is running, but this run did not start it; stop it with 'adb emu kill' if it is yours, then run up again" >&2
     exit 1
   fi
   echo "launch: starting the emulator"
-  mkdir -p "$TOURIKOS_WORLD_DIR/log"
   setsid -f emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
-    > "$TOURIKOS_WORLD_DIR/log/emulator" 2>&1 < /dev/null
+    -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null
   for _ in {1..30}; do
     pid=$(emulator_pid)
     [[ -z $pid ]] || break
@@ -63,7 +60,7 @@ if ! alive "$RUN/emulator.pid"; then
   [[ -n $pid ]] || { echo "launch: the emulator started but no process of it was found" >&2; exit 1; }
   echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
   timeout 120 adb wait-for-device
-  timeout 120 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done'
+  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done'
   adb shell settings put secure autofill_service null
 fi
 

@@ -11,7 +11,11 @@ scan() { adb shell content call --uri content://media --method scan_volume --arg
 case ${1:?usage: photo.sh add | remove} in
   add)
     file=$VERIFY_SKILL/.cache/verify-photo.png
-    [[ -s $file ]] || convert -size 3000x2000 'gradient:#cc3604-#0b6cff' -fill white -gravity center -pointsize 400 -annotate 0 PHOTO "$file"
+    [[ -s $file ]] || {
+      temporary=$VERIFY_SKILL/.cache/verify-photo.$$.png
+      convert -size 3000x2000 'gradient:#cc3604-#0b6cff' -fill white -gravity center -pointsize 400 -annotate 0 PHOTO "$temporary"
+      mv "$temporary" "$file"
+    }
     adb push "$file" "$photo" > /dev/null
     scan
     ;;

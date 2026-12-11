@@ -24,7 +24,8 @@ every command from the repository root. `verify` below is
   **Recipe:** the bash script `features/<feature>.sh` that drives one feature.
 - **Drive:** run recipes against the live app. `verify all` drives every feature.
 - **Run's environment:** the backend stack, emulator, Metro and app this skill starts for
-  itself, from `verify up` to `verify down`.
+  itself, from `verify up` to `verify down`. A drive of several features adds more, so that it
+  drives several features at once.
 - **Summary line:** the one line `verify` prints per feature: a pass with its time, or the
   step, command and error where it failed.
 - **Feature of the change:** the feature whose steps fail before a change and pass after
@@ -87,7 +88,8 @@ A drive can outlast your command timeout. Run `verify` the way your harness runs
 long commands (in the background, or with a long timeout). Wait until it finishes, then read
 its output once.
 
-- `verify up` / `verify down`: start or reuse the run's environment, and remove it. A failed
+- `verify up` / `verify down`: start the run's first environment or refresh every one it has,
+  and remove them all. A failed
   `verify up` prints the end of the launch log and the errors the backend logged meanwhile.
 - `verify affected [--dry] [--base <ref>]`: drive the features a change against `origin/main`
   affects (see [Check a change](#check-a-change)); `--dry` only lists them.
@@ -97,8 +99,11 @@ its output once.
 - `verify lint [feature...]`: check the recipe rules the runner enforces.
 - `verify uncovered`: screens (`bin/entrypoints.sh`) that no feature's `# covers:` line names.
 - `--deadline SECONDS` per feature (default 180) goes anywhere.
-- One emulator serves the run, so features run one at a time. Every recipe starts from a
-  known app state (`app.sh reset` or `app.sh launch`), never from the previous feature's.
+- `--envs N` goes anywhere: a drive uses at most N environments (default 3), each driving the
+  next feature of one shared queue. It starts those the run lacks, while 8 GB of memory is
+  free for each. A drive of one feature always uses the first environment.
+- Every recipe starts from a known app state (`app.sh reset` or `app.sh launch`), never from
+  the previous feature's, and drives `adb` without naming a device.
 
 ## Recipes
 
@@ -235,8 +240,8 @@ If the app works and the recipe fails, the recipe is broken. A feature that fail
 drive and passes in another on the same code has a wait sized for an idle machine or
 depends on state another feature leaves: find it and fix it.
 
-When `doctor.sh` fails after a feature, the runner stops starting features. Fix the
-environment, or run `verify down` and `verify up`, then rerun what did not run.
+When `doctor.sh` fails after a feature, its environment takes no other feature. When none is
+left, the runner names the features it did not drive. Fix the environment, or run `verify down` and `verify up`, then rerun what did not run.
 
 ## Isolation
 

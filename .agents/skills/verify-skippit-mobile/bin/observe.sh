@@ -4,7 +4,7 @@
 set -uo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 : "${VERIFY_DIR:=$VERIFY_SKILL/.cache/manual}"
-export ANDROID_SERIAL=emulator-5554
+source "$VERIFY_SKILL/bin/env.sh"
 out=${1:?usage: observe.sh <path prefix>}
 mkdir -p "$(dirname "$out")"
 "$VERIFY_SKILL/bin/ui.sh" shot "$out.png" > /dev/null 2>&1
