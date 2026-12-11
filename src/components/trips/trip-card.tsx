@@ -5,7 +5,7 @@ import BookingBadges from '@/components/booking/booking-badges';
 import { productThumbnail } from '@/components/booking/product-summary';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatDate } from '@/utils/date';
+import { formatTripDates } from '@/utils/date';
 import { formatCurrency } from '@/utils/money';
 import type BookingDef from '@/utils/shapes/booking-def';
 
@@ -13,11 +13,6 @@ const TripCard = ({ booking }: { booking: BookingDef }) => {
   const { t } = useI18n();
   const photo = productThumbnail(booking.product);
   const Placeholder = booking.product.type === 'SKIPPER' ? CircleUser : Sailboat;
-  const dates = `${formatDate(booking.from, { day: 'numeric', month: 'short' }, 'en-GB')} – ${formatDate(
-    booking.to,
-    { day: 'numeric', month: 'short', year: 'numeric' },
-    'en-GB'
-  )}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,7 +27,9 @@ const TripCard = ({ booking }: { booking: BookingDef }) => {
         <Text numberOfLines={1} style={styles.name}>
           {booking.product.name}
         </Text>
-        <Text style={styles.details}>{`${dates} · ${t('BusinessBookingTeaser.guests', { smart_count: booking.guests })}`}</Text>
+        <Text
+          style={styles.details}
+        >{`${formatTripDates(booking.from, booking.to)} · ${t('BusinessBookingTeaser.guests', { smart_count: booking.guests })}`}</Text>
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
       </View>
       <View style={styles.side}>

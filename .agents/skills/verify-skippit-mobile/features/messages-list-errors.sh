@@ -1,10 +1,10 @@
 # The Messages tab when the backend fails: a failed first load, a failed refresh of the empty and the full list, and a failed next page.
-# touches: src/app/(tabs)/messages.tsx src/components/general/request-failed.tsx
+# touches: src/app/(tabs)/messages.tsx src/components/general/request-failed.tsx src/components/general/paged-list.tsx
 # covers: /messages
-# expects: when the conversations fail to load, Try again loads them (messages.tsx: ConversationsList, request-failed.tsx: RequestFailed) -> List load fails
-# expects: a pull to refresh of the empty list that fails says so above the empty text, and Try again removes the failure (messages.tsx: ConversationsList) -> Empty refresh fails
-# expects: a pull to refresh that fails keeps the conversations and says so above them, and Try again loads them (messages.tsx: ConversationsList) -> List refresh fails
-# expects: when the next page fails to load, the failure shows at the end of the list and Try again loads that page (messages.tsx: ConversationsPage) -> Next page fails
+# expects: when the conversations fail to load, Try again loads them (paged-list.tsx: PagedList, request-failed.tsx: RequestFailed) -> List load fails
+# expects: a pull to refresh of the empty list that fails says so above the empty text, and Try again removes the failure (paged-list.tsx: PagedList) -> Empty refresh fails
+# expects: a pull to refresh that fails keeps the conversations and says so above them, and Try again loads them (paged-list.tsx: PagedList) -> List refresh fails
+# expects: when the next page fails to load, the failure shows at the end of the list and Try again loads that page (paged-list.tsx: PageItems) -> Next page fails
 
 s=verify-messages-list-errors
 client=$s-client@example.com

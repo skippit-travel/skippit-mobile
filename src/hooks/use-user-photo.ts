@@ -1,6 +1,7 @@
 import useSWR from 'swr';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
+import { refreshListings } from '@/actions/refresh';
 import { useAuthenticated } from '@/auth/auth-store';
 import type ImageDef from '@/utils/shapes/image-def';
 
@@ -11,6 +12,9 @@ export default function useUserPhoto() {
   const { data, mutate } = useSWR<ImageDef | NoPhoto>(isAuthenticated ? paths.settingsImage : null);
   return {
     photo: data?.original ? data : undefined,
-    reload: () => mutate(api.get<ImageDef | NoPhoto>(paths.settingsImage), { revalidate: false }),
+    reload: () => {
+      refreshListings();
+      return mutate(api.get<ImageDef | NoPhoto>(paths.settingsImage), { revalidate: false });
+    },
   };
 }

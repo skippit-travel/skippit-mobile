@@ -1,9 +1,9 @@
 # Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh, and a refresh after a failed payment.
-# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/hooks/use-trips-page.ts src/app/payments/bank.tsx
+# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/actions/refresh.ts src/app/payments/bank.tsx src/components/general/paged-list.tsx
 # covers: /trips
-# expects: a guest without bookings sees No trips yet (trips.tsx: TripsList) -> Empty
+# expects: a guest without bookings sees No trips yet (paged-list.tsx: PagedList) -> Empty
 # expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status (also Rejected and Cancelled), the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
-# expects: the list loads ten trips, and the next ten only when scrolled to the end (trips.tsx: TripsList) -> More trips
+# expects: the list loads ten trips, and the next ten only when scrolled to the end (paged-list.tsx: PagedList) -> More trips
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
 
 s=verify-trips-list

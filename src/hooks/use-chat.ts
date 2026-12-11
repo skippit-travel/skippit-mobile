@@ -4,7 +4,7 @@ import { Client, type IMessage } from '@stomp/stompjs';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { currentSession, getAccessToken, refreshRejectedToken } from '@/auth/auth-store';
-import { refreshConversations } from '@/hooks/use-conversations-page';
+import { refreshConversations } from '@/actions/refresh';
 import { config } from '@/utils/config';
 import type { MessageDef, UserTeaserDef } from '@/utils/shapes/conversation-def';
 import type * as Api from '@/utils/shapes/api-types';

@@ -1,15 +1,15 @@
 # See your conversations on the Messages tab, newest first, with who they are with, the booking, the last message and its unread state.
-# touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/hooks/use-conversations-page.ts
+# touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/actions/refresh.ts src/components/general/paged-list.tsx
 # covers: /messages, /messages/[id]
 # expects: Log in on Messages opens the login, and after it Messages shows your conversations (messages.tsx: MessagesScreen) -> Log in from Messages
-# expects: an account with no conversation sees that conversations start when a booking is requested (messages.tsx: ConversationsList) -> Log in from Messages
-# expects: a pull to refresh loads conversations that started meanwhile (messages.tsx: ConversationsList, use-conversations-page.ts: refreshConversations) -> Pull to refresh
+# expects: an account with no conversation sees that conversations start when a booking is requested (paged-list.tsx: PagedList) -> Log in from Messages
+# expects: a pull to refresh loads conversations that started meanwhile (paged-list.tsx: PagedList, refresh.ts: refreshConversations) -> Pull to refresh
 # expects: a card shows the other participant's name, the last message, its time and the booked dates (conversation-card.tsx: ConversationCard) -> Pull to refresh
 # expects: a card whose last message came from the other participant and is not read yet is marked Unread (conversation-card.tsx: ConversationCard) -> Pull to refresh
-# expects: the newest conversation comes first (messages.tsx: ConversationsPage) -> Pull to refresh
-# expects: a card opens its conversation, and coming back shows it read, as the backend stored it (conversation-card.tsx: ConversationCard, use-conversations-page.ts: refreshConversations) -> Open and come back
+# expects: the newest conversation comes first (paged-list.tsx: PageItems) -> Pull to refresh
+# expects: a card opens its conversation, and coming back shows it read, as the backend stored it (conversation-card.tsx: ConversationCard, refresh.ts: refreshConversations) -> Open and come back
 # expects: a card whose last message is mine is not marked Unread (conversation-card.tsx: ConversationCard) -> Last message mine
-# expects: the list loads ten conversations first and the next ten once its end is within half a screen, and stops after the last page (messages.tsx: ConversationsList, ConversationsPage) -> Next page
+# expects: the list loads ten conversations first and the next ten once its end is within half a screen, and stops after the last page (paged-list.tsx: PagedList, PageItems) -> Next page
 
 s=verify-messages-list
 client=$s-client@example.com

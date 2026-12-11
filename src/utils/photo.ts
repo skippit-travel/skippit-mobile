@@ -13,10 +13,13 @@ async function shrink({ uri, width, height }: ImagePickerAsset) {
   return image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
 }
 
-export async function uploadUserPhoto(asset: ImagePickerAsset) {
-  const { uri } = await shrink(asset);
+export const photoFile = async (asset: ImagePickerAsset) => new File((await shrink(asset)).uri);
+
+export function formOf(parts: Record<string, string | File>) {
   const form = new FormData();
-  form.append('uploadType', 'USER');
-  form.append('file', new File(uri));
-  return api.post(paths.media, form);
+  Object.entries(parts).forEach(([name, part]) => form.append(name, part));
+  return form;
 }
+
+export const uploadUserPhoto = async (asset: ImagePickerAsset) =>
+  api.post(paths.media, formOf({ uploadType: 'USER', file: await photoFile(asset) }));

@@ -5,7 +5,7 @@ export type Option = { label: string; value: string };
 
 export const SORT_DEFAULT = 'insertedAt:ASC';
 export const sortOptions = [SORT_DEFAULT, 'price:ASC', 'price:DESC'];
-export const licenceTypes = ['SAILBOAT', 'POWERBOAT'];
+export const licenceTypes = ['SAILBOAT', 'POWERBOAT'] as const;
 export const PRICE_FROM_DEFAULT = 0;
 export const PRICE_TO_DEFAULT = 1000;
 

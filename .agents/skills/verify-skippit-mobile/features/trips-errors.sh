@@ -1,10 +1,10 @@
 # Trips and a trip when the backend fails: a failed first load, and a failed refresh over loaded trips.
-# touches: src/app/(tabs)/trips.tsx src/app/trips/[id].tsx
+# touches: src/app/(tabs)/trips.tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/general/paged-list.tsx
 # covers: /trips, /trips/[id]
-# expects: when the trips fail to load, Try again loads them (trips.tsx: TripsList) -> List load fails
-# expects: a pull to refresh that fails keeps the trips and says so above them, and Try again loads them (trips.tsx: TripsList) -> List refresh fails
-# expects: when the trip fails to load, Try again shows it (trips/[id].tsx: TripScreen) -> Trip load fails
-# expects: a pull to refresh of the trip that fails keeps the trip and says so above it, and Try again loads it (trips/[id].tsx: TripScreen) -> Trip refresh fails
+# expects: when the trips fail to load, Try again loads them (paged-list.tsx: PagedList) -> List load fails
+# expects: a pull to refresh that fails keeps the trips and says so above them, and Try again loads them (paged-list.tsx: PagedList) -> List refresh fails
+# expects: when the trip fails to load, Try again shows it (booking-screen.tsx: BookingScreen) -> Trip load fails
+# expects: a pull to refresh of the trip that fails keeps the trip and says so above it, and Try again loads it (booking-screen.tsx: BookingScreen) -> Trip refresh fails
 
 s=verify-trips-errors
 client=$s-client@example.com

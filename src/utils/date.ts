@@ -7,6 +7,11 @@ export function fromIsoDate(value: string) {
   return new Date(year, month - 1, day);
 }
 
+export function toRealDate({ year, month, day }: { year: string; month: string; day: string }) {
+  const iso = toIsoDate(new Date(Number(year), Number(month) - 1, Number(day)));
+  return year.length === 4 && iso === `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` ? iso : undefined;
+}
+
 export const todayIso = () => toIsoDate(new Date());
 
 export const formatDate = (value: string, options: Intl.DateTimeFormatOptions, locale = 'en-US') =>
@@ -18,6 +23,9 @@ export const formatLongDate = (value: string) =>
   formatDate(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, 'en-GB');
 
 export const formatDayMonth = (value: string) => formatDate(value, { day: 'numeric', month: 'long' }, 'en-GB');
+
+export const formatTripDates = (from: string, to: string) =>
+  `${formatDate(from, { day: 'numeric', month: 'short' }, 'en-GB')} – ${formatShortDate(to)}`;
 
 export const formatMonthYear = (dateTime: string) => formatDate(dateTime.slice(0, 10), { month: 'short', year: 'numeric' });
 
