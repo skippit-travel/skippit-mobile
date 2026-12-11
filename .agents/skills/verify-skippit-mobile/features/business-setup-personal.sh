@@ -1,7 +1,7 @@
 # Set up a listing, step 1: your name, date of birth, phone and languages; leave and come back to the draft.
 # touches: src/components/business/setup/setup-form.tsx src/components/business/setup/setup-steps.tsx src/components/business/setup/personal-step.tsx src/components/general/birthday-field.tsx src/components/general/phone-field.tsx src/components/general/select-field.tsx src/components/general/field-frame.tsx src/utils/listing.ts src/app/business/listings/[id]/setup.tsx
 # covers: /business/listings/[id]/setup, /business/listings
-# expects: Edit on a draft opens its setup, the public name follows the name fields, and Save & Exit keeps the draft and goes back (listing-card.tsx: ListingCard, personal-step.tsx: PersonalStep, setup-form.tsx: onExit) -> Save and exit
+# expects: Edit on a draft opens its setup, the public name follows the name fields, and Save & Exit keeps the draft and goes to Listings (listing-card.tsx: ListingCard, personal-step.tsx: PersonalStep, setup-form.tsx: onExit) -> Save and exit
 # expects: when the draft cannot be saved, the step says so and keeps what was entered (setup-form.tsx: open) -> Show save failure
 # expects: Next saves and opens the next step; a step with missing fields is marked, and shows what is missing (setup-form.tsx: errorOf, setup-steps.tsx: SetupSteps) -> Show what is missing
 # expects: an impossible date, an age under 18 and a wrong phone are refused (birthday-field.tsx: BirthdayField, personal-step.tsx: PersonalStep) -> Refuse wrong values
@@ -15,7 +15,7 @@ listing=/api/business/listings/skippers/$id
 cleanup() { fault.sh stop; }
 saved() { api.sh --as "$owner" GET "$listing" | jq -e ".values | $1" > /dev/null; }
 
-step "Save and exit" "Log in, open Edit on the draft, change the name and leave with Save & Exit; Listings shows again and the draft has the name."
+step "Save and exit" "Log in, open Edit on the draft, change the name and leave with Save & Exit; Listings shows and the draft has the name."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'

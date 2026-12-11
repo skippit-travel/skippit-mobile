@@ -1,0 +1,64 @@
+# Set up a listing, step 4, for an owner with a company: use the approved company, or add another.
+# touches: src/components/business/setup/company-step.tsx src/components/business/setup/setup-form.tsx src/components/business/company-form.tsx src/components/product/fact-list.tsx src/utils/listing.ts
+# covers: /business/listings/[id]/setup
+# expects: an owner with an approved company chooses it from a list, and sees its details without a form (company-step.tsx: CompanyStep) -> Choose the approved company
+# expects: Add new company opens an empty form, and the draft keeps the new company (company-step.tsx: CompanyStep, listing.ts: draftOf) -> Add another company
+# expects: the approved company can be chosen again in place of the new one (company-step.tsx: CompanyStep) -> Choose it again
+# deadline: 240
+
+s=verify-business-company-${EPOCHSECONDS: -5}
+owner=$s-owner@example.com
+cleanup() { skipper.sh delete "$s" > /dev/null || true; }
+skipper.sh create "$s" > /dev/null
+skipper.sh delete "$s" > /dev/null
+id=$(api.sh --as "$owner" POST /api/business/listings/skippers | jq -er .id)
+company() { api.sh --as "$owner" GET "/api/business/listings/skippers/$id" | jq -r '.values.company | "\(.registeredName)|\(.status)"'; }
+
+step "Choose the approved company" "Log in and open the setup's Company Details step; choose the approved company. Its details show, with no field to change them, and Save & Exit keeps it."
+app.sh reset
+ui.sh tap 'desc=Profile'
+ui.sh tap 'desc=Log in'
+ui.sh type 'desc=Email' "$owner"
+ui.sh type 'desc=Password' "$PASSWORD"
+ui.sh tap 'desc=Log in'
+ui.sh wait 'desc=Personal & Security' > /dev/null
+app.sh open business/listings
+ui.sh tap 'text=Edit'
+ui.sh tap 'desc=Company Details'
+ui.sh tap 'desc=Company, Select a company'
+ui.sh tap "desc=$s Sailing"
+ui.sh wait 'text=Company details' "text=$s Sailing Ltd" 'text=1 Harbour Street' 'text=+30 6912345678' > /dev/null
+test "$(ui.sh has 'desc=Registered name' && echo shown || echo absent)" = absent
+ui.sh shot "$EVIDENCE/approved.png"
+ui.sh scroll 'desc=Save & Exit' > /dev/null
+ui.sh tap 'desc=Save & Exit'
+ui.sh wait 'text=Draft' > /dev/null
+test "$(company)" = "$s Sailing Ltd|ACTIVE"
+
+step "Add another company" "Open the step again and choose Add new company; an empty form shows. Enter a name and leave with Save & Exit; the draft has the new company."
+ui.sh tap 'text=Edit'
+ui.sh tap 'desc~=^Company Details'
+ui.sh wait "desc=Company, $s Sailing" > /dev/null
+ui.sh tap 'desc=Add new company'
+ui.sh wait 'desc=Registered name' > /dev/null
+test "$(ui.sh text 'desc=Registered name')" = ''
+test "$(ui.sh has 'desc=Add new company' && echo shown || echo absent)" = absent
+ui.sh type 'desc=Registered name' 'Second Company'
+ui.sh shot "$EVIDENCE/new.png"
+ui.sh scroll 'desc=Save & Exit' 12 > /dev/null
+ui.sh tap 'desc=Save & Exit'
+ui.sh wait 'text=Draft' > /dev/null
+test "$(company)" = 'Second Company|DRAFT'
+
+step "Choose it again" "Open the step again; the new company's form shows. Choose the approved company and leave with Save & Exit; the draft has it again."
+ui.sh tap 'text=Edit'
+ui.sh tap 'desc~=^Company Details'
+ui.sh wait 'desc=Company, Second Company' 'desc=Registered name' > /dev/null
+test "$(ui.sh text 'desc=Registered name')" = 'Second Company'
+ui.sh tap 'desc=Company, Second Company'
+ui.sh tap "desc=$s Sailing"
+ui.sh wait 'text=Company details' > /dev/null
+ui.sh scroll 'desc=Save & Exit' > /dev/null
+ui.sh tap 'desc=Save & Exit'
+ui.sh wait 'text=Draft' > /dev/null
+test "$(company)" = "$s Sailing Ltd|ACTIVE"

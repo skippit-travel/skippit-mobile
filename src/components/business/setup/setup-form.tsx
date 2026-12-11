@@ -62,7 +62,7 @@ const SetupForm = ({ id, listing, reload }: Props) => {
   }
 
   async function onExit() {
-    if (await save(() => saveDraft(current), 'listing.save.failed')) router.back();
+    if (await save(() => saveDraft(current), 'listing.save.failed')) router.dismissTo('/business/listings');
   }
 
   const onSubmit = () =>
