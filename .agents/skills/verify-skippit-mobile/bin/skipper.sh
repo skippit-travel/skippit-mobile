@@ -3,15 +3,16 @@
 #   <prefix>-owner@example.com a published (ACTIVE) skipper listing through the backend's REST API: every wizard field,
 #   photos, a qualification, identity card, admin approval, and bookable dates (default: 60 days from 30 days ahead,
 #   150 EUR a day). An owner that already has an ACTIVE listing keeps it; only its dates are set again. Prints one JSON line.
-# skipper.sh delete <prefix>: mark that owner's listings DELETED through the admin status endpoint (the owner's DELETE
-#   endpoint answers 500: the backend builds invalid SQL for it).
+# skipper.sh draft <prefix>: give that account a DRAFT listing with every setup field filled, ready to submit, in place of
+#   the listing it has. Prints one JSON line.
+# skipper.sh delete <prefix>: mark that owner's listings DELETED through the admin status endpoint.
 # Example: skipper.sh create verify-search-skipper-results
 #   {"skipperId":5,"ownerEmail":"verify-search-skipper-results-owner@example.com","ownerId":7,"firstName":"verify-search-skipper-results","lastName":"verify-search-skipper-results-Skipper","from":"2027-01-08","to":"2027-03-08"}
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
 bin=$VERIFY_SKILL/bin
-usage='usage: skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR] | skipper.sh delete <prefix>'
+usage='usage: skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR] | skipper.sh draft|delete <prefix>'
 command=${1:?$usage} prefix=${2:?$usage}
 shift 2
 owner=$prefix-owner@example.com admin=verify-fixture-admin@example.com
@@ -65,11 +66,35 @@ multipart() {
   printf '%s\n' "$response"
 }
 
+fill_listing() {
+  local skipper_id=$1 phone listing
+  multipart /api/media -F uploadType=USER -F "file=@$(image user 2f6f9f);type=image/png" --form-string 'meta={}' > /dev/null
+  multipart /api/media -F uploadType=GALLERY -F "owner=$skipper_id" -F "file=@$(image gallery 3a9d8c);type=image/png" --form-string 'meta={}' > /dev/null
+  phone='{"dialCode": "+30", "rawValue": "6912345678", "value": "306912345678"}'
+  listing=$(jq -nc --arg f "$first" --arg l "$last" --arg p "$prefix" --argjson phone "$phone" '{
+    step: "STEP_4", types: ["SKIPPER"], firstName: $f, lastName: $l, birthday: "1985-05-20", phone: $phone,
+    languages: [{id: 1}, {id: 2}], bio: ($p + " skipper bio: ten years sailing the Cyclades."), regions: [{id: 1}],
+    licenceTypes: ["SAILBOAT", "POWERBOAT"],
+    company: {registeredName: ($p + " Sailing Ltd"), brandName: ($p + " Sailing"), country: {id: 1}, city: "Athens",
+      zip: "10431", address: "1 Harbour Street", phone: $phone, email: ($p + "-company@example.com"), vatCode: "EL",
+      vatNumber: "123456789", directorName: ($f + " " + $l)}}')
+  "$bin/api.sh" --as "$owner" PUT "$listings/$skipper_id" "$listing" > /dev/null
+  multipart "$listings/$skipper_id/qualifications" -F qualification=1 -F "file=@$(image qualification c98a2e);type=image/png" --form-string 'meta={}' > /dev/null
+}
+
 case $command in
   delete)
     [[ -n $("$bin/db.sh" "select id from skp_user where lower(email) = lower('$owner')") ]] || exit 0
     ensure_admin
     delete_listings
+    ;;
+  draft)
+    "$bin/account.sh" create "$owner" business "$first" "$last" > /dev/null
+    ensure_admin
+    delete_listings
+    skipper_id=$("$bin/api.sh" --as "$owner" POST "$listings" | jq -er '.id')
+    fill_listing "$skipper_id"
+    jq -nc --argjson id "$skipper_id" --arg e "$owner" '{skipperId: $id, ownerEmail: $e}'
     ;;
   create)
     from=$(date -d '+30 days' +%F) to=$(date -d '+89 days' +%F) amount=150
@@ -88,18 +113,7 @@ case $command in
       ensure_admin
       delete_listings
       skipper_id=$("$bin/api.sh" --as "$owner" POST "$listings" | jq -er '.id')
-      multipart /api/media -F uploadType=USER -F "file=@$(image user 2f6f9f);type=image/png" --form-string 'meta={}' > /dev/null
-      multipart /api/media -F uploadType=GALLERY -F "owner=$skipper_id" -F "file=@$(image gallery 3a9d8c);type=image/png" --form-string 'meta={}' > /dev/null
-      phone='{"dialCode": "+30", "rawValue": "6912345678", "value": "306912345678"}'
-      listing=$(jq -nc --arg f "$first" --arg l "$last" --arg p "$prefix" --argjson phone "$phone" '{
-        step: "STEP_4", types: ["SKIPPER"], firstName: $f, lastName: $l, birthday: "1985-05-20", phone: $phone,
-        languages: [{id: 1}, {id: 2}], bio: ($p + " skipper bio: ten years sailing the Cyclades."), regions: [{id: 1}],
-        licenceTypes: ["SAILBOAT", "POWERBOAT"],
-        company: {registeredName: ($p + " Sailing Ltd"), brandName: ($p + " Sailing"), country: {id: 1}, city: "Athens",
-          zip: "10431", address: "1 Harbour Street", phone: $phone, email: ($p + "-company@example.com"), vatCode: "EL",
-          vatNumber: "123456789", directorName: ($f + " " + $l)}}')
-      "$bin/api.sh" --as "$owner" PUT "$listings/$skipper_id" "$listing" > /dev/null
-      multipart "$listings/$skipper_id/qualifications" -F qualification=1 -F "file=@$(image qualification c98a2e);type=image/png" --form-string 'meta={}' > /dev/null
+      fill_listing "$skipper_id"
       multipart "$listings/$skipper_id" -F "frontFile=@$(image id-front d9d9d9);type=image/png" --form-string 'frontMeta={}' \
         -F "backFile=@$(image id-back a0a0a0);type=image/png" --form-string 'backMeta={}' > /dev/null
       "$bin/api.sh" --as "$admin" PUT "/api/admin/listings/skippers/$skipper_id/status?status=ACTIVE" > /dev/null

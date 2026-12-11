@@ -370,6 +370,7 @@ const en = {
   'listing.crew.company.vat.title': 'VAT',
   'listing.crew.company.vatCode': 'VAT code',
   'listing.crew.company.vatNumber': 'VAT number',
+  'listing.crew.company.directorName': 'Director name',
   'listing.crew.company.directorName.title': 'Director name',
   'listing.crew.company.logo.title': 'Logo',
   'listing.crew.STEP_4.company.null': 'Choose a company or add a new one',
