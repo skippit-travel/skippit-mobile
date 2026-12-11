@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAndroidManifest, withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 
 const environments = {
   local: { apiUrl: process.env.SKIPPIT_API_URL || 'http://localhost:8080', webUrl: 'http://localhost:3000' },
@@ -109,6 +109,13 @@ const withPlainHttp: ConfigPlugin = config =>
     return manifest;
   });
 
+// WorkManager's shrinking rules predate the Android build's strict mode: with it, a release build crashes as it starts
+const withLenientShrinking: ConfigPlugin = config =>
+  withGradleProperties(config, properties => {
+    properties.modResults.push({ type: 'property', key: 'android.r8.strictFullModeForKeepRules', value: 'false' });
+    return properties;
+  });
+
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Skippit',
@@ -181,7 +188,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
 });
 
 export default (context: ConfigContext) => {
-  const base = appConfig(context);
+  const base = withLenientShrinking(appConfig(context));
   const signIn = appleSignInEnabled ? base : withoutAppleSignIn(base);
   return isLocal ? withPlainHttp(signIn) : signIn;
 };
