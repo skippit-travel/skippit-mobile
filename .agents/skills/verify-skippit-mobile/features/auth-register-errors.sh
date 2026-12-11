@@ -1,8 +1,11 @@
-# See the backend's reasons when it refuses a sign-up: an email it does not accept, or one that has an account.
+# See the backend's reasons when it refuses a sign-up: an email it does not accept, one that has an account, or too many attempts.
 # touches: src/components/auth/register-form.tsx src/components/general/checkbox-field.tsx src/components/general/alert.tsx
 # covers: /auth/register/user
 # expects: an email the backend's validation refuses shows its message from the 400 errors (register-form.tsx: errorsOf) -> Show server validation
 # expects: an email that has an account shows There is already an account with this email from the 409 (register-form.tsx: errorsOf) -> Refuse taken email
+# expects: a 429 from the backend shows Too many attempts. Please try again later. (register-form.tsx: errorsOf) -> Too many attempts
+
+cleanup() { fault.sh stop; }
 
 taken=verify-auth-register-errors-taken@example.com
 account.sh create "$taken" user Verify Taken > /dev/null
@@ -33,3 +36,11 @@ ui.sh tap 'desc=Create account'
 ui.sh wait 'text=There is already an account with this email' > /dev/null
 ui.sh gone 'text=Email does not have proper format' > /dev/null
 ui.sh shot "$EVIDENCE/taken-email.png"
+
+step "Too many attempts" "Choose Create account again while the backend answers 429; Too many attempts shows in place of the earlier message."
+fault.sh start POST /authentication/register 429
+ui.sh tap 'desc=Create account'
+ui.sh wait 'text=Too many attempts. Please try again later.' > /dev/null
+ui.sh gone 'text=There is already an account with this email' > /dev/null
+ui.sh shot "$EVIDENCE/too-many-attempts.png"
+fault.sh stop
