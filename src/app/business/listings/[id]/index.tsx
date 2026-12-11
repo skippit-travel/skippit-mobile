@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import AuthScreen from '@/components/auth/auth-screen';
 import ListingScreen from '@/components/business/listing-screen';
@@ -46,7 +46,7 @@ const Profile = ({ id, listing }: { id: string; listing: ListingDef }) => {
         label={t('business.listing.profile.edit.qualifications')}
         value={join(qualifications?.map(({ qualification, other }) => qualification?.title ?? other))}
       />
-      <Paragraph style={{ marginTop: space(5) }}>{t('app.listing.support')}</Paragraph>
+      <Paragraph style={styles.support}>{t('app.listing.support')}</Paragraph>
     </View>
   );
 };
@@ -64,3 +64,5 @@ export default function ListingProfileScreen() {
     </ListingScreen>
   );
 }
+
+const styles = StyleSheet.create({ support: { marginTop: space(5) } });

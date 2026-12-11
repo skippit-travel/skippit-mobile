@@ -2,7 +2,7 @@
 # touches: src/app/business/listings/[id]/availability.tsx src/components/business/daily-price-sheet.tsx src/components/general/date-range-calendar.tsx src/utils/confirm.ts src/utils/date.ts
 # covers: /business/listings/[id]/availability, /business/listings, /book/[product]/[id]
 # expects: the calendar shows the daily price on each day guests can book (availability.tsx: AvailabilityScreen, date-range-calendar.tsx: DateRangeCalendar) -> See the prices
-# expects: a start and an end day, tapped in any order, get a price, less its discount; Done stays off without a price (availability.tsx: daysAfter, daily-price-sheet.tsx: DailyPriceSheet) -> Set a price
+# expects: a start and an end day, tapped in any order, get a price, less its discount; Done stays off without a plain price (availability.tsx: daysAfter, daily-price-sheet.tsx: DailyPriceSheet) -> Set a price
 # expects: a price that cannot be saved says so and leaves the days as they were (availability.tsx: AvailabilityScreen) -> Show save failure
 # expects: days made unavailable lose their price, and guests cannot book them (daily-price-sheet.tsx: DailyPriceSheet) -> Make days unavailable
 # expects: Select month prices every day of the month shown (availability.tsx: onMonth) -> Set a whole month
@@ -39,10 +39,12 @@ ui.sh tap 'desc=Next month'
 ui.sh wait "$(label 05), €150" "$(label 20), €150" "$(label 21)" "$(label 04)" > /dev/null
 ui.sh shot "$EVIDENCE/prices.png"
 
-step "Set a price" "Tap the 24th, then the 22nd; the sheet shows both days, with Done off until a price is entered. Enter €200 less 10%; the 22nd to the 24th show €180."
+step "Set a price" "Tap the 24th, then the 22nd; the sheet shows both days, with Done off until a price is entered, and off for 1,500, which is no plain price. Enter €200 less 10%; the 22nd to the 24th show €180."
 ui.sh tap "$(label 24)"
 ui.sh tap "$(label 22)"
 ui.sh wait 'text=Daily price' "text=$(date -d "$month-22" '+%-d %b') – $(date -d "$month-24" '+%-d %b %Y')" > /dev/null
+test "$(ui.sh enabled 'desc=Done')" = false
+ui.sh type 'desc=Amount (€)' 1,500
 test "$(ui.sh enabled 'desc=Done')" = false
 ui.sh type 'desc=Amount (€)' 200
 ui.sh type 'desc=Discount (%)' 10

@@ -1,11 +1,11 @@
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import useI18n from '@/i18n/use-i18n';
-import type CommonsDef from '@/utils/shapes/commons-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 export default function useCommons() {
   const { t } = useI18n();
-  const { data } = useSWR<CommonsDef>(paths.commons, { shouldRetryOnError: true });
+  const { data } = useSWR<Api.CommonsDto>(paths.commons, { shouldRetryOnError: true });
   return {
     languages: data?.languages.map(({ id, description }) => ({ value: id, label: description ?? '' })) ?? [],
     regions: data?.regions.map(({ id, name }) => ({ value: id, label: name })) ?? [],

@@ -52,7 +52,8 @@ export default function AvailabilityScreen() {
   }
 
   function onSeason(month: Date) {
-    const end = new Date(month.getFullYear(), month.getMonth() + 12, new Date().getDate());
+    const lastDay = new Date(month.getFullYear(), month.getMonth() + 13, 0);
+    const end = new Date(month.getFullYear(), month.getMonth() + 12, Math.min(new Date().getDate(), lastDay.getDate()));
     setDays([todayIso(), toIsoDate(end)]);
   }
 

@@ -16,7 +16,7 @@ type Props = {
   onRemove: () => void;
 };
 
-const numberIn = (text: string) => Number(text.trim().replace(',', '.'));
+const numberIn = (text: string) => (/^(\d+([.,]\d{1,2})?)?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : NaN);
 
 const DailyPriceSheet = ({ from, to, onClose, onSave, onRemove }: Props) => {
   const { t } = useI18n();

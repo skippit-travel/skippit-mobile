@@ -57,6 +57,7 @@ const SetupForm = ({ id, listing, reload }: Props) => {
     await mutate(paths.businessSkipper(id), saved, { revalidate: false });
     setChanges(latest => (latest === changes ? {} : latest));
     mutate(paths.companies);
+    mutate(paths.settingsPersonal);
     refreshListings();
     return saved;
   }

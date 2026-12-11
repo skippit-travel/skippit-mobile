@@ -14,14 +14,19 @@ import useSaving from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { formOf, photoFile } from '@/utils/photo';
-import type { QualificationDef } from '@/utils/shapes/commons-def';
+import type * as Api from '@/utils/shapes/api-types';
 import type { QualificationAssocDef } from '@/utils/shapes/listing-def';
 
 type Kind = 'licence' | 'qualification';
 
 const OTHER = 0;
 
-type FormProps = { id: string; kind: Kind; options: QualificationDef[]; onAdded: (held: QualificationAssocDef[]) => Promise<unknown> };
+type FormProps = {
+  id: string;
+  kind: Kind;
+  options: Api.QualificationResponse[];
+  onAdded: (held: QualificationAssocDef[]) => Promise<unknown>;
+};
 
 const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
   const { t } = useI18n();
@@ -71,7 +76,7 @@ const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
 type Props = {
   id: string;
   qualifications?: QualificationAssocDef[];
-  options: QualificationDef[];
+  options: Api.QualificationResponse[];
   onAdded: (held: QualificationAssocDef[]) => Promise<unknown>;
   onRemove: (qualificationId: number) => Promise<unknown>;
 };
