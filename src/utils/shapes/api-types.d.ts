@@ -275,6 +275,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bookings/{bookingId}/nausys-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/countries": {
         parameters: {
             query?: never;
@@ -823,6 +858,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/listings/skippers/{skipperId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    skipperId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SkipperRejectDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SkipperListingSummaryResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/listings/skippers/{skipperId}/status": {
         parameters: {
             query?: never;
@@ -1150,6 +1226,99 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPayoutResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payouts/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PayoutDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1717,6 +1886,45 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTripDto"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedTripResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5269,7 +5477,12 @@ export interface components {
         };
         AdminBookingResponse: {
             bookStatus?: components["schemas"]["BookStatus"];
+            booksAtNausys?: boolean;
             cardAuthorized?: boolean;
+            charterCompany?: components["schemas"]["CharterCompanyResponse"];
+            /** Format: int64 */
+            companionId?: number;
+            companionStatus?: components["schemas"]["BookStatus"];
             customerEmail?: string;
             customerName?: string;
             /** Format: date */
@@ -5278,8 +5491,16 @@ export interface components {
             guests?: number;
             /** Format: int64 */
             id?: number;
+            marina?: string;
+            message?: string;
+            nausysReservation?: components["schemas"]["NausysReservationResponse"];
             paymentStatus?: components["schemas"]["PaymentStatus"];
             productName?: string;
+            /** Format: int32 */
+            refundAmount?: number;
+            /** Format: date-time */
+            refundedAt?: string;
+            requireApproval?: boolean;
             /** Format: date */
             to?: string;
             /** Format: int32 */
@@ -5337,6 +5558,29 @@ export interface components {
             name: string;
             /** Format: int64 */
             nausysId: number;
+        };
+        AdminPayoutResponse: {
+            /** Format: int32 */
+            amount: number;
+            bankName?: string;
+            bookStatus: components["schemas"]["BookStatus"];
+            /** Format: int64 */
+            bookingId: number;
+            due: boolean;
+            /** Format: date */
+            dueDate: string;
+            /** Format: date */
+            from: string;
+            holderName?: string;
+            iban?: string;
+            ownerEmail?: string;
+            ownerName?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            productName?: string;
+            swift?: string;
+            /** Format: date */
+            to: string;
         };
         AdminQualificationDto: {
             country?: string;
@@ -5465,7 +5709,12 @@ export interface components {
         BookingDetailsResponse: {
             bookStatus: components["schemas"]["BookStatus"];
             cancellation?: components["schemas"]["CancellationResponse"];
+            /** Format: int32 */
+            cancellationRefund?: number;
+            companion?: components["schemas"]["CompanionBookingResponse"];
             conversation?: components["schemas"]["ConversationRefResponse"];
+            customerCanCancel: boolean;
+            customerCanReview: boolean;
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -5479,6 +5728,12 @@ export interface components {
             paymentStatus: components["schemas"]["PaymentStatus"];
             product: components["schemas"]["ProductTeaserResponse"];
             productType: components["schemas"]["ProductType"];
+            /** Format: int32 */
+            refundAmount?: number;
+            /** Format: date-time */
+            refundedAt?: string;
+            requireApproval?: boolean;
+            review?: components["schemas"]["ReviewResponse"];
             /** Format: date */
             to: string;
             user: components["schemas"]["UserTeaserResponse"];
@@ -5492,6 +5747,10 @@ export interface components {
             product: components["schemas"]["ProductTeaserResponse"];
             requestParams: components["schemas"]["OverviewParams"];
             requireApproval?: boolean;
+        };
+        BookingRef: {
+            /** Format: int64 */
+            id: number;
         };
         BookingResponse: {
             bookStatus: components["schemas"]["BookStatus"];
@@ -5510,6 +5769,7 @@ export interface components {
             paymentStatus: components["schemas"]["PaymentStatus"];
             product: components["schemas"]["ProductTeaserResponse"];
             productType: components["schemas"]["ProductType"];
+            requireApproval?: boolean;
             /** Format: date */
             to: string;
             user: components["schemas"]["UserNameResponse"];
@@ -5519,12 +5779,19 @@ export interface components {
             fullRefundDate: string;
             /** Format: date */
             partialRefundDate: string;
+            /** Format: int32 */
+            partialRefundPercent: number;
         };
         ChangePasswordDto: {
             passwordNew: string;
             passwordOld?: string;
             passwordRepeat: string;
             token?: string;
+        };
+        CharterCompanyResponse: {
+            email?: string;
+            name?: string;
+            phone?: string;
         };
         /** @enum {string} */
         CommissionType: "FIXED" | "PERCENTAGE";
@@ -5537,6 +5804,13 @@ export interface components {
             qualifications: components["schemas"]["QualificationResponse"][];
             regions: components["schemas"]["RegionResponse"][];
             tags: components["schemas"]["TagResponse"][];
+        };
+        CompanionBookingResponse: {
+            bookStatus: components["schemas"]["BookStatus"];
+            endsWithThisBooking: boolean;
+            /** Format: int64 */
+            id: number;
+            product: components["schemas"]["ProductTeaserResponse"];
         };
         CompanyCreateDto: {
             address?: string;
@@ -5630,6 +5904,7 @@ export interface components {
             paymentStatus: components["schemas"]["PaymentStatus"];
             product: components["schemas"]["ProductTeaserResponse"];
             productType: components["schemas"]["ProductType"];
+            requireApproval?: boolean;
             /** Format: date */
             to: string;
             user: components["schemas"]["UserNameResponse"];
@@ -5684,11 +5959,31 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        CreateTripDto: {
+            /** Format: date */
+            from: string;
+            /** Format: int32 */
+            guests: number;
+            message?: string;
+            /** Format: int64 */
+            skipper: number;
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            yacht: number;
+        };
         CreatedBookingResponse: {
             /** Format: int64 */
             bookingId: number;
             requireApproval?: boolean;
             skipPayment?: boolean;
+        };
+        CreatedTripResponse: {
+            skipPayment?: boolean;
+            /** Format: int64 */
+            skipperBookingId: number;
+            /** Format: int64 */
+            yachtBookingId: number;
         };
         /** @enum {string} */
         CrewType: "SKIPPER" | "DECKHAND" | "HOSTESS" | "COOK" | "CLIENT" | "OTHER";
@@ -5714,7 +6009,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_CONFIRM" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_CANCELED" | "NEW_MESSAGE";
+        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_CONFIRM" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_REQUEST_EXPIRED" | "INSTANT_BOOKING_USER" | "INSTANT_BOOKING_BUSINESS" | "INSTANT_BOOKING_EXPIRED" | "BOOKING_CANCELED" | "BOOKING_CANCELED_BUSINESS" | "BOOKING_REFUNDED" | "NEW_MESSAGE";
         EmailTemplateDto: {
             event: components["schemas"]["EmailEvent"];
             status?: components["schemas"]["Status"];
@@ -5866,6 +6161,8 @@ export interface components {
             /** Format: date-time */
             commons?: string;
             /** Format: date-time */
+            reservations?: string;
+            /** Format: date-time */
             yachts?: string;
         };
         LaunchNewsletterDto: {
@@ -5917,6 +6214,12 @@ export interface components {
             /** Format: int64 */
             senderId: number;
             status: components["schemas"]["MessageStatus"];
+        };
+        NausysReservationResponse: {
+            /** Format: int64 */
+            id?: number;
+            optionTill?: string;
+            status?: string;
         };
         NausysSyncResponse: {
             /** Format: int64 */
@@ -6000,6 +6303,11 @@ export interface components {
         };
         /** @enum {string} */
         PaymentStatus: "PAYMENT_PENDING" | "PAYMENT_CONFIRMED";
+        PayoutDto: {
+            /** Format: int32 */
+            amount: number;
+            iban?: string;
+        };
         PayoutOptionDto: {
             bankName: string;
             holderName: string;
@@ -6092,6 +6400,7 @@ export interface components {
             roles?: string[];
         };
         ReviewDto: {
+            booking: components["schemas"]["BookingRef"];
             crew?: components["schemas"]["SkipperRef"];
             description: string;
             /** Format: int32 */
@@ -6101,6 +6410,8 @@ export interface components {
             description?: string;
             /** Format: int64 */
             id: number;
+            /** Format: date-time */
+            insertedAt: string;
             /** Format: int32 */
             rating: number;
             user: components["schemas"]["ReviewerResponse"];
@@ -6193,6 +6504,7 @@ export interface components {
             phone?: components["schemas"]["PhoneDto"];
             qualifications?: components["schemas"]["SkipperQualificationDto"][];
             regions?: components["schemas"]["RegionDto"][];
+            rejectionReason?: string;
             requireApproval?: boolean;
             status?: components["schemas"]["Status"];
             step?: components["schemas"]["SkipperStep"];
@@ -6281,6 +6593,9 @@ export interface components {
         SkipperRegionsEditDto: {
             regions: components["schemas"]["EntityRef"][];
         };
+        SkipperRejectDto: {
+            reason: string;
+        };
         SkipperSearchResultResponse: {
             /** Format: int32 */
             completedTrips: number;
@@ -6328,6 +6643,10 @@ export interface components {
             lowSeasonFullRefundDays?: number;
             /** Format: int32 */
             lowSeasonPartialRefundDays?: number;
+            /** Format: int32 */
+            partialRefundPercent?: number;
+            /** Format: int32 */
+            payoutDelayDays?: number;
             skipPayment?: boolean;
             /** Format: int32 */
             vat?: number;
@@ -6348,6 +6667,10 @@ export interface components {
             lowSeasonFullRefundDays: number;
             /** Format: int32 */
             lowSeasonPartialRefundDays: number;
+            /** Format: int32 */
+            partialRefundPercent?: number;
+            /** Format: int32 */
+            payoutDelayDays?: number;
             skipPayment: boolean;
             /** Format: int32 */
             vat: number;
@@ -6554,6 +6877,7 @@ export type AdminLanguageResponse = components['schemas']['AdminLanguageResponse
 export type AdminLocationDto = components['schemas']['AdminLocationDto'];
 export type AdminLocationResponse = components['schemas']['AdminLocationResponse'];
 export type AdminNausysLocationDto = components['schemas']['AdminNausysLocationDto'];
+export type AdminPayoutResponse = components['schemas']['AdminPayoutResponse'];
 export type AdminQualificationDto = components['schemas']['AdminQualificationDto'];
 export type AdminQualificationResponse = components['schemas']['AdminQualificationResponse'];
 export type AdminRegionDto = components['schemas']['AdminRegionDto'];
@@ -6576,11 +6900,14 @@ export type BookStatus = components['schemas']['BookStatus'];
 export type BookingDetailsResponse = components['schemas']['BookingDetailsResponse'];
 export type BookingManagerSource = components['schemas']['BookingManagerSource'];
 export type BookingOverviewResponse = components['schemas']['BookingOverviewResponse'];
+export type BookingRef = components['schemas']['BookingRef'];
 export type BookingResponse = components['schemas']['BookingResponse'];
 export type CancellationResponse = components['schemas']['CancellationResponse'];
 export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];
+export type CharterCompanyResponse = components['schemas']['CharterCompanyResponse'];
 export type CommissionType = components['schemas']['CommissionType'];
 export type CommonsDto = components['schemas']['CommonsDto'];
+export type CompanionBookingResponse = components['schemas']['CompanionBookingResponse'];
 export type CompanyCreateDto = components['schemas']['CompanyCreateDto'];
 export type CompanyDetailsDto = components['schemas']['CompanyDetailsDto'];
 export type CompanyDetailsResponse = components['schemas']['CompanyDetailsResponse'];
@@ -6592,7 +6919,9 @@ export type CountryDto = components['schemas']['CountryDto'];
 export type CountryResponse = components['schemas']['CountryResponse'];
 export type CountryTeaserResponse = components['schemas']['CountryTeaserResponse'];
 export type CreateBookingDto = components['schemas']['CreateBookingDto'];
+export type CreateTripDto = components['schemas']['CreateTripDto'];
 export type CreatedBookingResponse = components['schemas']['CreatedBookingResponse'];
+export type CreatedTripResponse = components['schemas']['CreatedTripResponse'];
 export type CrewType = components['schemas']['CrewType'];
 export type DayOfWeek = components['schemas']['DayOfWeek'];
 export type DocDto = components['schemas']['DocDto'];
@@ -6631,6 +6960,7 @@ export type LocationTeaserResponse = components['schemas']['LocationTeaserRespon
 export type MessageResponse = components['schemas']['MessageResponse'];
 export type MessageStatus = components['schemas']['MessageStatus'];
 export type MessageTeaserResponse = components['schemas']['MessageTeaserResponse'];
+export type NausysReservationResponse = components['schemas']['NausysReservationResponse'];
 export type NausysSyncResponse = components['schemas']['NausysSyncResponse'];
 export type NewsletterResponse = components['schemas']['NewsletterResponse'];
 export type NewsletterType = components['schemas']['NewsletterType'];
@@ -6644,6 +6974,7 @@ export type PagedModelSkipperListingTeaserResponse = components['schemas']['Page
 export type PagedModelSkipperSearchResultResponse = components['schemas']['PagedModelSkipperSearchResultResponse'];
 export type PagedModelYachtSearchResultResponse = components['schemas']['PagedModelYachtSearchResultResponse'];
 export type PaymentStatus = components['schemas']['PaymentStatus'];
+export type PayoutDto = components['schemas']['PayoutDto'];
 export type PayoutOptionDto = components['schemas']['PayoutOptionDto'];
 export type PayoutOptionResponse = components['schemas']['PayoutOptionResponse'];
 export type PayoutType = components['schemas']['PayoutType'];
@@ -6685,6 +7016,7 @@ export type SkipperQualificationDto = components['schemas']['SkipperQualificatio
 export type SkipperQualificationResponse = components['schemas']['SkipperQualificationResponse'];
 export type SkipperRef = components['schemas']['SkipperRef'];
 export type SkipperRegionsEditDto = components['schemas']['SkipperRegionsEditDto'];
+export type SkipperRejectDto = components['schemas']['SkipperRejectDto'];
 export type SkipperSearchResultResponse = components['schemas']['SkipperSearchResultResponse'];
 export type SkipperStep = components['schemas']['SkipperStep'];
 export type SkipperTagsEditDto = components['schemas']['SkipperTagsEditDto'];
