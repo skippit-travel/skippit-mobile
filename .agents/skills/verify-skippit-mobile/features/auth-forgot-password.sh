@@ -4,6 +4,7 @@
 # expects: Forgot password? on the log-in form opens Reset your password (login.tsx: LoginScreen) -> Open reset
 # expects: an empty email shows Enter your email (index.tsx: validate) -> Refuse empty email
 # expects: a backend failure shows We could not send the reset link and keeps the form (index.tsx: ForgotPasswordScreen) -> Show failure
+# expects: a 429 from the backend shows Too many attempts. Please try again later. and keeps the form (index.tsx: ForgotPasswordScreen) -> Too many attempts
 # expects: sending shows Check your inbox and the backend emails a change-password link (index.tsx: ForgotPasswordScreen, backend-client.ts: backendFetch) -> Send link
 # expects: Back to log in returns to the log-in form (index.tsx: ForgotPasswordScreen) -> Back to log in
 
@@ -29,6 +30,14 @@ ui.sh tap 'desc=Send reset link'
 ui.sh wait 'text=We could not send the reset link. Please try again.' 'desc=Send reset link' > /dev/null
 ui.sh shot "$EVIDENCE/send-failed.png"
 fault.sh log | grep -q 'POST /authentication/forgot -> 500'
+fault.sh stop
+
+step "Too many attempts" "Send the link while the backend answers 429; Too many attempts shows in place of the earlier message and the form stays."
+fault.sh start POST /authentication/forgot 429
+ui.sh tap 'desc=Send reset link'
+ui.sh wait 'text=Too many attempts. Please try again later.' 'desc=Send reset link' > /dev/null
+ui.sh gone 'text=We could not send the reset link. Please try again.' > /dev/null
+ui.sh shot "$EVIDENCE/too-many-attempts.png"
 fault.sh stop
 
 step "Send link" "Send the link again; Check your inbox shows, the form is gone, and Mailpit has a change-password link with the stored token."

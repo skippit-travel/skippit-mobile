@@ -40,6 +40,7 @@ function errorsOf(err: unknown, t: (key: string) => string) {
   const validationErrors = (err.data as ValidationErrors | null)?.errors;
   if (err.status === 400 && validationErrors?.length) return validationErrors.map(error => t(error.code));
   if (err.status === 409) return [t('RegisterForm.409')];
+  if (err.status === 429) return [t('auth.register.429')];
   return [t('app.request.failed')];
 }
 

@@ -4,6 +4,7 @@
 # expects: signed out, Profile offers Log in, Sign up and Become a skipper (profile.tsx: ProfileScreen) -> Open log in
 # expects: an empty form shows Enter your email and Enter your password (login.tsx: validate) -> Refuse empty form
 # expects: a wrong password shows Wrong email or password from the 403 (login.tsx: LoginScreen) -> Refuse wrong password
+# expects: a refused login after too many failures shows Too many attempts. Please try again later. from the 429 (login.tsx: LoginScreen) -> Too many attempts
 # expects: a correct login closes the form and Profile shows the name and email (login.tsx: LoginScreen, profile.tsx: ProfileScreen) -> Log in
 # expects: an email typed with a trailing space logs in, as the field drops spaces (login.tsx: LoginScreen) -> Log in
 # expects: when the account fails to load, Profile says so and Try again loads it (profile.tsx: ProfileScreen) -> Show profile failure
@@ -40,6 +41,14 @@ ui.sh tap 'desc=Log in'
 ui.sh wait 'text=Wrong email or password' > /dev/null
 ui.sh shot "$EVIDENCE/wrong-password.png"
 test "$(tokens)" = "$before"
+
+step "Too many attempts" "Log in while the backend answers 429; Too many attempts shows in place of the earlier message and the form stays."
+fault.sh start POST /authentication/token 429
+ui.sh tap 'desc=Log in'
+ui.sh wait 'text=Too many attempts. Please try again later.' > /dev/null
+ui.sh gone 'text=Wrong email or password' > /dev/null
+ui.sh shot "$EVIDENCE/too-many-attempts.png"
+fault.sh stop
 
 step "Log in" "Type the email again with a trailing space and log in with the right password; the form closes, Profile shows Verify Login and the email, and one more refresh token row exists."
 ui.sh type 'desc=Email' "$user "

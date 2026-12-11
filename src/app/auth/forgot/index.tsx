@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import api from '@/actions/api';
+import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
 import AuthScreen, { authStyles } from '@/components/auth/auth-screen';
 import Alert from '@/components/general/alert';
@@ -22,17 +22,17 @@ function validate(values: ForgotValues) {
 export default function ForgotPasswordScreen() {
   const { t } = useI18n();
   const [sent, setSent] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string>();
   const { values, errors, setValue, submit, submitting } = useForm({ username: '' }, validate);
 
   const onSubmit = () =>
     submit(async ({ username }) => {
-      setFailed(false);
+      setError(undefined);
       try {
         await api.post(paths.authForgot, username);
         setSent(true);
-      } catch {
-        setFailed(true);
+      } catch (err) {
+        setError(err instanceof ApiError && err.status === 429 ? 'auth.forgot.429' : 'auth.forgot.failed');
       }
     });
 
@@ -50,7 +50,7 @@ export default function ForgotPasswordScreen() {
             keyboardType="email-address"
             autoComplete="email"
           />
-          <Alert tone="error" messages={failed ? [t('auth.forgot.failed')] : []} />
+          <Alert tone="error" messages={error ? [t(error)] : []} />
           <Button label={t('auth.forgot.submit')} onPress={onSubmit} disabled={submitting} />
         </View>
       )}
