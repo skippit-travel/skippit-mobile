@@ -13,7 +13,7 @@ import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import DropIn, { clearCard, requestNonce, type DropInHandle, type DropInMessage } from '@/components/payment/drop-in';
-import { refreshTrips } from '@/hooks/use-trips-page';
+import { refreshTrips } from '@/actions/refresh';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 

@@ -1,3 +1,5 @@
+const skipper = (id: string) => `/api/business/listings/skippers/${id}`;
+
 export const paths = {
   authToken: '/authentication/token',
   authRefresh: '/authentication/refresh',
@@ -20,6 +22,24 @@ export const paths = {
   settingsPersonalEmail: '/api/settings/personal/email',
   settingsPersonalPassword: '/api/settings/personal/password',
 
+  companies: '/api/companies',
+  companyLogo: (id?: number) => (id ? `/api/companies/${id}/logo` : '/api/companies/logo'),
+
+  businessSkippers: '/api/business/listings/skippers',
+  businessSkipper: skipper,
+  businessSkipperStatus: (id: string) => `${skipper(id)}/status`,
+  businessSkipperBio: (id: string) => `${skipper(id)}/bio`,
+  businessSkipperLanguages: (id: string) => `${skipper(id)}/languages`,
+  businessSkipperRegions: (id: string) => `${skipper(id)}/regions`,
+  businessSkipperPhone: (id: string) => `${skipper(id)}/phone`,
+  businessSkipperBirth: (id: string) => `${skipper(id)}/birth`,
+  businessSkipperQualifications: (id: string) => `${skipper(id)}/qualifications`,
+  businessSkipperQualification: (id: string, qualificationId: number) => `${skipper(id)}/qualifications/${qualificationId}`,
+  businessSkipperAvailability: (id: string) => `${skipper(id)}/availability`,
+  businessSkipperAvailabilityDates: (id: string) => `${skipper(id)}/availability/dates`,
+  businessBookings: '/api/business/bookings',
+
+  commons: '/api/commons',
   commonsLocations: '/api/commons/locations',
   commonsLanguages: '/api/commons/languages',
 

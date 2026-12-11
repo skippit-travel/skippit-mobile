@@ -1,12 +1,18 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, fonts, radius, space } from '@/styles/theme';
 
-type Props = { label: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'outline' | 'danger' };
+type Props = {
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: 'primary' | 'outline' | 'danger';
+};
 
-const Button = ({ label, onPress, disabled, variant = 'primary' }: Props) => (
+const Button = ({ label, accessibilityLabel = label, onPress, disabled, variant = 'primary' }: Props) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel={label}
+    accessibilityLabel={accessibilityLabel}
     accessibilityState={{ disabled }}
     disabled={disabled}
     onPress={onPress}

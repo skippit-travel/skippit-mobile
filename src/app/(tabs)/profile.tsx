@@ -4,9 +4,11 @@ import { router } from 'expo-router';
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import { logout, useAuthenticated } from '@/auth/auth-store';
+import Alert from '@/components/general/alert';
 import Avatar from '@/components/general/avatar';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import useCreateListing from '@/hooks/use-create-listing';
 import useUserPhoto from '@/hooks/use-user-photo';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
@@ -14,7 +16,8 @@ import type SettingsDef from '@/utils/shapes/settings-def';
 
 export default function ProfileScreen() {
   const { t } = useI18n();
-  const { initialized, isAuthenticated } = useAuthenticated();
+  const { initialized, isAuthenticated, authorities } = useAuthenticated();
+  const { create, creating, error: createError } = useCreateListing();
   const { data: settings, error, mutate } = useSWR<SettingsDef, Error>(isAuthenticated ? paths.settingsPersonal : null);
   const { photo } = useUserPhoto();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -65,6 +68,12 @@ export default function ProfileScreen() {
       )}
       {!settings && !error && <ActivityIndicator color={colors.primary} />}
       <View style={styles.actions}>
+        {authorities.includes('BUSINESS_AUTHORITY') ? (
+          <Button variant="outline" label={t('header.user.menu.dashboard')} onPress={() => router.push('/business')} />
+        ) : (
+          <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating} />
+        )}
+        <Alert tone="error" messages={createError ? [t(createError)] : []} />
         <Button variant="outline" label={t('settings.personal.security.title')} onPress={() => router.push('/settings/personal')} />
         <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>

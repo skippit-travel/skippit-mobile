@@ -6,7 +6,7 @@ import { swrConfig } from '@/actions/swr-config';
 import { restoreSession } from '@/auth/auth-store';
 import '@/push/notifications';
 import { fontAssets } from '@/styles/fonts';
-import { colors, fonts } from '@/styles/theme';
+import { stackOptions } from '@/styles/navigation';
 
 restoreSession();
 
@@ -18,16 +18,9 @@ export default function RootLayout() {
   return (
     <SWRConfig value={swrConfig}>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          title: '',
-          headerShadowVisible: false,
-          headerTintColor: colors.ink,
-          headerTitleStyle: { fontFamily: fonts.display },
-          contentStyle: { backgroundColor: colors.white },
-        }}
-      >
+      <Stack screenOptions={stackOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="business" options={{ headerShown: false }} />
       </Stack>
     </SWRConfig>
   );

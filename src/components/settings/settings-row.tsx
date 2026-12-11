@@ -2,21 +2,22 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { colors, fonts, space } from '@/styles/theme';
 
-type Props = { label: string; value?: string; onPress: () => void };
+type Props = { label: string; value?: string; onPress?: () => void };
 
 const SettingsRow = ({ label, value, onPress }: Props) => (
   <Pressable
-    accessibilityRole="button"
+    accessibilityRole={onPress && 'button'}
     accessibilityLabel={label}
     accessibilityValue={{ text: value }}
     onPress={onPress}
+    disabled={!onPress}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}
   >
     <View style={styles.texts}>
       <Text style={styles.label}>{label}</Text>
       {value !== undefined && <Text style={styles.value}>{value}</Text>}
     </View>
-    <ChevronRight size={20} color={colors.muted} />
+    {onPress && <ChevronRight size={20} color={colors.muted} />}
   </Pressable>
 );
 

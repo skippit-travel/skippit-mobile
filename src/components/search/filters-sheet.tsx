@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/components/general/button';
 import CheckboxField from '@/components/general/checkbox-field';
+import RadioField from '@/components/general/radio-field';
 import Sheet, { SheetFooter } from '@/components/general/sheet';
 import TextField from '@/components/general/text-field';
 import useI18n from '@/i18n/use-i18n';
@@ -38,22 +39,9 @@ const FiltersForm = ({ product, value, languages, onApply }: Omit<Props, 'visibl
     <>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Group title={t('public.search.sort.title')}>
-          {sortOptions.map(option => {
-            const checked = draft.sort === option;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityLabel={t(option)}
-                accessibilityState={{ checked }}
-                onPress={() => set('sort', option)}
-                style={styles.radioRow}
-              >
-                <View style={[styles.radio, checked && styles.radioChecked]}>{checked && <View style={styles.radioDot} />}</View>
-                <Text style={styles.optionLabel}>{t(option)}</Text>
-              </Pressable>
-            );
-          })}
+          {sortOptions.map(option => (
+            <RadioField key={option} label={t(option)} checked={draft.sort === option} onPress={() => set('sort', option)} />
+          ))}
         </Group>
         {skipper && (
           <Group title={t('public.search.filters.licence-type')}>
@@ -127,19 +115,6 @@ const styles = StyleSheet.create({
   body: { gap: space(7), padding: space(5) },
   group: { gap: space(3) },
   legend: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
-  radioRow: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioChecked: { borderColor: colors.primary },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.primary },
-  optionLabel: { fontFamily: fonts.sans, fontSize: 15, color: colors.body },
   prices: { flexDirection: 'row', gap: space(3) },
   price: { flex: 1 },
   action: { flex: 1 },

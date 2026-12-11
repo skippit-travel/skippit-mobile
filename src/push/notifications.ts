@@ -2,8 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { mutate } from 'swr';
 import { paths } from '@/actions/paths';
 import { isChatOpen, reloadOpenChat } from '@/hooks/use-chat';
-import { refreshConversations } from '@/hooks/use-conversations-page';
-import { refreshTrips } from '@/hooks/use-trips-page';
+import { refreshConversations, refreshTrips } from '@/actions/refresh';
 
 type PushData = Record<string, unknown> | undefined;
 

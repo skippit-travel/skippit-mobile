@@ -129,7 +129,7 @@ function keepForRetry() {
   return null;
 }
 
-function refreshToken() {
+export function refreshToken() {
   if (refreshPromise) return refreshPromise;
   const token = refreshTokenValue;
   if (!token) {

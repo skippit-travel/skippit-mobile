@@ -15,7 +15,7 @@ import { Heading, Paragraph } from '@/components/general/typography';
 import FactList from '@/components/product/fact-list';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
-import { refreshTrips } from '@/hooks/use-trips-page';
+import { refreshTrips } from '@/actions/refresh';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 import { formatLongDate } from '@/utils/date';
