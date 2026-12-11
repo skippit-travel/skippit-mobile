@@ -226,7 +226,7 @@ emulator, the same address as on the host, through adb reverse.
 - The soft keyboard shows while a field has focus, and auth screens and sheets shrink above
   it. uiautomator still lists nodes under the keyboard, so `ui.sh wait` finds them: `ui.sh
   scroll` (it hides the keyboard) to a message before a screenshot that must show it.
-- `useSWRImmutable` keeps an email confirmation's result for the life of the app process:
+- SWR keeps an email confirmation's result for the life of the app process:
   reopening the same link in the same process shows the earlier result. Restart the app to
   open a used link fresh.
 - The emulator once shut down on its own during a drive, with no memory kill recorded;
