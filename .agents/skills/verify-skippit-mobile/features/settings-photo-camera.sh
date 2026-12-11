@@ -1,10 +1,10 @@
 # Take your profile photo with the camera.
-# touches: src/components/settings/user-photo.tsx src/utils/photo.ts
+# touches: src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/utils/photo.ts
 # covers: /settings/personal
-# expects: without the camera permission the app says the camera is off and offers the phone's settings (user-photo.tsx: UserPhoto) -> Refuse the camera
-# expects: Open settings opens the app's page in the phone's settings (user-photo.tsx: UserPhoto) -> Refuse the camera
-# expects: with the permission, a photo taken and cropped becomes the profile photo (user-photo.tsx: UserPhoto, photo.ts: uploadUserPhoto) -> Take a photo
-# expects: a new photo replaces the one before (user-photo.tsx: UserPhoto) -> Take a photo
+# expects: without the camera permission the app says the camera is off and offers the phone's settings (photo-buttons.tsx: PhotoButtons) -> Refuse the camera
+# expects: Open settings opens the app's page in the phone's settings (photo-buttons.tsx: PhotoButtons) -> Refuse the camera
+# expects: with the permission, a photo taken and cropped becomes the profile photo (photo-buttons.tsx: PhotoButtons, photo.ts: uploadUserPhoto) -> Take a photo
+# expects: a new photo replaces the one before (photo-buttons.tsx: PhotoButtons) -> Take a photo
 
 user=verify-settings-photo-camera-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Camera > /dev/null

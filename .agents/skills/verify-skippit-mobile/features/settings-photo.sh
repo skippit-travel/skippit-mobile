@@ -1,9 +1,9 @@
 # Set your profile photo from the photo library, replace it and delete it.
-# touches: src/components/settings/user-photo.tsx src/hooks/use-user-photo.ts src/utils/photo.ts src/actions/backend-client.ts
+# touches: src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/hooks/use-user-photo.ts src/utils/photo.ts src/actions/backend-client.ts
 # covers: /settings/personal, /profile
-# expects: closing the photo picker changes nothing (user-photo.tsx: UserPhoto) -> Close the picker
-# expects: a photo from the library is cropped square, scaled to 1440 pixels, sent as JPEG and shown on Personal & Security and Profile (user-photo.tsx: UserPhoto, photo.ts: shrink, uploadUserPhoto, backend-client.ts: writeBody) -> Choose a photo
-# expects: a failed upload shows The upload failed and keeps the photo there was (user-photo.tsx: UserPhoto) -> Show upload failure
+# expects: closing the photo picker changes nothing (photo-buttons.tsx: PhotoButtons) -> Close the picker
+# expects: a photo from the library is cropped square, scaled to 1440 pixels, sent as JPEG and shown on Personal & Security and Profile (photo-buttons.tsx: PhotoButtons, user-photo.tsx: UserPhoto, photo.ts: shrink, uploadUserPhoto, backend-client.ts: writeBody) -> Choose a photo
+# expects: a failed upload shows The upload failed and keeps the photo there was (photo-buttons.tsx: PhotoButtons) -> Show upload failure
 # expects: a failed deletion shows The image could not be deleted and keeps the photo (user-photo.tsx: UserPhoto) -> Show deletion failure
 # expects: Delete photo removes the photo, and the initial shows again (user-photo.tsx: UserPhoto, use-user-photo.ts: useUserPhoto) -> Delete the photo
 # deadline: 240

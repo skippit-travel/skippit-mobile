@@ -24,6 +24,8 @@ const daysAfter = ([from, to]: DateRange, day: string): DateRange => {
   return day < from ? [day, from] : [from, day];
 };
 
+const bounds = (from: string, to: string) => ({ startDate: `${from}T00:00:00`, endDate: `${to}T00:00:00` });
+
 const later = (a: string, b: string) => (a > b ? a : b);
 
 export default function AvailabilityScreen() {
@@ -33,7 +35,7 @@ export default function AvailabilityScreen() {
   const { saving, error, save } = useSaving();
   const [days, setDays] = useState(noDays);
   const [from, to] = days;
-  const prices = new Map(data?.dates.map(({ date, amountFinal }) => [date, `€${amountFinal / 100}`]));
+  const prices = new Map(data?.dates?.map(({ date, amountFinal }) => [date, `€${amountFinal / 100}`]));
 
   const change = (request: () => Promise<unknown>) =>
     save(async () => {
@@ -95,11 +97,11 @@ export default function AvailabilityScreen() {
               onClose={() => setDays(noDays)}
               onSave={price => {
                 setDays(noDays);
-                change(() => api.post(paths.businessSkipperAvailabilityDates(id), undefined, { startDate: from, endDate: to, ...price }));
+                change(() => api.post(paths.businessSkipperAvailabilityDates(id), undefined, { ...bounds(from, to), ...price }));
               }}
               onRemove={() => {
                 setDays(noDays);
-                change(() => api.del(paths.businessSkipperAvailabilityDates(id), { startDate: from, endDate: to }));
+                change(() => api.del(paths.businessSkipperAvailabilityDates(id), bounds(from, to)));
               }}
             />
           )}

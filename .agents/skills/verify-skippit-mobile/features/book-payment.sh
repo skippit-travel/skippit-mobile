@@ -1,5 +1,5 @@
 # Pay for a booking request in the Braintree Drop-in: the card form, an incomplete card, and a payment that is only authorized until the host approves.
-# touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/app/book/success.tsx src/hooks/use-trips-page.ts
+# touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/app/book/success.tsx src/actions/refresh.ts
 # covers: /payments/bank, /book/success
 # expects: when the client token fails to load, Payments are unavailable shows, without the card form or Pay now, and Try again loads the card form (bank.tsx: PaymentScreen, onRetry) -> Token fails, Open payment
 # expects: the Drop-in shows the card form with the cardholder name, and Pay now with the secure note (drop-in.tsx: DropIn, bank.tsx: PaymentScreen) -> Open payment
