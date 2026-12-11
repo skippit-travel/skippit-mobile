@@ -44,7 +44,7 @@ Every phase is one pull request and is checked end to end before it is called do
 | 4. Messages and push | merged | [skippit-mobile#4](https://github.com/skippit-travel/skippit-mobile/pull/4), [skippit-backend#68](https://github.com/skippit-travel/skippit-backend/pull/68) |
 | 5. Settings and social login | merged | [skippit-mobile#5](https://github.com/skippit-travel/skippit-mobile/pull/5), [skippit-backend#69](https://github.com/skippit-travel/skippit-backend/pull/69) |
 | 6. Business side | merged | [skippit-mobile#8](https://github.com/skippit-travel/skippit-mobile/pull/8), [skippit-backend#76](https://github.com/skippit-travel/skippit-backend/pull/76) |
-| 7. Release | merged | [skippit-mobile#11](https://github.com/skippit-travel/skippit-mobile/pull/11), [skippit-web#109](https://github.com/skippit-travel/skippit-web/pull/109) |
+| 7. Release | merged | [skippit-mobile#11](https://github.com/skippit-travel/skippit-mobile/pull/11), [skippit-web#109](https://github.com/skippit-travel/skippit-web/pull/109), [skippit-web#127](https://github.com/skippit-travel/skippit-web/pull/127) |
 
 Phase 1 details: the backend's `.plans/2026-12-10-mobile-backend-support.md`. Native clients send
 `X-Skippit-Client: native` and no `Origin`; chat for native clients is the raw STOMP endpoint

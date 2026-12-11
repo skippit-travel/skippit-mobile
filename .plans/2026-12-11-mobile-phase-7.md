@@ -1,6 +1,6 @@
 # Mobile app, Phase 7: release
 
-Status: built.
+Status: merged.
 
 The last phase of the mobile app plan (`2026-12-10-mobile-app.md`): everything the app needs to be
 built for the stores, except what only a person with the store accounts can do.
