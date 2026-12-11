@@ -42,13 +42,7 @@ const LicenceStep = ({ id, values, errorOf, change, reload }: StepProps) => {
         description={t('listing.crew.licence.qualifications.description')}
         error={errorOf('qualifications')}
       >
-        <ListingQualifications
-          id={id}
-          qualifications={values.qualifications}
-          options={options}
-          onAdded={reload}
-          onRemove={onRemove}
-        />
+        <ListingQualifications id={id} qualifications={values.qualifications} options={options} onAdded={reload} onRemove={onRemove} />
       </ListingSection>
     </View>
   );
