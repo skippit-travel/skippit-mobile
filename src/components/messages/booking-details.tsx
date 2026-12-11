@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import BookingBadges from '@/components/booking/booking-badges';
 import ProductSummary from '@/components/booking/product-summary';
+import BookingActions from '@/components/business/booking-actions';
 import { Heading, TextLink } from '@/components/general/typography';
 import FactList from '@/components/product/fact-list';
 import OfferBreakdown from '@/components/product/offer-breakdown';
@@ -16,6 +17,7 @@ type Props = { booking: BookingDef; me: number; onLeave: () => void };
 
 const BookingDetails = ({ booking, me, onLeave }: Props) => {
   const { t } = useI18n();
+  const isClient = booking.user?.id === me;
   const offer = offerInEuros(booking.offer);
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
@@ -27,6 +29,7 @@ const BookingDetails = ({ booking, me, onLeave }: Props) => {
           query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }}
           onOpen={onLeave}
         />
+        {!isClient && <BookingActions booking={booking} />}
       </View>
       <ProductSection>
         <FactList
@@ -42,18 +45,17 @@ const BookingDetails = ({ booking, me, onLeave }: Props) => {
           <OfferBreakdown from={booking.from} to={booking.to} offer={offer} />
         </ProductSection>
       )}
-      {booking.user?.id === me && (
-        <TextLink
-          accessibilityLabel={t('BookingDetails.view')}
-          onPress={() => {
-            onLeave();
-            router.push({ pathname: '/trips/[id]', params: { id: String(booking.id) } });
-          }}
-          style={styles.view}
-        >
-          {t('BookingDetails.view')}
-        </TextLink>
-      )}
+      <TextLink
+        accessibilityLabel={t('BookingDetails.view')}
+        onPress={() => {
+          onLeave();
+          const params = { id: String(booking.id) };
+          router.push(isClient ? { pathname: '/trips/[id]', params } : { pathname: '/business/bookings/[id]', params });
+        }}
+        style={styles.view}
+      >
+        {t('BookingDetails.view')}
+      </TextLink>
     </ScrollView>
   );
 };

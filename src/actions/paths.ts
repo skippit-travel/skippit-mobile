@@ -22,7 +22,10 @@ export const paths = {
   settingsPersonalEmail: '/api/settings/personal/email',
   settingsPersonalPassword: '/api/settings/personal/password',
 
+  settingsPayouts: '/api/settings/payouts',
+
   companies: '/api/companies',
+  company: (id: number | string) => `/api/companies/${id}`,
   companyLogo: (id?: number) => (id ? `/api/companies/${id}/logo` : '/api/companies/logo'),
 
   businessSkippers: '/api/business/listings/skippers',
@@ -37,6 +40,7 @@ export const paths = {
   businessSkipperAvailability: (id: string) => `${skipper(id)}/availability`,
   businessSkipperAvailabilityDates: (id: string) => `${skipper(id)}/availability/dates`,
   businessBookings: '/api/business/bookings',
+  businessBooking: (id: string) => `/api/business/bookings/${id}`,
 
   commons: '/api/commons',
   commonsLocations: '/api/commons/locations',
@@ -53,6 +57,9 @@ export const paths = {
   bookings: '/api/bookings',
   bookingsOverview: '/api/bookings/overview',
   booking: (id: string) => `/api/bookings/${id}`,
+  bookingApprove: (id: string) => `/api/bookings/${id}/approve`,
+  bookingReject: (id: string) => `/api/bookings/${id}/reject`,
+  bookingCancel: (id: string) => `/api/bookings/${id}/cancel`,
   userBookings: '/api/user/bookings',
 
   conversations: '/api/conversations',

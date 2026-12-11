@@ -1,8 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { mutate } from 'swr';
-import { paths } from '@/actions/paths';
+import { refreshBooking, refreshConversations } from '@/actions/refresh';
 import { isChatOpen, reloadOpenChat } from '@/hooks/use-chat';
-import { refreshConversations, refreshTrips } from '@/actions/refresh';
 
 type PushData = Record<string, unknown> | undefined;
 
@@ -27,18 +25,12 @@ Notifications.setNotificationHandler({
   },
 });
 
-const isConversation = (key: unknown) => typeof key === 'string' && /^\/api\/conversations\/[^/]+$/.test(key);
-
 export function refreshFor(data: PushData) {
   const bookingId = idOf(data?.bookingId);
   const conversationId = idOf(data?.conversationId);
   if (data?.type === 'message') void refreshConversations();
   if (data?.type === 'message' && conversationId) reloadOpenChat(conversationId);
-  if (data?.type === 'booking' && bookingId) {
-    void mutate(paths.booking(bookingId));
-    void mutate(isConversation);
-    void refreshTrips();
-  }
+  if (data?.type === 'booking' && bookingId) void refreshBooking(bookingId);
 }
 
 Notifications.addNotificationReceivedListener(notification => refreshFor(dataOf(notification)));

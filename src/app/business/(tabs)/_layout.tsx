@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { router, Tabs } from 'expo-router';
-import { ArrowLeft, LayoutDashboard, List } from 'lucide-react-native';
+import { ArrowLeft, LayoutDashboard, List, MessageCircle, Settings } from 'lucide-react-native';
 import useI18n from '@/i18n/use-i18n';
 import { tabsOptions } from '@/styles/navigation';
 import { colors, space } from '@/styles/theme';
@@ -33,8 +33,16 @@ export default function BusinessTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="messages"
+        options={{ title: t('header.user.menu.messages'), tabBarIcon: ({ color, size }) => <MessageCircle color={color} size={size} /> }}
+      />
+      <Tabs.Screen
         name="listings"
         options={{ title: t('business.listings.title'), tabBarIcon: ({ color, size }) => <List color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: t('settings.title'), tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }}
       />
     </Tabs>
   );

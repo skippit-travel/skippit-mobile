@@ -1,0 +1,58 @@
+import { StyleSheet, View } from 'react-native';
+import api from '@/actions/api';
+import { paths } from '@/actions/paths';
+import { refreshBooking } from '@/actions/refresh';
+import Alert from '@/components/general/alert';
+import Button from '@/components/general/button';
+import useSaving from '@/hooks/use-saving';
+import useI18n from '@/i18n/use-i18n';
+import { space } from '@/styles/theme';
+import { confirm } from '@/utils/confirm';
+import type BookingDef from '@/utils/shapes/booking-def';
+
+const requests = { approve: paths.bookingApprove, reject: paths.bookingReject, cancel: paths.bookingCancel };
+
+const BookingActions = ({ booking }: { booking: BookingDef }) => {
+  const { t } = useI18n();
+  const { saving, error, save } = useSaving();
+  const id = String(booking.id);
+
+  const button = (action: keyof typeof requests, variant: 'primary' | 'outline' | 'danger') => (
+    <View style={styles.button}>
+      <Button
+        variant={variant}
+        label={t(`BusinessBookingActions.${action}`)}
+        disabled={saving}
+        onPress={() =>
+          confirm(t(`BusinessBookingActions.${action}.confirm`), t(`BusinessBookingActions.${action}`), () =>
+            save(() => api.put(requests[action](id)).finally(() => refreshBooking(id)), `BusinessBookingActions.${action}.failed`)
+          )
+        }
+      />
+    </View>
+  );
+
+  const pending = booking.bookStatus === 'APPROVAL_PENDING';
+  const approved = booking.bookStatus === 'APPROVED';
+  if (!pending && !approved && !error) return null;
+  return (
+    <View style={styles.block}>
+      {pending && (
+        <View style={styles.row}>
+          {button('approve', 'primary')}
+          {button('reject', 'outline')}
+        </View>
+      )}
+      {approved && <View style={styles.row}>{button('cancel', 'danger')}</View>}
+      <Alert tone="error" messages={error ? [t(error)] : []} />
+    </View>
+  );
+};
+
+export default BookingActions;
+
+const styles = StyleSheet.create({
+  block: { gap: space(3) },
+  row: { flexDirection: 'row', gap: space(3) },
+  button: { flex: 1 },
+});

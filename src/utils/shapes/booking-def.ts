@@ -15,7 +15,7 @@ export type CreatedBookingDef = Api.CreatedBookingResponse;
 
 type BookingDef = {
   id: number;
-  user?: { id: number; name?: string };
+  user?: { id: number; name?: string; photo?: ImageDef };
   insertedAt: string;
   bookStatus: BookStatus;
   paymentStatus: PaymentStatus;

@@ -17,7 +17,7 @@ import type CompanyDef from '@/utils/shapes/company-def';
 import type ImageDef from '@/utils/shapes/image-def';
 
 type Props = {
-  listingId: string;
+  listingId?: string;
   company?: CompanyDef;
   errorOf: (field: string) => string | undefined;
   onChange: (fields: CompanyDef) => void;
@@ -115,7 +115,10 @@ const CompanyForm = ({ listingId, company = {}, errorOf, onChange }: Props) => {
               onChange({ logo: await api.post<ImageDef>(paths.companyLogo(company.id), formOf({ file, meta: '{}' })) });
               return;
             }
-            const created = await api.post<CompanyDef>(paths.companyLogo(), formOf({ file, meta: '{}', crewId: listingId }));
+            const created = await api.post<CompanyDef>(
+              paths.companyLogo(),
+              formOf({ file, meta: '{}', ...(listingId && { crewId: listingId }) })
+            );
             onChange({ id: created.id, status: created.status, logo: created.logo });
           }}
         />
