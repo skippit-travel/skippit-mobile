@@ -1,8 +1,8 @@
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
-import type CompanyDef from '@/utils/shapes/company-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 export default function useCompanies() {
-  const { data, error, mutate } = useSWR<(CompanyDef & { id: number })[], Error>(paths.companies);
+  const { data, error, mutate } = useSWR<Api.CompanyDetailsResponse[], Error>(paths.companies);
   return { companies: data?.filter(({ status }) => status !== 'DELETED'), error, mutate };
 }

@@ -1,5 +1,7 @@
-export type AvailabilityDateDef = { id: number; date: string; amount: number; discount?: number; amountFinal: number };
+import type * as Api from '@/utils/shapes/api-types';
 
-type AvailabilityDef = { dates?: AvailabilityDateDef[] };
+export type AvailabilityDateDef = Api.AvailabilityDateResponse;
+
+type AvailabilityDef = Api.AvailabilityResponse;
 
 export default AvailabilityDef;

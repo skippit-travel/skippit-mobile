@@ -39,9 +39,10 @@ pick
 ui.sh wait 'desc=Choose a photo: Logo' > /dev/null
 ui.sh scroll 'desc=Save' > /dev/null
 test "$(ui.sh enabled 'desc=Save')" = false
-wait_for 15 ui.sh has 'desc=Delete photo' > /dev/null
-test "$(ui.sh enabled 'desc=Save')" = true
+wait_for 20 ui.sh has 'desc=Logo' > /dev/null
 ui.sh scroll 'desc=Delete photo' > /dev/null
+ui.sh scroll 'desc=Save' > /dev/null
+test "$(ui.sh enabled 'desc=Save')" = true
 ui.sh shot "$EVIDENCE/logo.png"
 id=$(company .id)
 test "$(company '"\(.status)|\(.logo != null)"')" = 'DRAFT|true'

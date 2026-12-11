@@ -1,10 +1,12 @@
-export type QualificationDef = { id: number; title: string; type: 'LICENCE' | 'GENERIC' };
+import type * as Api from '@/utils/shapes/api-types';
+
+export type QualificationDef = Api.QualificationResponse;
 
 type CommonsDef = {
-  countries: { id: number; name: string }[];
-  regions: { id: number; name: string }[];
-  languages: { id: number; description: string }[];
-  areaGroups: { id: number; code: string }[];
+  countries: Api.CountryResponse[];
+  regions: Api.RegionResponse[];
+  languages: Api.LanguageResponse[];
+  areaGroups: Api.AreaGroupResponse[];
   qualifications: QualificationDef[];
 };
 

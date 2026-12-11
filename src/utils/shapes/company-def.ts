@@ -1,24 +1,7 @@
-import type ImageDef from '@/utils/shapes/image-def';
-import type PhoneDef from '@/utils/shapes/phone-def';
+import type * as Api from '@/utils/shapes/api-types';
 
-type CompanyDef = {
-  id?: number;
-  status?: string;
-  registeredName?: string;
-  brandName?: string;
-  country?: { id: number; name?: string };
-  state?: string;
-  city?: string;
-  zip?: string;
-  address?: string;
-  address2?: string;
-  phone?: PhoneDef;
-  email?: string;
-  website?: string;
-  vatCode?: string;
-  vatNumber?: string;
-  directorName?: string;
-  logo?: ImageDef;
-};
+type Country = Api.CountryTeaserResponse;
+
+type CompanyDef = Partial<Omit<Api.CompanyDetailsResponse, 'country'>> & { country?: Pick<Country, 'id'> & Partial<Country> };
 
 export default CompanyDef;

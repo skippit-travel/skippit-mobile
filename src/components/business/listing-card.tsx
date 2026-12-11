@@ -10,9 +10,9 @@ import useSaving from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { confirm } from '@/utils/confirm';
-import type { ListingStatus, ListingTeaserDef } from '@/utils/shapes/listing-def';
+import type { ListingTeaserDef } from '@/utils/shapes/listing-def';
 
-const notes: Partial<Record<ListingStatus, string>> = {
+const notes: Partial<Record<ListingTeaserDef['status'], string>> = {
   PENDING: 'app.listing.pending',
   REJECTED: 'app.listing.rejected',
 };

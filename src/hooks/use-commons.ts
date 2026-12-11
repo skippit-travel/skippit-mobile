@@ -7,7 +7,7 @@ export default function useCommons() {
   const { t } = useI18n();
   const { data } = useSWR<CommonsDef>(paths.commons, { shouldRetryOnError: true });
   return {
-    languages: data?.languages.map(({ id, description }) => ({ value: id, label: description })) ?? [],
+    languages: data?.languages.map(({ id, description }) => ({ value: id, label: description ?? '' })) ?? [],
     regions: data?.regions.map(({ id, name }) => ({ value: id, label: name })) ?? [],
     countries: data?.countries.map(({ id, name }) => ({ value: id, label: name })) ?? [],
     areaGroups: data?.areaGroups.map(({ id, code }) => ({ value: id, label: t(code) })) ?? [],

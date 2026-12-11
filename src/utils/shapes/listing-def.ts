@@ -1,33 +1,28 @@
+import type * as Api from '@/utils/shapes/api-types';
 import type CompanyDef from '@/utils/shapes/company-def';
 import type ImageDef from '@/utils/shapes/image-def';
 import type PhoneDef from '@/utils/shapes/phone-def';
 
-export type ListingStatus = 'DRAFT' | 'PENDING' | 'ACTIVE' | 'HIDDEN' | 'REJECTED' | 'DISABLED';
+type Listing = Api.SkipperListingDto;
 
-export type SetupStep = 'STEP_1' | 'STEP_2' | 'STEP_3' | 'STEP_4';
+type Ref<T extends { id: number }> = Pick<T, 'id'> & Partial<T>;
 
-export type ListingTeaserDef = { id: number; status: ListingStatus; name: string; userPhoto?: ImageDef };
+export type SetupStep = Exclude<Api.SkipperStep, 'STEP_0'>;
 
-export type QualificationAssocDef = { id: number; other?: string; qualification?: { id: number; title: string }; photo?: ImageDef };
+export type ListingTeaserDef = Api.SkipperListingTeaserResponse;
 
-type ListingDef = {
-  id: number;
-  status: ListingStatus;
-  step: 'STEP_0' | SetupStep;
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-  birthday?: string;
-  phone?: PhoneDef;
-  languages?: { id: number; description?: string }[];
-  bio?: string;
-  galleryPhotos?: ImageDef[];
-  regions?: { id: number; name?: string }[];
-  areaGroups?: { id: number }[];
-  licenceTypes?: string[];
-  qualifications?: QualificationAssocDef[];
-  company?: CompanyDef;
-};
+export type QualificationAssocDef = Ref<Api.SkipperQualificationResponse>;
+
+type ListingDef = Pick<Listing, 'name' | 'firstName' | 'lastName' | 'birthday' | 'bio' | 'licenceTypes'> &
+  Required<Pick<Listing, 'id' | 'status' | 'step'>> & {
+    phone?: PhoneDef;
+    languages?: Ref<Api.LanguageResponse>[];
+    galleryPhotos?: ImageDef[];
+    regions?: Ref<Api.RegionResponse>[];
+    areaGroups?: Ref<Api.AreaGroupResponse>[];
+    qualifications?: QualificationAssocDef[];
+    company?: CompanyDef;
+  };
 
 export type ListingErrors = Partial<Record<SetupStep, Record<string, string>>>;
 
