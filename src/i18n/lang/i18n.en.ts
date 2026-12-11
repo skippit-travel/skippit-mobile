@@ -294,10 +294,12 @@ const en = {
   'BusinessBookingActions.approve.confirm': 'You are about to approve this book request. Are you sure?',
   'BusinessBookingActions.approve.failed': 'The booking could not be approved. Please try again.',
   'BusinessBookingActions.reject': 'Reject',
-  'BusinessBookingActions.reject.confirm': 'You are about to reject this book request. Are you sure?',
+  'BusinessBookingActions.reject.confirm':
+    'You are about to reject this book request. If the customer has paid, they get all their money back. Are you sure?',
   'BusinessBookingActions.reject.failed': 'The booking could not be rejected. Please try again.',
   'BusinessBookingActions.cancel': 'Cancel booking',
-  'BusinessBookingActions.cancel.confirm': 'You are about to cancel this book request. Are you sure?',
+  'BusinessBookingActions.cancel.confirm':
+    'You are about to cancel this booking. If the customer has paid, they get all their money back. Are you sure?',
   'BusinessBookingActions.cancel.failed': 'The booking could not be cancelled. Please try again.',
 
   'BusinessDashboard.title': 'Bookings',

@@ -48,7 +48,7 @@ ui.sh tap 'desc=Approve@2'
 ui.sh tap 'text=APPROVE'
 ui.sh wait 'text=The booking could not be approved. Please try again.' > /dev/null
 ui.sh tap 'desc=Reject@2'
-ui.sh wait 'text=You are about to reject this book request. Are you sure?' > /dev/null
+ui.sh wait 'text=You are about to reject this book request. If the customer has paid, they get all their money back. Are you sure?' > /dev/null
 ui.sh tap 'text=REJECT'
 ui.sh wait 'text=The booking could not be rejected. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/failed.png"
@@ -89,7 +89,7 @@ ui.sh wait 'text=Approved' 'text=Payment confirmed' 'desc=Cancel booking' > /dev
 ui.sh shot "$EVIDENCE/approved-request.png"
 fault.sh start PUT /api/bookings 500
 ui.sh tap 'desc=Cancel booking'
-ui.sh wait 'text=You are about to cancel this book request. Are you sure?' > /dev/null
+ui.sh wait 'text=You are about to cancel this booking. If the customer has paid, they get all their money back. Are you sure?' > /dev/null
 ui.sh tap 'text=CANCEL BOOKING'
 ui.sh wait 'text=The booking could not be cancelled. Please try again.' > /dev/null
 ui.sh tap 'desc=Cancel booking'
