@@ -44,7 +44,7 @@ const linkedPaths = [
   '/business/messages/*',
   '/profiles/*',
   '/yachts/*',
-];
+].flatMap(path => [path, `/el${path}`]);
 const androidLinks = linkedPaths.map(path => ({
   scheme: 'https',
   host: webHost,

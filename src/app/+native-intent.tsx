@@ -8,7 +8,10 @@ const tappedPath = (response: Notifications.NotificationResponse | null) =>
 function linkedPath(link: string) {
   if (!/^https?:/i.test(link)) return link;
   if (!link.startsWith(`${config.webUrl}/`)) return null;
-  return link.slice(config.webUrl.length).replace(/^\/business(\/messages\/\d)/, '$1');
+  return link
+    .slice(config.webUrl.length)
+    .replace(/^\/el\//, '/')
+    .replace(/^\/business(\/messages\/\d)/, '$1');
 }
 
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {

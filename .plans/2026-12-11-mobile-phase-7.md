@@ -43,7 +43,8 @@ The staging and production builds claim the paths that the site's `.well-known` 
 their own site's host, and no other:
 
 `/auth/verify/*`, `/auth/forgot/change`, `/trips`, `/trips/*`, `/messages`, `/messages/*`,
-`/business/bookings/*`, `/business/messages`, `/business/messages/*`, `/profiles/*`, `/yachts/*`
+`/business/bookings/*`, `/business/messages`, `/business/messages/*`, `/profiles/*`, `/yachts/*`,
+and the same under `/el`, the site in Greek
 
 `src/app/+native-intent.tsx` turns a link into the app's route, keeps its query (tokens, dates),
 and ignores a link to any other host. A path the app has no screen for opens Explore.

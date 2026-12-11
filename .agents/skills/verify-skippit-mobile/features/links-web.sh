@@ -7,6 +7,7 @@
 # expects: a business link opens the log-in form when signed out, and its screen after the log-in (_layout.tsx: BusinessLayout) -> Signed-out owner
 # expects: the business messages and booking links open the business side (+native-intent.tsx: redirectSystemPath) -> Signed-out owner, Business messages
 # expects: a link to another site, or to another port of the same site, changes nothing (+native-intent.tsx: redirectSystemPath) -> Other sites
+# expects: a link of the site's Greek pages opens the same screen (+native-intent.tsx: redirectSystemPath) -> Greek site
 # expects: an address the app has no screen for opens Explore (+not-found.tsx: NotFoundScreen) -> No screen
 # expects: a link opens the app on its screen when the app is closed (+native-intent.tsx: redirectSystemPath) -> not driven: needs a release build, as a dev build starts at its launcher, which drops the link
 # expects: Android and iOS open the site's links in the app by themselves (app.config.ts: linkedPaths) -> not driven: needs a staging or production build, as the local site is not one a phone can check
@@ -67,8 +68,11 @@ step "Other sites" "Hand the app links to another site and to another port; the 
 app.sh link "https://example.com/trips/$booking"
 app.sh link "$site.example.com/trips"
 app.sh link "${site}1/trips"
+sleep 3
 ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null
-app.sh link "$site/trips/$booking"
+
+step "Greek site" "Open the Greek site's link of the trip; the trip shows."
+app.sh link "$site/el/trips/$booking"
 ui.sh wait "text=Booking #$booking" > /dev/null
 
 step "No screen" "Open a web address the app has no screen for; Explore shows."

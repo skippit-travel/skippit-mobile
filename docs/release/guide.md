@@ -40,6 +40,8 @@ Both are open today, and each can stop the app at review.
 - **Report and block.** Apple (guideline 1.2) and Google ask an app where people write to each
   other for a way to report a message or profile, to block a person, and for someone to act on it. The
   app has none. The reviewer may refuse the app for it.
+- **Links of the site in Greek** open the browser on an iPhone until the web app's
+  `.well-known/apple-app-site-association` lists its paths under `/el` too. On Android they open the app.
 - **A support page.** Apple wants a Support URL with a way to contact you. Today only the privacy
   policy has an address.
 
@@ -165,6 +167,7 @@ Apple accepts Google or Facebook log-in in an iPhone app only next to Apple log-
 5. Ask whoever runs the **backend** to set, and restart it:
    - `SKIPPIT_SECURITY_PROVIDER_GOOGLE_AUDIENCES` to the web and the iOS client ID, with a comma between
    - `SKIPPIT_SECURITY_PROVIDER_APPLE_AUDIENCES` to `gr.skippit.app`
+6. Build again, so that the apps have the buttons: `eas build --profile production --platform all`.
 
 ## Part 7. The two test tracks
 
@@ -201,8 +204,7 @@ Check: <https://skippit.gr/.well-known/apple-app-site-association> shows the Tea
    5. In the terminal: `eas credentials --platform android` > **production** > **Google Service
       Account > Manage your Google Service Account Key for Play Store Submissions > Set up a Google Service
       Account Key for Play Store Submissions**, and give it the file.
-3. Upload: `eas submit --profile production --platform android`, and choose the build from Part 5
-   (or a newer one).
+3. Upload: `eas submit --profile production --platform android`, and choose the newest build.
 4. In Play Console: **Test and release > Testing > Internal testing > Testers > Create email list**,
    add the testers' Google addresses, tick the list, **Save changes**.
 5. On the same page, **Releases**: open the draft release, **Next**, **Start rollout**.
@@ -225,7 +227,7 @@ Check: <https://skippit.gr/.well-known/apple-app-site-association> shows the Tea
    "ios": { "ascAppId": "<the number>" }
    ```
 
-4. Upload: `eas submit --profile production --platform ios`, choose the build, log in to Apple when
+4. Upload: `eas submit --profile production --platform ios`, choose the newest build, log in to Apple when
    asked, and let EAS create the App Store Connect key. Ten to fifteen minutes later the build is in TestFlight.
 5. **TestFlight > Internal Testing > +**: name the group, **Create**, **Invite Testers**, tick people,
    **Add**. Testers must first be in **Users and Access**. Then **Add Builds**, choose the build.

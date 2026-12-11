@@ -4128,6 +4128,7 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
+                    locale?: string;
                 };
                 header?: never;
                 path: {
@@ -4595,6 +4596,43 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["AuthenticationResponse"];
                     };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/personal/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LocaleDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -6168,9 +6206,13 @@ export interface components {
         LaunchNewsletterDto: {
             crewTypes: components["schemas"]["CrewType"][];
             email: string;
+            locale?: string;
         };
         /** @enum {string} */
         LicenceType: "SAILBOAT" | "POWERBOAT";
+        LocaleDto: {
+            locale: string;
+        };
         LocationMappingDto: {
             /** Format: int64 */
             externalLocationId: number;
@@ -6395,6 +6437,7 @@ export interface components {
             email: string;
             firstName: string;
             lastName: string;
+            locale?: string;
             password: string;
             passwordRepeat: string;
             roles?: string[];
@@ -6954,6 +6997,7 @@ export type LanguageResponse = components['schemas']['LanguageResponse'];
 export type LastNausysSyncDto = components['schemas']['LastNausysSyncDto'];
 export type LaunchNewsletterDto = components['schemas']['LaunchNewsletterDto'];
 export type LicenceType = components['schemas']['LicenceType'];
+export type LocaleDto = components['schemas']['LocaleDto'];
 export type LocationMappingDto = components['schemas']['LocationMappingDto'];
 export type LocationResponse = components['schemas']['LocationResponse'];
 export type LocationTeaserResponse = components['schemas']['LocationTeaserResponse'];
