@@ -238,10 +238,11 @@ Use the live site, so cancel what you book.
 1. Search, open a skipper and a yacht (Android: the map shows).
 2. Sign up with a new email, and open the link in the email on the phone: the app opens.
 3. Log in with Google, Facebook and, on the iPhone, Apple.
-4. Request a trip from one phone as a guest; approve it on the other as the skipper. Both get a
-   notification, with the app closed too. Tap it: the right screen opens.
+4. Request a trip from one phone as a guest, with a real card: the amount is only held. Approve it
+   on the other phone as the skipper, which takes the money. Both phones get a notification, with
+   the app closed too. Tap it: the right screen opens.
 5. Chat between the two phones.
-6. Pay for a trip with a real card, then cancel the booking as the skipper.
+6. Cancel the booking as the skipper, and see the money come back on the card.
 7. Change the profile photo, from the photos and from the camera.
 
 ## Part 8. Store review

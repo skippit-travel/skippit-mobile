@@ -85,8 +85,8 @@ FIND A SKIPPER OR A YACHT
 • See photos, qualifications, equipment, the cancellation policy and the full price
 
 BOOK
-• Send a request with a message about your trip
-• Pay by card; the payment is handled by Braintree
+• Send a request, with a message to your skipper
+• Pay safely by card
 • Follow every trip: dates, price, status and cancellation policy
 
 TALK ABOUT THE TRIP

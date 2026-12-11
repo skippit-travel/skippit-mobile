@@ -1,10 +1,11 @@
 # Open Skippit's web links in the app: trips, messages, booking requests and profiles, and no other site's.
-# touches: src/app/+native-intent.tsx src/app/+not-found.tsx app.config.ts src/utils/config.ts
+# touches: src/app/+native-intent.tsx src/app/+not-found.tsx src/app/business/_layout.tsx app.config.ts src/utils/config.ts
 # covers: /trips, /trips/[id], /messages, /messages/[id], /business/messages, /business/bookings/[id], /profiles/[id]
 # expects: a link with a query keeps it, so a profile opens with the link's dates and their price (+native-intent.tsx: redirectSystemPath) -> Profile with dates
 # expects: the trips and messages links open the app's tabs, and a trip's link that trip (+native-intent.tsx: redirectSystemPath) -> Trips, Messages
 # expects: a conversation's link opens it, and the web's business address of a conversation opens the same one (+native-intent.tsx: redirectSystemPath) -> Messages, Business messages
-# expects: the business messages and booking links open the business side (+native-intent.tsx: redirectSystemPath) -> Business messages, Booking request
+# expects: a business link opens the log-in form when signed out, and its screen after the log-in (_layout.tsx: BusinessLayout) -> Signed-out owner
+# expects: the business messages and booking links open the business side (+native-intent.tsx: redirectSystemPath) -> Signed-out owner, Business messages
 # expects: a link to another site, or to another port of the same site, changes nothing (+native-intent.tsx: redirectSystemPath) -> Other sites
 # expects: an address the app has no screen for opens Explore (+not-found.tsx: NotFoundScreen) -> No screen
 # expects: a link opens the app on its screen when the app is closed (+native-intent.tsx: redirectSystemPath) -> not driven: needs a release build, as a dev build starts at its launcher, which drops the link
@@ -28,13 +29,17 @@ from=$(date -d '+130 days' +%F)
 to=$(date -d '+132 days' +%F)
 total=$(api.sh GET "/api/availability/check/$skipper?from=$from&to=$to" | jq -er .offer.total | awk '{ printf "€%.2f", $1 / 100 }')
 
+fill_log_in() {
+  ui.sh type 'desc=Email' "$1"
+  ui.sh type 'desc=Password' "$PASSWORD"
+  ui.sh tap 'desc=Log in'
+}
+
 log_in() {
   app.sh reset
   ui.sh tap 'desc=Profile'
   ui.sh tap 'desc=Log in'
-  ui.sh type 'desc=Email' "$1"
-  ui.sh type 'desc=Password' "$PASSWORD"
-  ui.sh tap 'desc=Log in'
+  fill_log_in "$1"
   ui.sh wait 'desc=Log out' > /dev/null
 }
 
@@ -70,14 +75,16 @@ step "No screen" "Open a web address the app has no screen for; Explore shows."
 app.sh link "$site/legal/terms"
 ui.sh wait 'text=Explore' 'desc=Where' > /dev/null
 
-step "Business messages" "Log in as the owner and open the web's business links of the messages and of the conversation; both show."
-log_in "$owner"
+step "Signed-out owner" "Signed out, open the web link of the booking request and log in as the owner; the request offers Approve and Reject."
+app.sh reset
+app.sh link "$site/business/bookings/$booking"
+ui.sh wait 'text=Welcome back' > /dev/null
+fill_log_in "$owner"
+ui.sh wait "text=Booking #$booking" 'desc=Approve' 'desc=Reject' > /dev/null
+ui.sh shot "$EVIDENCE/request.png"
+
+step "Business messages" "Open the web's business links of the messages and of the conversation; both show."
 app.sh link "$site/business/messages"
 ui.sh wait 'text=Meet at the fuel dock' 'desc=Dashboard' 'desc=Listings' > /dev/null
 app.sh link "$site/business/messages/$conversation"
 ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null
-
-step "Booking request" "Open the web link of the booking request; it offers Approve and Reject."
-app.sh link "$site/business/bookings/$booking"
-ui.sh wait "text=Booking #$booking" 'desc=Approve' 'desc=Reject' > /dev/null
-ui.sh shot "$EVIDENCE/request.png"

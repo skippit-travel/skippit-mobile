@@ -145,7 +145,6 @@ recorded_envs() {
   for dir in "$cache/runs/$run"-*; do [[ -d $dir ]] && basename "$dir"; done
 }
 
-# How many environments a drive of $1 features uses.
 env_count() {
   local free count=1 wanted=$(($1 < envs ? $1 : envs))
   free=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo)
@@ -170,7 +169,6 @@ report() {
   echo "[$(wc -l < "$cache/drive/report")/$2] $1"
 }
 
-# work <env> <total>: drive features from the queue on one environment, until the queue is empty.
 work() {
   local env=$1 total=$2 feature line failed=0
   healthy "$env" || launch_env "$env" || { echo "verify: $env drives nothing" >&2; return 1; }

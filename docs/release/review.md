@@ -62,7 +62,7 @@ Skippit is a marketplace for sailing trips in Greece: guests book skippers and y
 GUEST (the account in the sign-in fields)
 1. Open the app: search works without logging in. Choose dates, then tap a skipper or a yacht.
 2. Profile > Log in. Trips shows a booking; Messages shows its chat.
-3. "Request to book" sends a request. A card is asked for only after the skipper approves it, and nothing needs to be paid to review the app.
+3. "Request to book" asks for a card. The amount is held on the card, and charged only when the skipper approves. There is no need to pay: the trip already in Trips shows the rest.
 
 SKIPPER (second account)
 Email: <skipper email>
