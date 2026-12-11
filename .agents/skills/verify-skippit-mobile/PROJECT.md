@@ -91,7 +91,9 @@ emulator, the same address as on the host, through adb reverse.
 - `bin/skipper.sh create <prefix> [--from --to --amount]`: an ACTIVE skipper listing of
   `<prefix>-owner@example.com` through the REST API, with a user photo, one gallery photo, the
   ICC qualification, English and Greek, both licences, region Cyclades and bookable dates.
-  `skipper.sh delete` marks it DELETED. `bin/booking.sh create <prefix>` adds a booking request.
+  `skipper.sh delete` marks it DELETED. `skipper.sh draft <prefix>` leaves a DRAFT listing with every
+  setup field filled, ready to submit. A listing's state is `skp_product.status`; a deleted listing
+  leaves its owner's approved company behind. `bin/booking.sh create <prefix>` adds a booking request.
 - `bin/yacht.sh create <prefix> [--from --to] [--images N] [--location] [--bare]`: a yacht
   copied by SQL from the Nausys stub's yacht (the backend has no yacht listing API), 200 EUR a
   day. Photos are squares of distinct colors. `yacht.sh delete` removes its rows.
@@ -249,6 +251,11 @@ emulator, the same address as on the host, through adb reverse.
   menu before the app; `push-message` steps past both. A release build opens the app at once.
 - Lists that load more pages ask for the next page as soon as the end is within half a screen:
   ten conversations end that close on this screen, so page two loads with page one.
+- Typing a text with two r's close together ("Reef diver") into a sheet's field reloads the app: a dev
+  build reads them as its reload shortcut. Use texts with one r at most in sheets.
+- A native confirmation's buttons are uppercase texts (`text=CANCEL`, `text=DELETE LISTING`).
+- The setup's and editors' screens are taller than the device: `ui.sh scroll` to a field or button
+  before tapping it.
 - `! command` never fails a recipe under `set -e`: assert absence with `ui.sh gone` or
   `test "$(grep -c ...)" = 0`.
 - The yacht map: Android draws Google Maps only when the app was built with
