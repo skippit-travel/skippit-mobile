@@ -1,6 +1,6 @@
 # Mobile app, Phase 6: business side
 
-Status: in review.
+Status: merged.
 
 Phase 6 of the mobile app plan (`2026-12-10-mobile-app.md`): a business owner sets up and manages
 their skipper listing, its prices and dates, answers booking requests, talks to guests, and keeps
