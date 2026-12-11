@@ -66,7 +66,7 @@ export default ListingGallery;
 const styles = StyleSheet.create({
   block: { gap: space(4) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  photo: { width: '31%', aspectRatio: 1, overflow: 'hidden', borderRadius: radius.control, backgroundColor: colors.tint },
+  photo: { width: 112, height: 112, overflow: 'hidden', borderRadius: radius.control, backgroundColor: colors.tint },
   delete: {
     position: 'absolute',
     top: space(1.5),

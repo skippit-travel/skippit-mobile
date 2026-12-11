@@ -6,7 +6,7 @@ import { paths } from '@/actions/paths';
 import DocumentField from '@/components/business/document-field';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
-import RadioField from '@/components/general/radio-field';
+import SelectField from '@/components/general/select-field';
 import Sheet, { SheetFooter } from '@/components/general/sheet';
 import TextField from '@/components/general/text-field';
 import { TextLink } from '@/components/general/typography';
@@ -19,15 +19,17 @@ import type { QualificationAssocDef } from '@/utils/shapes/listing-def';
 
 type Kind = 'licence' | 'qualification';
 
+const OTHER = 0;
+
 type FormProps = { id: string; kind: Kind; options: QualificationDef[]; onAdded: () => Promise<unknown> };
 
 const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
-  const [chosen, setChosen] = useState<number | 'other'>();
+  const [chosen, setChosen] = useState<number>();
   const [other, setOther] = useState('');
   const [photo, setPhoto] = useState<ImagePickerAsset>();
-  const isOther = chosen === 'other';
+  const isOther = chosen === OTHER;
   const complete = photo && (isOther ? other.trim() !== '' : chosen !== undefined);
 
   const onAdd = () =>
@@ -41,10 +43,16 @@ const AddForm = ({ id, kind, options, onAdded }: FormProps) => {
   return (
     <>
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        {options.map(option => (
-          <RadioField key={option.id} label={option.title} checked={chosen === option.id} onPress={() => setChosen(option.id)} />
-        ))}
-        <RadioField label={t('listing.crew.licence.other')} checked={isOther} onPress={() => setChosen('other')} />
+        <SelectField
+          label={t(`listing.crew.licence.${kind}.modal.select`)}
+          placeholder={t('listing.crew.licence.select')}
+          options={[
+            ...options.map(({ id: value, title }) => ({ value, label: title })),
+            { value: OTHER, label: t('listing.crew.licence.other') },
+          ]}
+          value={chosen === undefined ? [] : [chosen]}
+          onChange={([picked]) => setChosen(picked)}
+        />
         {isOther && (
           <TextField label={t(`listing.crew.licence.${kind}.other`)} value={other} onChangeText={setOther} autoCapitalize="words" />
         )}
