@@ -1,6 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
-import useSWR from 'swr';
 import api from '@/actions/api';
 import AuthScreen from '@/components/auth/auth-screen';
 import Alert from '@/components/general/alert';
@@ -15,6 +14,9 @@ import { confirm } from '@/utils/confirm';
 
 type Props<T> = {
   title: string;
+  items?: T[];
+  failed: boolean;
+  reload: () => Promise<unknown>;
   path: string;
   nameOf: (item: T) => string;
   empty: string;
@@ -23,23 +25,33 @@ type Props<T> = {
   onOpen?: (item: T) => void;
 };
 
-const SettingsList = <T extends { id: number }>({ title, path, nameOf, empty, addLabel, onAdd, onOpen }: Props<T>) => {
+const SettingsList = <T extends { id: number }>({
+  title,
+  items,
+  failed,
+  reload,
+  path,
+  nameOf,
+  empty,
+  addLabel,
+  onAdd,
+  onOpen,
+}: Props<T>) => {
   const { t } = useI18n();
-  const { data: items, error, mutate } = useSWR<T[], Error>(path);
-  const { saving, error: deleteError, save } = useSaving();
+  const { saving, error, save } = useSaving();
 
   const onDelete = (item: T) =>
     confirm(t('settings.delete', { name: nameOf(item) }), t('app.delete'), () =>
       save(async () => {
         await api.del(`${path}/${item.id}`);
-        await mutate();
+        await reload();
       }, 'app.request.failed')
     );
 
   return (
     <AuthScreen title={title}>
-      {!items && !error && <ActivityIndicator color={colors.primary} />}
-      {error && <RequestFailed onRetry={() => mutate()} />}
+      {!items && !failed && <ActivityIndicator color={colors.primary} />}
+      {failed && <RequestFailed onRetry={reload} />}
       {items?.length === 0 && <Paragraph>{empty}</Paragraph>}
       {items?.map(item => (
         <View key={item.id} style={styles.item}>
@@ -60,7 +72,7 @@ const SettingsList = <T extends { id: number }>({ title, path, nameOf, empty, ad
         </View>
       ))}
       <View style={styles.footer}>
-        <Alert tone="error" messages={deleteError ? [t(deleteError)] : []} />
+        <Alert tone="error" messages={error ? [t(error)] : []} />
         {items && <Button variant="outline" label={addLabel} onPress={onAdd} />}
       </View>
     </AuthScreen>

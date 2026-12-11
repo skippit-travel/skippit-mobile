@@ -1,7 +1,7 @@
 # Set up a listing, step 4, for an owner with a company: use the approved company, or add another.
-# touches: src/components/business/setup/company-step.tsx src/components/business/setup/setup-form.tsx src/components/business/company-form.tsx src/components/product/fact-list.tsx src/utils/listing.ts
+# touches: src/components/business/setup/company-step.tsx src/components/business/setup/setup-form.tsx src/components/business/company-form.tsx src/components/product/fact-list.tsx src/hooks/use-companies.ts src/utils/listing.ts
 # covers: /business/listings/[id]/setup
-# expects: an owner with an approved company chooses it from a list, and sees its details without a form (company-step.tsx: CompanyStep) -> Choose the approved company
+# expects: an owner with an approved company chooses it from a list, without those they deleted, and sees its details without a form (company-step.tsx: CompanyStep) -> Choose the approved company
 # expects: Add new company opens an empty form, and the draft keeps the new company (company-step.tsx: CompanyStep, listing.ts: draftOf) -> Add another company
 # expects: the approved company can be chosen again in place of the new one (company-step.tsx: CompanyStep) -> Choose it again
 # deadline: 240
@@ -12,6 +12,8 @@ cleanup() { skipper.sh delete "$s" > /dev/null || true; }
 skipper.sh create "$s" > /dev/null
 skipper.sh delete "$s" > /dev/null
 id=$(api.sh --as "$owner" POST /api/business/listings/skippers | jq -er .id)
+deleted=$(api.sh --as "$owner" POST /api/companies '{"brandName":"Deleted Sailing","phone":{"dialCode":"30","rawValue":"6912345678","value":"306912345678"}}' | jq -er .id)
+api.sh --as "$owner" DELETE "/api/companies/$deleted" > /dev/null
 company() { api.sh --as "$owner" GET "/api/business/listings/skippers/$id" | jq -r '.values.company | "\(.registeredName)|\(.status)"'; }
 
 step "Choose the approved company" "Log in and open the setup's Company Details step; choose the approved company. Its details show, with no field to change them, and Save & Exit keeps it."
@@ -26,6 +28,8 @@ app.sh open business/listings
 ui.sh tap 'text=Edit'
 ui.sh tap 'desc=Company Details'
 ui.sh tap 'desc=Company, Select a company'
+ui.sh wait "desc=$s Sailing" > /dev/null
+test "$(ui.sh has 'desc=Deleted Sailing' && echo shown || echo absent)" = absent
 ui.sh tap "desc=$s Sailing"
 ui.sh wait 'text=Company details' "text=$s Sailing Ltd" 'text=1 Harbour Street' 'text=+30 6912345678' > /dev/null
 test "$(ui.sh has 'desc=Registered name' && echo shown || echo absent)" = absent

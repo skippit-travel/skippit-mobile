@@ -1,20 +1,18 @@
 import { StyleSheet, View } from 'react-native';
-import useSWR from 'swr';
-import { paths } from '@/actions/paths';
 import CompanyForm from '@/components/business/company-form';
 import ListingSection from '@/components/business/listing-section';
 import type { StepProps } from '@/components/business/setup/step-props';
 import Button from '@/components/general/button';
 import SelectField from '@/components/general/select-field';
 import FactList from '@/components/product/fact-list';
+import useCompanies from '@/hooks/use-companies';
 import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { phoneText } from '@/utils/listing';
-import type CompanyDef from '@/utils/shapes/company-def';
 
 const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }: StepProps) => {
   const { t } = useI18n();
-  const { data: companies = [], isLoading } = useSWR<CompanyDef[], Error>(paths.companies);
+  const { companies = [], isLoading } = useCompanies();
   const approved = company?.status === 'ACTIVE';
   const isNew = company !== undefined && !company.id;
   const editable = (!isLoading && !companies.length) || isNew || company?.status === 'DRAFT';
@@ -26,7 +24,7 @@ const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }
         <SelectField
           label={t('listing.crew.company')}
           placeholder={t('listing.crew.company.select')}
-          options={companies.map(({ id: value = 0, brandName, registeredName }) => ({
+          options={companies.map(({ id: value, brandName, registeredName }) => ({
             value,
             label: brandName ?? registeredName ?? `#${value}`,
           }))}

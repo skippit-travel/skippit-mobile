@@ -1,13 +1,18 @@
 import { router } from 'expo-router';
+import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import SettingsList from '@/components/business/settings-list';
 import useI18n from '@/i18n/use-i18n';
 
 export default function PayoutsScreen() {
   const { t } = useI18n();
+  const { data: accounts, error, mutate } = useSWR<{ id: number; bankName: string }[], Error>(paths.settingsPayouts);
   return (
-    <SettingsList<{ id: number; bankName: string }>
+    <SettingsList
       title={t('settings.payout.title')}
+      items={accounts}
+      failed={!!error}
+      reload={mutate}
       path={paths.settingsPayouts}
       nameOf={({ bankName }) => bankName}
       empty={t('settings.payout.empty')}

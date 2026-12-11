@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import useSWR, { mutate } from 'swr';
+import { mutate } from 'swr';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import { refreshListings } from '@/actions/refresh';
@@ -14,11 +14,11 @@ import ProfileStep from '@/components/business/setup/profile-step';
 import SetupSteps from '@/components/business/setup/setup-steps';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
+import useCompanies from '@/hooks/use-companies';
 import useSaving from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { draftOf, setupSteps, valueAt } from '@/utils/listing';
-import type CompanyDef from '@/utils/shapes/company-def';
 import type ListingDef from '@/utils/shapes/listing-def';
 import type { ListingResponse } from '@/utils/shapes/listing-def';
 
@@ -29,7 +29,7 @@ type Props = { id: string; listing: ListingResponse; reload: () => Promise<unkno
 const SetupForm = ({ id, listing, reload }: Props) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
-  const { data: companies } = useSWR<CompanyDef[], Error>(paths.companies);
+  const { companies } = useCompanies();
   const [current, setCurrent] = useState(0);
   const [changes, setChanges] = useState<Partial<ListingDef>>({});
   const [incomplete, setIncomplete] = useState(false);

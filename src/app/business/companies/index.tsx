@@ -1,14 +1,18 @@
 import { router } from 'expo-router';
 import { paths } from '@/actions/paths';
 import SettingsList from '@/components/business/settings-list';
+import useCompanies from '@/hooks/use-companies';
 import useI18n from '@/i18n/use-i18n';
-import type CompanyDef from '@/utils/shapes/company-def';
 
 export default function CompaniesScreen() {
   const { t } = useI18n();
+  const { companies, error, mutate } = useCompanies();
   return (
-    <SettingsList<CompanyDef & { id: number }>
+    <SettingsList
       title={t('settings.companies.title')}
+      items={companies}
+      failed={!!error}
+      reload={mutate}
       path={paths.companies}
       nameOf={({ id, registeredName }) => registeredName || t('settings.company.fallback', { id })}
       empty={t('settings.companies.empty')}
