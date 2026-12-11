@@ -13,20 +13,30 @@ import useI18n from '@/i18n/use-i18n';
 import type SettingsDef from '@/utils/shapes/settings-def';
 import { isEmail } from '@/utils/validation';
 
-type EmailValues = { email: string };
+type EmailValues = { email: string; password: string };
 
-function validate({ email }: EmailValues) {
-  const errors: FormErrors<EmailValues> = {};
-  if (!email) errors.email = 'RegisterForm.email.required';
-  else if (!isEmail(email)) errors.email = 'RegisterForm.email.invalid';
-  return errors;
+function errorKey(err: unknown) {
+  if (!(err instanceof ApiError)) return 'settings.personal.save.failed';
+  if (err.status === 409) return 'settings.personal.email.409';
+  const { error } = (err.data ?? {}) as { error?: string };
+  if (error === 'error.email.change.password.not.match') return 'settings.change.password.old.wrong';
+  return 'settings.personal.save.failed';
 }
 
-const EmailForm = ({ email }: SettingsDef) => {
+const EmailForm = ({ email, hasPassword }: SettingsDef) => {
   const { t } = useI18n();
   const navigation = useNavigation();
   const [error, setError] = useState<string>();
-  const { values, errors, setValue, submit, submitting } = useForm({ email: email ?? '' }, validate);
+
+  function validate(values: EmailValues) {
+    const errors: FormErrors<EmailValues> = {};
+    if (!values.email) errors.email = 'RegisterForm.email.required';
+    else if (!isEmail(values.email)) errors.email = 'RegisterForm.email.invalid';
+    if (hasPassword && !values.password) errors.password = 'settings.change.password.old.required';
+    return errors;
+  }
+
+  const { values, errors, setValue, submit, submitting } = useForm({ email: email ?? '', password: '' }, validate);
 
   const onSubmit = () =>
     submit(async change => {
@@ -35,7 +45,7 @@ const EmailForm = ({ email }: SettingsDef) => {
         await api.put(paths.settingsPersonalEmail, change);
         if (navigation.isFocused()) router.back();
       } catch (err) {
-        setError(err instanceof ApiError && err.status === 409 ? 'settings.personal.email.409' : 'settings.personal.save.failed');
+        setError(errorKey(err));
       }
     });
 
@@ -49,6 +59,16 @@ const EmailForm = ({ email }: SettingsDef) => {
         keyboardType="email-address"
         autoComplete="email"
       />
+      {hasPassword && (
+        <TextField
+          label={t('settings.change.password.old')}
+          value={values.password}
+          onChangeText={setValue('password')}
+          error={errors.password}
+          secureTextEntry
+          autoComplete="current-password"
+        />
+      )}
       <Alert tone="error" messages={error ? [t(error)] : []} />
       <Button label={t('settings.save')} onPress={onSubmit} disabled={submitting} />
     </View>
