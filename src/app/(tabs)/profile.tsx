@@ -8,6 +8,7 @@ import Alert from '@/components/general/alert';
 import Avatar from '@/components/general/avatar';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import LegalLinks from '@/components/settings/legal-links';
 import useCreateListing from '@/hooks/use-create-listing';
 import useUserPhoto from '@/hooks/use-user-photo';
 import useI18n from '@/i18n/use-i18n';
@@ -44,6 +45,7 @@ export default function ProfileScreen() {
           <Button variant="outline" label={t('header.register')} onPress={() => router.push('/auth/register/user')} />
           <Button variant="outline" label={t('header.become.skipper')} onPress={() => router.push('/auth/register/skipper')} />
         </View>
+        <LegalLinks />
       </ScrollView>
     );
   }
@@ -79,6 +81,7 @@ export default function ProfileScreen() {
         <Button variant="outline" label={t('settings.personal.security.title')} onPress={() => router.push('/settings/personal')} />
         <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>
+      <LegalLinks />
     </ScrollView>
   );
 }

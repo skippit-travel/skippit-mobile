@@ -10,6 +10,8 @@ const en = {
   'header.user.menu.trips': 'Trips',
   'header.user.menu.logout': 'Log out',
   'header.logout.revoke.failed': 'You are logged out on this device, but the server could not end your session. Please try again later.',
+  'footer.privacy': 'Privacy policy',
+  'footer.terms': 'Terms & conditions',
 
   'UserRegisterPage.title': 'Create your account',
   'BusinessRegisterPage.title': 'Become a skipper',
