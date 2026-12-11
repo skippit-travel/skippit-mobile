@@ -1,28 +1,13 @@
-import type BookingDef from '@/utils/shapes/booking-def';
-import type ImageDef from '@/utils/shapes/image-def';
+import type * as Api from '@/utils/shapes/api-types';
 
-export type UserTeaserDef = { id: number; name?: string; photo?: ImageDef };
+export type UserTeaserDef = Pick<Api.UserTeaserResponse, 'id'> & Partial<Api.UserTeaserResponse>;
 
-export type MessageStatus = 'SENT' | 'DELIVERED' | 'READ';
+export type MessageStatus = Api.MessageStatus;
 
-export type MessageDef = {
-  id?: number;
-  uuid?: string;
-  conversationId?: number;
-  content: string;
-  sender: UserTeaserDef;
-  status: MessageStatus;
-  insertedAt: string;
-};
+export type MessageDef = Omit<Api.MessageResponse, 'id' | 'conversationId' | 'sender'> &
+  Partial<Pick<Api.MessageResponse, 'id' | 'conversationId'>> & { sender: UserTeaserDef };
 
-type ConversationDef = {
-  id: number;
-  participant1: UserTeaserDef;
-  participant2: UserTeaserDef;
-  lastMessage?: { content: string; insertedAt: string; senderId?: number; status?: MessageStatus };
-  updatedAt?: string;
-  booking?: BookingDef;
-};
+type ConversationDef = Api.ConversationResponse;
 
 export const otherParty = (conversation: ConversationDef, me?: number) =>
   conversation.participant1.id === me ? conversation.participant2 : conversation.participant1;

@@ -7,10 +7,10 @@ import { currentSession, getAccessToken, refreshRejectedToken } from '@/auth/aut
 import { refreshConversations } from '@/hooks/use-conversations-page';
 import { config } from '@/utils/config';
 import type { MessageDef, UserTeaserDef } from '@/utils/shapes/conversation-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 export type ChatMessage = MessageDef & { pending?: boolean; sentAfter?: string };
 type ChatState = { messages: ChatMessage[]; loaded: boolean; hasMore: boolean; newestFailed: boolean; olderFailed: boolean };
-type MessagesSlice = { content: MessageDef[]; last: boolean };
 
 const EMPTY_STATE: ChatState = { messages: [], loaded: false, hasMore: false, newestFailed: false, olderFailed: false };
 const RECONNECT_DELAY_MS = 3000;
@@ -47,7 +47,7 @@ function createChat(conversationId: string) {
     const earlier = sent.filter(message => !published.has(message));
     const started = ++generation;
     try {
-      const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId));
+      const slice = await api.get<Api.SliceMessageResponse>(paths.conversationMessages(conversationId));
       if (started !== generation) return;
       const known = new Set(state.messages.map(message => message.id));
       const copies = slice.content.filter(message => !known.has(message.id)).reverse();
@@ -64,7 +64,7 @@ function createChat(conversationId: string) {
       const lost = earlier.filter(
         message => state.messages.includes(message) && !confirmed.includes(message) && (slice.last || oldest <= (message.sentAfter ?? ''))
       );
-      const ids = new Set(slice.content.map(message => message.id));
+      const ids = new Set<number | undefined>(slice.content.map(message => message.id));
       const joined = state.loaded && slice.content.some(message => known.has(message.id));
       const above = state.messages.filter(message =>
         message.pending
@@ -90,7 +90,7 @@ function createChat(conversationId: string) {
     if (loadingOlder || !state.hasMore || !oldest) return;
     loadingOlder = true;
     try {
-      const slice = await api.get<MessagesSlice>(paths.conversationMessages(conversationId), { cursor: oldest.insertedAt });
+      const slice = await api.get<Api.SliceMessageResponse>(paths.conversationMessages(conversationId), { cursor: oldest.insertedAt });
       if (oldestSaved()?.id !== oldest.id) return;
       setState({
         messages: [...state.messages, ...slice.content],

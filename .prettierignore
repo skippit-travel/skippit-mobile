@@ -5,3 +5,4 @@ ios
 pnpm-lock.yaml
 .agents
 .plans
+src/utils/shapes/api-types.d.ts

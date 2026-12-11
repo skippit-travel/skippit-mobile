@@ -1,11 +1,5 @@
-type ImageDef = {
-  id?: number;
-  original: string;
-  small?: string;
-  medium?: string;
-  large?: string;
-  thumbnail?: string;
-  uploadType?: string;
-};
+import type * as Api from '@/utils/shapes/api-types';
+
+type ImageDef = Api.ImageResponse;
 
 export default ImageDef;
