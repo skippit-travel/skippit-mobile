@@ -1,6 +1,6 @@
 # Mobile app, Phase 6: business side
 
-Status: in progress.
+Status: in review.
 
 Phase 6 of the mobile app plan (`2026-12-10-mobile-app.md`): a business owner sets up and manages
 their skipper listing, its prices and dates, answers booking requests, talks to guests, and keeps
@@ -124,7 +124,6 @@ The business area's tabs become Dashboard, Messages, Listings and Settings.
   phone library.
 - **The documents are the web's:** a photo of each licence or qualification and of both sides of the
   identity card. The web has no CV upload.
-
 - **Companies and payout accounts live in the business area**, whose layout already keeps everyone
   else out. On the web they sit in the account settings, behind the same role.
 - **Deleting a company or a bank account asks first**, unlike the web: a stray tap is easy on a
