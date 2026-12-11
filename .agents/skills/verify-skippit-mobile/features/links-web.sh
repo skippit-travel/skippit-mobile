@@ -68,8 +68,7 @@ step "Other sites" "Hand the app links to another site and to another port; the 
 app.sh link "https://example.com/trips/$booking"
 app.sh link "$site.example.com/trips"
 app.sh link "${site}1/trips"
-sleep 3
-ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null
+for link in 1 2 3; do ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null; done
 
 step "Greek site" "Open the Greek site's link of the trip; the trip shows."
 app.sh link "$site/el/trips/$booking"
