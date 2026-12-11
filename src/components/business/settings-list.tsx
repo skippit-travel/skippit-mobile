@@ -51,7 +51,7 @@ const SettingsList = <T extends { id: number }>({
   return (
     <AuthScreen title={title}>
       {!items && !failed && <ActivityIndicator color={colors.primary} />}
-      {failed && <RequestFailed onRetry={reload} />}
+      {failed && <RequestFailed onRetry={() => reload()} />}
       {items?.length === 0 && <Paragraph>{empty}</Paragraph>}
       {items?.map(item => (
         <View key={item.id} style={styles.item}>

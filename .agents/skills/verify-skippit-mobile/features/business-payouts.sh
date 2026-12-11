@@ -3,6 +3,7 @@
 # covers: /business/settings, /business/payouts, /business/payouts/add
 # expects: the business side's Settings leads to Companies, Payout and Personal & Security (business/(tabs)/settings.tsx: BusinessSettingsScreen) -> Open the list
 # expects: an owner without bank accounts sees No bank accounts yet (payouts/index.tsx: PayoutsScreen, settings-list.tsx: SettingsList) -> Open the list
+# expects: when the list cannot load it says so, and Try again loads it (settings-list.tsx: SettingsList) -> Open the list
 # expects: an empty form says what each field needs, and shows no mismatch for two empty IBANs (payouts/add.tsx: validate) -> Refuse bad values
 # expects: an IBAN, a SWIFT / BIC code or a confirmation that is wrong is refused, and the message goes once it is right (payouts/add.tsx: validate) -> Refuse bad values
 # expects: spaces and small letters in an IBAN or a SWIFT / BIC code are put right as they are typed (payouts/add.tsx: codeOf) -> Refuse bad values
@@ -16,7 +17,7 @@ cleanup() { fault.sh stop; }
 accounts() { api.sh --as "$owner" GET /api/settings/payouts; }
 says() { ui.sh scroll "text=$1" > /dev/null; }
 
-step "Open the list" "Log in and open Payout from the business side's Settings; there are no bank accounts yet."
+step "Open the list" "Log in and open Payout from the business side's Settings while the backend fails, then choose Try again; there are no bank accounts yet."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -28,7 +29,11 @@ ui.sh tap 'desc=Dashboard'
 ui.sh tap 'desc=Settings'
 ui.sh wait 'desc~=^Companies,' 'desc~=^Payout,' 'desc~=^Personal & Security,' > /dev/null
 ui.sh shot "$EVIDENCE/settings.png"
+fault.sh start GET /api/settings/payouts 500
 ui.sh tap 'desc~=^Payout,'
+ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
+ui.sh shot "$EVIDENCE/load-failed.png"
+ui.sh tap 'text=Try again'
 ui.sh wait 'text=No bank accounts yet.' > /dev/null
 ui.sh shot "$EVIDENCE/empty.png"
 

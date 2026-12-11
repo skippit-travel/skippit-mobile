@@ -2,7 +2,7 @@
 # touches: src/app/business/(tabs)/messages.tsx src/app/business/(tabs)/_layout.tsx src/components/messages/booking-details.tsx src/components/business/booking-actions.tsx src/actions/refresh.ts src/app/messages/[id].tsx
 # covers: /business/messages, /messages/[id], /business/bookings/[id]
 # expects: the business side's Messages lists the owner's conversations, and a card opens the chat (business/(tabs)/messages.tsx: MessagesScreen) -> Open a conversation
-# expects: the owner's Booking sheet offers Approve and Reject for a request that waits for an answer; Approve asks first (booking-details.tsx: BookingDetails, booking-actions.tsx: BookingActions) -> Approve in the chat
+# expects: the owner's Booking sheet offers Approve and Reject for a request that waits for an answer; when one fails the sheet says so; Approve asks first (booking-details.tsx: BookingDetails, booking-actions.tsx: BookingActions) -> Approve in the chat
 # expects: an approval shows in the sheet at once, with Cancel booking in place of Approve and Reject (booking-actions.tsx: BookingActions, refresh.ts: refreshBooking) -> Approve in the chat
 # expects: Cancel booking in the sheet cancels the approved booking (booking-actions.tsx: BookingActions) -> Cancel in the chat
 # expects: the owner's View booking opens the request on the business side, and Back returns to the chat (booking-details.tsx: BookingDetails) -> View booking
@@ -11,6 +11,7 @@ s=verify-business-messages
 owner=$s-owner@example.com
 client=$s-client@example.com
 cleanup() {
+  fault.sh stop
   db.sh "delete from skp_booking where user_fk = (select id from skp_user where email = '$client')" > /dev/null || true
   [[ -z ${conversation:-} ]] || conversation.sh delete "$conversation" || true
   skipper.sh delete "$s" > /dev/null || true
@@ -37,10 +38,15 @@ ui.sh shot "$EVIDENCE/messages.png"
 ui.sh tap 'desc~=, Unread$'
 ui.sh wait 'text=Can we sail at night?' 'desc=Write a message' > /dev/null
 
-step "Approve in the chat" "Open the Booking sheet and choose Approve; it asks first. Approve; the sheet shows Approved and Cancel booking alone."
+step "Approve in the chat" "Open the Booking sheet and choose Reject while the backend fails; the sheet says so. Choose Approve; it asks first. Approve; the sheet shows Approved and Cancel booking alone."
 ui.sh tap 'desc=Booking'
 ui.sh wait "text=Booking #$id" 'text=Pending approval' 'desc=Approve' 'desc=Reject' > /dev/null
 ui.sh shot "$EVIDENCE/sheet.png"
+fault.sh start PUT /api/bookings 500
+ui.sh tap 'desc=Reject'
+ui.sh tap 'text=REJECT'
+ui.sh wait 'text=The booking could not be rejected. Please try again.' 'desc=Approve' > /dev/null
+ui.sh shot "$EVIDENCE/failed.png"
 ui.sh tap 'desc=Approve'
 ui.sh wait 'text=You are about to approve this book request. Are you sure?' > /dev/null
 ui.sh shot "$EVIDENCE/confirm.png"
