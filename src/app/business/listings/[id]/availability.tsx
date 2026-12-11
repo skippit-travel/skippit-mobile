@@ -60,7 +60,7 @@ export default function AvailabilityScreen() {
   return (
     <AuthScreen title={t('ListingAvailabilityPage.title')} subtitle={t('app.availability.hint')}>
       {!data && !loadError && <ActivityIndicator color={colors.primary} />}
-      {!data && loadError && <RequestFailed onRetry={() => mutate()} />}
+      {loadError && <RequestFailed onRetry={() => mutate()} />}
       {data && (
         <View style={authStyles.form}>
           <Alert tone="error" messages={error ? [t(error)] : []} />

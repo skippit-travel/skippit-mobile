@@ -32,7 +32,7 @@ const missingFields = ({
     city,
     zip,
     address,
-    phone: phone?.rawValue,
+    phone: phone?.dialCode !== '' && phone?.rawValue,
     email,
     vatCode,
     vatNumber,

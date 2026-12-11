@@ -16,9 +16,9 @@ export default function useCreateListing() {
         const creation = api.post<Api.SkipperListingRefResponse>(paths.businessSkippers);
         // the business role comes with the listing and only a new access token carries it, and an answer that got lost may hide a listing
         const token = await creation.then(refreshToken, refreshToken);
+        refreshListings();
         const { id } = await creation;
         if (!token) throw new Error('No access token carries the business role yet');
-        refreshListings();
         router.push({ pathname: '/business/listings/[id]/setup', params: { id: String(id) } });
       }, 'app.listing.create.failed'),
   };
