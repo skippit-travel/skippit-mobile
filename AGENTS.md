@@ -57,6 +57,17 @@ the config Metro serves. Without them the app runs and skips push registration.
 `SKIPPIT_STUB_PUSH_TOKEN` is for local verification only: the app registers that token in place
 of asking Expo, and `app.config.ts` refuses it outside `SKIPPIT_ENV=local`.
 
+Social login shows a button only for a provider whose values are set, in the same build
+environment (native build and Metro). `.plans/2026-12-10-mobile-phase-5.md` says where each comes from:
+
+- Google: `GOOGLE_WEB_CLIENT_ID` (Android), plus `GOOGLE_IOS_CLIENT_ID` (iOS).
+- Facebook: `FACEBOOK_APP_ID` and `FACEBOOK_CLIENT_TOKEN`.
+- Apple (iOS only): `APPLE_SIGN_IN_ENABLED=true`.
+
+`SKIPPIT_STUB_SOCIAL_PATH` is for local verification only: the app gets the provider's answer from
+that path of the API address in place of the SDK. `app.config.ts` refuses it outside
+`SKIPPIT_ENV=local`.
+
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
 
@@ -85,15 +96,15 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/`, `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `+native-intent.tsx` (routes notification taps and links) |
-| `src/components/` | UI grouped by area: `auth`, `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `messages` (conversation card, message bubble, booking details) |
+| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` (Personal & Security, name, email, password, account deletion), `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `+native-intent.tsx` (routes notification taps and links) |
+| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates and guests fields), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo), `messages` (conversation card, message bubble, booking details) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts` |
-| `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `jwt-utils.ts` |
-| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`, `use-conversations-page.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
+| `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `social-login.ts` (Google, Facebook and Apple SDKs), `jwt-utils.ts` |
+| `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-trips-page.ts`, `use-conversations-page.ts`, `use-user-photo.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
 | `src/push/` | `push-device.ts` (notification permission, push token, register and unregister with the backend), `notifications.ts` (foreground display, refreshes on receipt and tap, `pushPath`) |
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts` |
-| `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, shapes (types) |
+| `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
 Imports are absolute through the `@/` alias (`@/components/...`, `@/assets/...`). There are no
@@ -143,9 +154,11 @@ barrel files: import each module from its own path.
   non-GET `/authentication` request and sends no cookies: the backend then returns the refresh
   token in the body (also from `/api/settings/personal` name, email and password changes) and
   skips its Origin check. Never send an `Origin` header.
-- Every response that carries tokens (`token_type: "Bearer"`: login, register, confirm,
-  password change) starts a new session in `api.ts`, and the refresh token is replaced in the
+- Every response that carries tokens (`token_type: "Bearer"`: login, social login, register,
+  confirm, name, email or password change) starts a new session in `api.ts`, and the refresh token is replaced in the
   secure store. A password change deletes the user's other refresh tokens on the backend.
+- The global `fetch` is `expo/fetch`: a file in a `FormData` body is an `expo-file-system` `File`,
+  never React Native's `{ uri, name, type }`.
 - A session change clears SWR's cache only for `/api/` keys, so a screen whose key is an
   `/authentication` call (email confirmation) is not fetched again.
 - Links in the backend's emails point at the web app. Until universal links (Phase 7), the app

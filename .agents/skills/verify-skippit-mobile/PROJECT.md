@@ -43,9 +43,11 @@ Level: full. The run owns everything it uses and removes it on `verify down`:
    `--no-daemon`, Kotlin in-process, x86_64 only, `-Xmx2g`, and `taskset -c 0-5`.
 2. The backend worktree and stack, then `stack env` saved to `.cache/runs/<run id>/stack.env`.
 3. The emulator, with autofill off.
-4. Metro with `SKIPPIT_ENV=local`, `SKIPPIT_API_URL` set to the stack's API and
-   `SKIPPIT_STUB_PUSH_TOKEN` set to `$PUSH_TOKEN`, 4 workers: the app registers that token for
-   push in place of an Expo token, which needs a real EAS project and Firebase.
+4. Metro with `SKIPPIT_ENV=local`, `SKIPPIT_API_URL` set to the stack's API,
+   `SKIPPIT_STUB_PUSH_TOKEN` set to `$PUSH_TOKEN` and `SKIPPIT_STUB_SOCIAL_PATH` set to
+   `/__proxy/social`, 4 workers: the app registers that token for push in place of an Expo token,
+   which needs a real EAS project and Firebase, and asks the fault proxy in place of the Google,
+   Facebook and Apple SDKs, which need real client IDs.
 5. The fault proxy in front of the backend, `adb root`, then `adb reverse` of the API port to
    the proxy, of the Metro port, of the media store port (photo URLs point at
    `localhost:<STORAGE_PORT>`) and of the Braintree stub's client API port, the WebView's
@@ -80,7 +82,7 @@ emulator, the same address as on the host, through adb reverse.
 - `bin/account.sh register` registers without confirming (status `PENDING`).
 - The app has no test sign-in shortcut: recipes log in through the log-in form, which takes
   about 15 s.
-- Accounts cannot be deleted. Names start with `verify-<feature>-`, and features that need a
+- Account rows stay for the run, and a deleted account keeps its email. Names start with `verify-<feature>-`, and features that need a
   fresh account add `${EPOCHSECONDS: -5}` to the email.
 - Tables: `skp_user` (`status`, `confirmed_email`, `confirmation_token`,
   `forgot_password_token`, `forgot_password_token_expires_at`, `password_last_changed`),
@@ -139,6 +141,13 @@ emulator, the same address as on the host, through adb reverse.
   expo-notifications handles it in the foreground; `--data-only` sends it without the
   notification part, which expo-notifications shows itself and whose tap it keeps for a cold
   start. No real Expo or Firebase service is reached.
+- Google, Facebook and Apple: the app's sign-in asks the fault proxy
+  (`GET /__proxy/social/<provider>`) in place of the SDK, and `bin/social.sh` sets the answer: an ID
+  token minted by the provider's stub in the backend's local stack with any claims, a raw
+  credential, a cancellation or an SDK failure. Give `sub` and `email` claims of the feature's own,
+  so the login gets an account of its own. Facebook's access tokens all sign in the one stub
+  profile Fiona Facebook; `stub-facebook-no-email` gives it without an email, and
+  `stub-facebook-no-profile` is refused. The SDKs themselves are not driven.
 - The Braintree stub of the backend's local stack takes the backend's server calls (sale,
   settle, void) and the payment screen's Drop-in. The Drop-in script and its assets come from
   Braintree's CDN, so the run needs the internet. The Drop-in accepts only Braintree domains,
@@ -161,7 +170,10 @@ emulator, the same address as on the host, through adb reverse.
   accounts, and messages in it, by SQL. A booking's own conversation comes from `booking.sh`.
 - `bin/chat.mjs <email> <conversation id> <text>`: sends a chat message as that account over
   STOMP, the way the app does, and prints the saved message.
-- `bin/push.sh`: see Stubs.
+- `bin/push.sh`, `bin/social.sh`: see Stubs.
+- `bin/photo.sh add|remove`: one photo in the emulator's photo library, which Android's photo
+  picker shows as `desc~=^Photo taken on`. The crop screen's button is `desc=Crop`; the camera's
+  are `desc=Shutter` and `desc=Done`.
 - `bin/ui.sh wait|gone|has|tap|type|keys|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
   selectors `text=`, `text~=`, `desc=`, `desc~=`, `id=`, optionally ending in `@<n>`. `wait`
   takes several selectors and checks them on one screen tree, which saves 2 s per selector.

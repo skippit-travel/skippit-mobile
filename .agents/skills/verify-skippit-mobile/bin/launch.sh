@@ -7,7 +7,8 @@
 #    keeps what did not change.
 # 3. The box's Android emulator (emulator-5554), started with the android-emulator skill's flags; autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
-#    and SKIPPIT_STUB_PUSH_TOKEN set to env.sh's PUSH_TOKEN, so the app registers that token for push without Firebase.
+#    and SKIPPIT_STUB_PUSH_TOKEN set to env.sh's PUSH_TOKEN, so the app registers that token for push without Firebase, and
+#    SKIPPIT_STUB_SOCIAL_PATH set to the fault proxy's stand-in for the Google, Facebook and Apple SDKs (bin/social.sh).
 # 5. The fault proxy (bin/fault-proxy.py) in front of the backend; adbd as root (recipes set the device clock), then
 #    adb reverse of the API port to the proxy and of the Metro, media storage and Braintree stub client API ports, so the
 #    app reaches them at the same localhost addresses inside the emulator; the WebView flags that point the Braintree
@@ -72,7 +73,7 @@ if ! alive "$RUN/metro.pid"; then
   echo "launch: starting Metro on port $port"
   export "$MARKER=$VERIFY_RUN_ID"
   push_token=$(source "$VERIFY_SKILL/bin/env.sh" && echo "$PUSH_TOKEN")
-  (exec setsid env SKIPPIT_ENV=local SKIPPIT_API_URL="$SKIPPIT_API_URL" SKIPPIT_STUB_PUSH_TOKEN="$push_token" EXPO_NO_TELEMETRY=1 BROWSER=none \
+  (exec setsid env SKIPPIT_ENV=local SKIPPIT_API_URL="$SKIPPIT_API_URL" SKIPPIT_STUB_PUSH_TOKEN="$push_token" SKIPPIT_STUB_SOCIAL_PATH=/__proxy/social EXPO_NO_TELEMETRY=1 BROWSER=none \
     node node_modules/expo/bin/cli start --port "$port" --localhost --max-workers 4) >> "$LOGS/metro.log" 2>&1 < /dev/null &
   echo "$! $(proc_start $!)" > "$RUN/metro.pid"
 fi

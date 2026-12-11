@@ -7,6 +7,11 @@ type AppConfig = {
   androidMapsEnabled: boolean;
   androidPushEnabled: boolean;
   stubPushToken?: string;
+  stubSocialPath?: string;
+  googleWebClientId?: string;
+  googleIosClientId?: string;
+  facebookEnabled: boolean;
+  appleSignInEnabled: boolean;
   eas: { projectId?: string };
 };
 

@@ -12,7 +12,9 @@ handshake, and the status "stomp-error" makes the proxy accept the handshake its
 ERROR frame and a close, as the backend does for a bearer token it refuses. POST /__proxy/cut from the host closes every
 open tunnel, as a lost connection would. POST /__proxy/mute keeps the open tunnels open but drops what the app sends on them,
 as a dead connection the app has not noticed yet does, and POST /__proxy/deafen drops what the backend sends on them;
-tunnels opened later are not affected."""
+tunnels opened later are not affected. GET /__proxy/social/<provider> is the app's stand-in for that provider's sign-in SDK:
+it answers what the file social-<provider> next to the rules file holds ("<status>" and a JSON body on the next line),
+which bin/social.sh writes, and 500 without one."""
 import base64
 import hashlib
 import http.client
@@ -77,6 +79,8 @@ class Proxy(BaseHTTPRequestHandler):
             return self.drop(muted, 'muted what the app sends')
         if self.command == 'POST' and self.path == '/__proxy/deafen':
             return self.drop(deaf, 'dropped what the backend sends')
+        if self.command == 'GET' and self.path.startswith('/__proxy/social/'):
+            return self.sign_in(self.path.rsplit('/', 1)[1])
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         status = take_rule(self.command, self.path)
         if status == 'stomp-error':
@@ -105,6 +109,20 @@ class Proxy(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
         log(f'{self.command} {self.path} -> {response.status}' + (f' (delayed {status[1:]} s by the proxy)' if delayed else ''))
+
+    def sign_in(self, provider):
+        try:
+            with open(os.path.join(os.path.dirname(rules_path), f'social-{provider}')) as file:
+                status, _, body = file.read().partition('\n')
+        except FileNotFoundError:
+            status, body = '500', ''
+        data = body.strip().encode()
+        self.send_response(int(status))
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        log(f'{self.command} {self.path} -> {status} (the {provider} SDK stub)')
 
     def tunnel(self):
         upstream = socket.create_connection(('127.0.0.1', backend_port))

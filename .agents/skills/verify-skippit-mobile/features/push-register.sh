@@ -62,7 +62,8 @@ wait_for 15 registered
 
 step "Change password" "Change the password; the backend drops the account's devices and the app registers this one again."
 ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Change password'
+ui.sh tap 'desc=Personal & Security'
+ui.sh tap 'desc~=^Change password'
 ui.sh type 'desc=Current password' "$PASSWORD"
 ui.sh type 'desc=New password' "$new_password"
 ui.sh type 'desc=Repeat new password' "$new_password"

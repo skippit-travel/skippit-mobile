@@ -7,7 +7,7 @@ type Props = { name?: string; photo?: ImageDef; size?: number };
 const Avatar = ({ name = '', photo, size = 44 }: Props) => (
   <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
     {photo ? (
-      <Image source={{ uri: photo.thumbnail ?? photo.original }} style={StyleSheet.absoluteFill} />
+      <Image source={{ uri: (size > 52 ? photo.small : photo.thumbnail) ?? photo.original }} style={StyleSheet.absoluteFill} />
     ) : (
       <Text style={[styles.initial, { fontSize: size * 0.4 }]}>{name.slice(0, 1).toUpperCase()}</Text>
     )}

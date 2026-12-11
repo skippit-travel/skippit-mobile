@@ -12,6 +12,7 @@ import { TextLink } from '@/components/general/typography';
 import useForm, { type FormErrors } from '@/hooks/use-form';
 import useI18n from '@/i18n/use-i18n';
 import { config } from '@/utils/config';
+import { isEmail } from '@/utils/validation';
 
 const initialValues = { email: '', firstName: '', lastName: '', password: '', passwordRepeat: '', acceptTerms: false };
 
@@ -21,7 +22,7 @@ type ValidationErrors = { errors?: { code: string }[] };
 function validate(values: RegisterValues) {
   const errors: FormErrors<RegisterValues> = {};
   if (!values.email) errors.email = 'RegisterForm.email.required';
-  else if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(values.email)) errors.email = 'RegisterForm.email.invalid';
+  else if (!isEmail(values.email)) errors.email = 'RegisterForm.email.invalid';
   if (!values.firstName) errors.firstName = 'RegisterForm.firstName.required';
   if (!values.lastName) errors.lastName = 'RegisterForm.lastName.required';
   if (!values.password) errors.password = 'RegisterForm.password.required';

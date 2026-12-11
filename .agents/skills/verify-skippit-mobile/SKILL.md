@@ -201,7 +201,7 @@ ui.sh wait 'text=Enter your email' > /dev/null
 - Every account or name a recipe creates starts with `verify-<feature>-` (emails at most 50
   characters), so runs never collide. The recipe creates its own data and never relies on
   another feature.
-- Accounts cannot be deleted. A feature that needs a fresh account (registration, password
+- Accounts stay for the run. A feature that needs a fresh account (registration, password
   changes) adds `${EPOCHSECONDS: -5}` to its email, so it can run again in the same run.
 - `cleanup()` removes what the recipe created and restores what it changed (an adb reverse,
   a listener, the device clock). It always runs, after a failure too.
