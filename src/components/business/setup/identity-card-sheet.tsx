@@ -32,8 +32,10 @@ const IdentityCardForm = ({ id, onSent, onRefused }: FormProps) => {
       try {
         await api.post(paths.businessSkipper(id), form);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 406) return onRefused();
-        throw err;
+        if (!(err instanceof ApiError && err.status === 406)) throw err;
+        // the backend names the status only for a listing that is no longer a draft: an earlier try sent it, and its answer got lost
+        const sent = Boolean((err.data as { status?: string } | null)?.status);
+        if (!sent) return onRefused();
       }
       onSent();
     }, 'upload.failed');

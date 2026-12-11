@@ -2,21 +2,20 @@ import { Image, StyleSheet, View } from 'react-native';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import ListingSection from '@/components/business/listing-section';
-import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import PhoneField from '@/components/general/phone-field';
 import PhotoButtons from '@/components/general/photo-buttons';
 import SelectField from '@/components/general/select-field';
 import TextField from '@/components/general/text-field';
 import useCommons from '@/hooks/use-commons';
-import useSaving from '@/hooks/use-saving';
+import type { Saving } from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { colors, radius } from '@/styles/theme';
 import { formOf, photoFile } from '@/utils/photo';
 import type CompanyDef from '@/utils/shapes/company-def';
 import type ImageDef from '@/utils/shapes/image-def';
 
-type Props = {
+type Props = Saving & {
   listingId?: string;
   company?: CompanyDef;
   errorOf: (field: string) => string | undefined;
@@ -37,10 +36,9 @@ type TextKey =
   | 'vatNumber'
   | 'directorName';
 
-const CompanyForm = ({ listingId, company = {}, errorOf, onChange }: Props) => {
+const CompanyForm = ({ listingId, company = {}, saving, save, errorOf, onChange }: Props) => {
   const { t } = useI18n();
   const { countries } = useCommons();
-  const { saving, error, save } = useSaving();
   const { logo } = company;
 
   const textField = (field: TextKey) => (
@@ -108,7 +106,8 @@ const CompanyForm = ({ listingId, company = {}, errorOf, onChange }: Props) => {
         )}
         <PhotoButtons
           subject={t('listing.crew.company.logo.title')}
-          disabled={saving}
+          saving={saving}
+          save={save}
           onPick={async asset => {
             const file = await photoFile(asset);
             if (company.id) {
@@ -123,7 +122,6 @@ const CompanyForm = ({ listingId, company = {}, errorOf, onChange }: Props) => {
           }}
         />
         {logo && <Button variant="outline" label={t('app.photo.delete')} onPress={onDeleteLogo} disabled={saving} />}
-        <Alert tone="error" messages={error ? [t(error)] : []} />
       </ListingSection>
     </View>
   );

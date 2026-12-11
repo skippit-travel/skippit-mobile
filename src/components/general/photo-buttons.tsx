@@ -7,22 +7,19 @@ import {
   type ImagePickerOptions,
   type ImagePickerResult,
 } from 'expo-image-picker';
-import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
-import useSaving from '@/hooks/use-saving';
+import type { Saving } from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 
-type Props = {
+type Props = Saving & {
   subject?: string;
   options?: ImagePickerOptions;
-  disabled?: boolean;
   onPick: (asset: ImagePickerAsset) => Promise<unknown>;
 };
 
-const PhotoButtons = ({ subject, options = { mediaTypes: 'images' }, disabled, onPick }: Props) => {
+const PhotoButtons = ({ subject, options = { mediaTypes: 'images' }, saving, save, onPick }: Props) => {
   const { t } = useI18n();
-  const { saving, error, save } = useSaving();
   const nameOf = (label: string) => (subject ? `${label}: ${subject}` : label);
 
   const pickWith = (pick: () => Promise<ImagePickerResult>) =>
@@ -47,16 +44,15 @@ const PhotoButtons = ({ subject, options = { mediaTypes: 'images' }, disabled, o
         label={t('app.photo.choose')}
         accessibilityLabel={nameOf(t('app.photo.choose'))}
         onPress={() => pickWith(() => launchImageLibraryAsync(options))}
-        disabled={disabled || saving}
+        disabled={saving}
       />
       <Button
         variant="outline"
         label={t('app.photo.take')}
         accessibilityLabel={nameOf(t('app.photo.take'))}
         onPress={onTake}
-        disabled={disabled || saving}
+        disabled={saving}
       />
-      <Alert tone="error" messages={error ? [t(error)] : []} />
     </View>
   );
 };

@@ -89,6 +89,8 @@ const SetupForm = ({ id, listing, reload }: Props) => {
         <StepForm
           id={id}
           values={values}
+          saving={saving}
+          save={save}
           errorOf={errorOf}
           change={fields => setChanges(latest => ({ ...latest, ...fields }))}
           changeCompany={fields => setChanges(latest => ({ ...latest, company: { ...(latest.company ?? values.company), ...fields } }))}

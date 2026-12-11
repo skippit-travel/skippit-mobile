@@ -69,6 +69,8 @@ const CompanyEditor = ({ stored = {} }: { stored?: CompanyDef }) => {
     <AuthScreen title={stored.id ? stored.registeredName || t('settings.companies.title') : t('settings.company.add')}>
       <CompanyForm
         company={company}
+        saving={saving}
+        save={save}
         errorOf={field => (submitted && missing.includes(field) ? `settings.company.${field}.required` : undefined)}
         onChange={onChange}
       />

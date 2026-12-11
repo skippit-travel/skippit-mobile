@@ -9,7 +9,7 @@ export function fromIsoDate(value: string) {
 
 export function toRealDate({ year, month, day }: { year: string; month: string; day: string }) {
   const iso = toIsoDate(new Date(Number(year), Number(month) - 1, Number(day)));
-  return iso === `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` ? iso : undefined;
+  return year.length === 4 && iso === `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` ? iso : undefined;
 }
 
 export const todayIso = () => toIsoDate(new Date());

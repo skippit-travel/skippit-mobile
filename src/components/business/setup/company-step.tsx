@@ -11,7 +11,7 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, space } from '@/styles/theme';
 import { phoneText } from '@/utils/listing';
 
-const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }: StepProps) => {
+const CompanyStep = ({ id, values: { company }, saving, save, errorOf, change, changeCompany }: StepProps) => {
   const { t } = useI18n();
   const { companies, error, mutate } = useCompanies();
   if (!companies && error) return <RequestFailed onRetry={() => mutate()} style={styles.step} />;
@@ -45,6 +45,8 @@ const CompanyStep = ({ id, values: { company }, errorOf, change, changeCompany }
           key={company?.id}
           listingId={id}
           company={company}
+          saving={saving}
+          save={save}
           errorOf={field => errorOf(`company.${field}`)}
           onChange={changeCompany}
         />

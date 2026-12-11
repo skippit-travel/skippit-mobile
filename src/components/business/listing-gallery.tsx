@@ -50,7 +50,8 @@ const ListingGallery = ({ id, photos = [], onChange }: Props) => {
       )}
       <PhotoButtons
         subject={t('business.listing.profile.edit.photos')}
-        disabled={saving}
+        saving={saving}
+        save={save}
         onPick={async asset => {
           await api.post(paths.media, formOf({ uploadType: 'GALLERY', owner: id, file: await photoFile(asset) }));
           await onChange();

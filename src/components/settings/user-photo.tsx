@@ -37,7 +37,8 @@ const UserPhoto = ({ name }: { name?: string }) => {
       </View>
       <PhotoButtons
         options={squarePhoto}
-        disabled={saving}
+        saving={saving}
+        save={save}
         onPick={async asset => {
           await uploadUserPhoto(asset);
           await reload();

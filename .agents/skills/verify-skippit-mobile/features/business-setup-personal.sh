@@ -60,7 +60,7 @@ ui.sh scroll 'desc=Next' > /dev/null
 ui.sh wait 'text=Phone is required' 'text=Language is required' > /dev/null
 ui.sh shot "$EVIDENCE/missing.png"
 
-step "Refuse wrong values" "Enter 31 February, then a birthday in 2020 and a phone with three digits, and choose Next; the date is called not real at once, and the step then refuses the age and the phone."
+step "Refuse wrong values" "Enter 31 February, then a birthday in 2020 and a phone with three digits, and choose Next; the date is called not real at once, and the step then refuses the age and the phone. A year cut short does not keep Next from saving the rest."
 ui.sh scroll 'desc=Day' 8 up > /dev/null
 ui.sh type 'desc=Day' 31
 ui.sh type 'desc=Month' 2
@@ -78,10 +78,17 @@ ui.sh tap 'desc=Personal Details, This step has errors'
 ui.sh scroll 'text=You should be at least 18 years old' > /dev/null
 ui.sh scroll 'text=Phone is not valid' > /dev/null
 ui.sh shot "$EVIDENCE/refused.png"
-
-step "Complete the step" "Correct the year and the phone, choose two languages and choose Next; Personal Details is marked Complete and the draft has the values."
 ui.sh type 'desc=Phone' 6912345678
 ui.sh scroll 'desc=Year' 8 up > /dev/null
+ui.sh type 'desc=Year' 198
+ui.sh scroll 'desc=Next' > /dev/null
+ui.sh tap 'desc=Next'
+ui.sh wait 'text=Profile photo' > /dev/null
+saved '.birthday == "2020-02-20" and .phone.rawValue == "6912345678"'
+ui.sh tap 'desc=Personal Details, This step has errors'
+
+step "Complete the step" "Correct the year, choose two languages and choose Next; Personal Details is marked Complete and the draft has the values."
+ui.sh scroll 'desc=Year' > /dev/null
 ui.sh type 'desc=Year' 1985
 ui.sh scroll 'desc=Select language, Choose' > /dev/null
 ui.sh tap 'desc=Select language, Choose'

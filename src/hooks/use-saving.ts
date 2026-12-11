@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+export type Saving = Pick<ReturnType<typeof useSaving>, 'saving' | 'save'>;
+
 export default function useSaving() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();

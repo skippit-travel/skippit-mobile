@@ -1,8 +1,9 @@
 # Give a company its logo: a logo chosen first makes a draft company, which the form completes later.
 # touches: src/components/business/company-form.tsx src/components/business/company-editor.tsx src/app/business/companies/index.tsx src/components/general/photo-buttons.tsx src/utils/photo.ts src/actions/refresh.ts
 # covers: /business/companies, /business/companies/add, /business/companies/[id]
-# expects: a logo that cannot be uploaded says so (company-form.tsx: CompanyForm, photo-buttons.tsx: PhotoButtons) -> Start with the logo
+# expects: a logo that cannot be uploaded says so (company-form.tsx: CompanyForm, company-editor.tsx: CompanyEditor) -> Start with the logo
 # expects: a logo on a new company makes a draft that the list shows as Company # (company-form.tsx: CompanyForm, companies/index.tsx: CompaniesScreen) -> Start with the logo
+# expects: Save waits for a logo that is uploading (company-form.tsx: CompanyForm, company-editor.tsx: CompanyEditor) -> Start with the logo
 # expects: a draft opens titled Companies, with its logo, and saving its details completes it with the logo kept (company-editor.tsx: CompanyEditor) -> Complete the draft
 # expects: Delete photo removes the logo at once and keeps the rest of the company (company-form.tsx: onDeleteLogo) -> Delete the logo
 # deadline: 240
@@ -17,7 +18,7 @@ pick() {
   ui.sh tap 'desc~=^Photo taken on'
 }
 
-step "Start with the logo" "Log in and add a company by choosing a logo, first while the upload fails, then again. The logo shows, and the list has the draft as Company #."
+step "Start with the logo" "Log in and add a company by choosing a logo, first while the upload fails, then again. Save is off during the upload. The logo shows, and the list has the draft as Company #."
 photo.sh add
 app.sh reset
 ui.sh tap 'desc=Profile'
@@ -33,8 +34,13 @@ fault.sh start POST /api/companies/logo 500
 pick
 ui.sh wait 'desc=Choose a photo: Logo' > /dev/null
 ui.sh scroll 'text=The upload failed. Please try again.' > /dev/null
+fault.sh start POST /api/companies/logo +8
 pick
 ui.sh wait 'desc=Choose a photo: Logo' > /dev/null
+ui.sh scroll 'desc=Save' > /dev/null
+test "$(ui.sh enabled 'desc=Save')" = false
+wait_for 15 ui.sh has 'desc=Delete photo' > /dev/null
+test "$(ui.sh enabled 'desc=Save')" = true
 ui.sh scroll 'desc=Delete photo' > /dev/null
 ui.sh shot "$EVIDENCE/logo.png"
 id=$(company .id)
