@@ -127,9 +127,9 @@ emulator, the same address as on the host, through adb reverse.
 
 - Mailpit receives every email (`$MAIL`). `bin/mail.sh link|token|text|count`.
 - Email links point at the web app (`http://localhost:3000/auth/verify/<token>` and
-  `/auth/forgot/change?token=<token>`). The app opens the same paths as
-  `skippit://auth/verify/<token>` and `skippit://auth/forgot/change?token=<token>`:
-  recipes take the token from the email and open the app link with `bin/app.sh open`.
+  `/auth/forgot/change?token=<token>`), and the app opens them itself: recipes take the link from
+  the email and hand it to the app with `bin/app.sh link`. Android does not choose the app for
+  such a link by itself here, as a local build claims none.
 - The fault proxy (`bin/fault.sh start <METHOD> <path prefix> <status>...`) answers chosen
   requests with an error, once each, in order, and logs every request the app sends. A status
   `+<seconds>` holds the request that long and then forwards it, for a late answer. It is
@@ -168,11 +168,12 @@ emulator, the same address as on the host, through adb reverse.
 
 ## Helpers
 
-- `bin/app.sh launch|restart|reset|reset-unasked|stop|connect|open <path>`: `reset` clears the
+- `bin/app.sh launch|restart|reset|reset-unasked|stop|connect|open <path>|link <url>`: `reset` clears the
   app's data (signed out, nothing stored), grants the notification permission and launches it;
   `reset-unasked` leaves the permission unanswered, so the app asks after a sign-in; `restart`
   keeps the data, like a person reopening the app; `connect` opens the run's Metro without
-  stopping the app, as picking the server on the dev launcher does.
+  stopping the app, as picking the server on the dev launcher does; `open` opens the app's own
+  `skippit://` link, and `link` a web link.
 - `bin/conversation.sh create|messages|delete`: a conversation without a booking between two
   accounts, and messages in it, by SQL. A booking's own conversation comes from `booking.sh`.
 - `bin/chat.mjs <email> <conversation id> <text>`: sends a chat message as that account over

@@ -46,7 +46,7 @@ into the native build, so changing it needs a new build. Without it, Android sho
 marina name in place of the map; iOS uses Apple Maps and needs no key.
 
 Push notifications need two values only a person with the accounts can provide, both read by
-`app.config.ts` from the build environment (EAS secrets or the shell):
+`app.config.ts` from the build environment (EAS environment variables or the shell):
 
 - `EAS_PROJECT_ID`: the EAS project id, which `getExpoPushTokenAsync` needs for the device's Expo
   push token.
@@ -68,6 +68,11 @@ environment (native build and Metro). `.plans/2026-12-10-mobile-phase-5.md` says
 `SKIPPIT_STUB_SOCIAL_PATH` is for local verification only: the app gets the provider's answer from
 that path of the API address in place of the SDK. `app.config.ts` refuses it outside
 `SKIPPIT_ENV=local`.
+
+EAS builds the app for the stores: `eas.json` has the `development` (local), `preview` (staging) and
+`production` profiles, and the names above are EAS environment variables there. Never run
+`eas build`, `eas submit` or `eas login`: they need a person's accounts. `docs/release/guide.md`
+tells that person what to do, step by step.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
@@ -97,8 +102,8 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` (Personal & Security, name, email, password, account deletion), `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `business/` (the business side: `_layout.tsx` lets only the business role in, `(tabs)/` has Dashboard, Messages, Listings and Settings, `bookings/[id]` a booking request, `listings/[id]/` the setup, profile editor and availability, `companies/` and `payouts/` the companies and bank accounts), `+native-intent.tsx` (routes notification taps and links) |
-| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
+| `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` (Personal & Security, name, email, password, account deletion), `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `business/` (the business side: `_layout.tsx` lets only the business role in, `(tabs)/` has Dashboard, Messages, Listings and Settings, `bookings/[id]` a booking request, `listings/[id]/` the setup, profile editor and availability, `companies/` and `payouts/` the companies and bank accounts), `+native-intent.tsx` (routes notification taps and links), `+not-found.tsx` (sends a path with no screen to Explore) |
+| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo, the privacy and terms links), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts`, `refresh.ts` (refetches what a change affects) |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `social-login.ts` (Google, Facebook and Apple SDKs), `jwt-utils.ts` |
 | `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-user-photo.ts`, `use-saving.ts` (the pending and failed states of a write), `use-commons.ts` (languages, regions, countries and qualifications), `use-create-listing.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
@@ -106,6 +111,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts`, `navigation.ts` (the header and tab bar options) |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `listing.ts` (the setup steps, the draft it saves), `confirm.ts` (a confirmation dialog), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
+| `docs/release/` | the release guide, and the texts and answers for the stores' forms |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
 Imports are absolute through the `@/` alias (`@/components/...`, `@/assets/...`). There are no
@@ -167,9 +173,12 @@ barrel files: import each module from its own path.
   never React Native's `{ uri, name, type }`.
 - A session change clears SWR's cache only for `/api/` keys, so a screen whose key is an
   `/authentication` call (email confirmation) is not fetched again.
-- Links in the backend's emails point at the web app. Until universal links (Phase 7), the app
-  opens the same paths through its scheme: `skippit://auth/verify/<token>` and
-  `skippit://auth/forgot/change?token=<token>`.
+- The site's links open the app: `linkedPaths` in `app.config.ts` lists the paths, which must match
+  the web app's `.well-known` files, and `src/app/+native-intent.tsx` turns a link into a route. Only a
+  staging or production build claims them. A local build gets one by name:
+  `adb shell am start -a android.intent.action.VIEW -d <url> -n gr.skippit.app/.MainActivity`.
+- A release build runs R8, which removes code it thinks no one uses, so it can crash where a
+  development build works. After a change to native packages, run one on a phone or emulator.
 - Android builds with the full CPU count start one native compiler per CPU; under a memory
   limit, build with fewer CPUs (`taskset -c 0-5 ./gradlew ...`, as the verify skill's
   `bin/build.sh` does).
@@ -177,4 +186,5 @@ barrel files: import each module from its own path.
 ## Further reading
 
 - `../skippit-backend/docs/routing-and-auth.md`: native client mode, request protection
+- `docs/release/guide.md`: how a person builds the app and takes it to the stores
 - `.plans/`: implementation plans

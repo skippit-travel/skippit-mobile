@@ -1,6 +1,6 @@
 # Mobile app, Phase 7: release
 
-Status: in progress.
+Status: built.
 
 The last phase of the mobile app plan (`2026-12-10-mobile-app.md`): everything the app needs to be
 built for the stores, except what only a person with the store accounts can do.
@@ -74,3 +74,14 @@ and are not committed.
 
 The recipes `verify affected` picks, a new recipe for the links, a staging or production build
 whose links Android itself opens, and the release build's main flows.
+
+## Verification results
+
+- **Release build.** It crashed as it started: the Android build's strict shrinking mode removes a
+  constructor that WorkManager calls by name. `app.config.ts` turns that mode off. The release
+  build then passed search, log-in, profiles, trips, chat, a card payment, a photo upload and the
+  owner's dashboard, without Metro.
+- **Links.** On a staging build, Android opened the app for the claimed paths and the browser for
+  the others, with the app closed and open.
+- **Not driven:** iOS, the stores, the real social logins and the real push services, which need
+  accounts.
