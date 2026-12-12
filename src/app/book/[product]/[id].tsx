@@ -70,6 +70,7 @@ export default function BookScreen() {
         to,
         guests: Number(guests),
         departure: overview.requestParams.departure?.ref,
+        quote: overview.quote?.id,
         message: skipper ? message : undefined,
       });
       refreshTrips();

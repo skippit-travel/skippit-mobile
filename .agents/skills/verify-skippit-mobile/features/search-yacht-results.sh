@@ -29,7 +29,7 @@ cleanup() {
 
 yacht.sh create "$a" --images 1 --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" > /dev/null
 for name in "${names[@]:1}"; do yacht.sh create "$name" --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" > /dev/null; done
-id_a=$(db.sh "select id from skp_yacht where name = '$a'")
+id_a=$(yacht.sh id "$a")
 db.sh "update skp_yacht set main_image = '$(api.sh GET "/api/product/yachts/$id_a" | jq -er '.images[0].medium')' where id = $id_a" > /dev/null
 search=$(api.sh GET "/api/search/yachts?from=$from&to=$to&page=0")
 echo "$search" > "$EVIDENCE/yacht-search.json"
