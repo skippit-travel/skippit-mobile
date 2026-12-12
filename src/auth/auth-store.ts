@@ -71,7 +71,7 @@ function load(tokens: Tokens) {
   });
 }
 
-const PUBLIC_API = /^\/api\/(commons|search|product|availability)(\/|$)/;
+const PUBLIC_API = /^\/api\/(commons|search|product|availability|places)(\/|$)/;
 
 const isUserData = (key: unknown) => {
   const path = Array.isArray(key) ? key[0] : key;
