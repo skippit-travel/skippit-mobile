@@ -7,35 +7,44 @@
 #   for photo N: a new user photo deletes the account's previous one), --departure sets its departure point by English name
 #   (default: the seeded Olympic Marina under Attica > Lavrio; the backend hides a yacht without an open departure point), --bare leaves out its
 #   equipment, capacity, check-in and check-out times and days, and its tank, engine and draught figures (it keeps its model and sail type: the API fails without a model). A yacht that exists is
-#   kept. Prints one JSON line. The backend has no yacht listing API, so the rows go in by SQL, with the columns and rules
-#   of the stub's own yacht (a product without an owner, an external id of its own, ACTIVE, an availability with dates). Its source is MMK, not NAUSYS: the admin
-#   Nausys sync deletes every availability date of every NAUSYS yacht and restores only the stub's own.
-# yacht.sh delete <prefix>: remove that yacht's rows (product, yacht, equipment links, availability and its dates).
+#   kept. Prints one JSON line. The rows go in by SQL: a boat (`skp_vessel`) with the stub boat's specification, and a
+#   local listing of it (no provider connection, so no sync touches it and booking it calls no provider) with one
+#   round-trip schedule from the departure point, an availability with the stub yacht's rules, and the dates above.
+# yacht.sh delete <prefix>: remove that yacht's rows (listing, schedule, quotes, availability and its dates, boat).
+# yacht.sh id <name>: print the current listing of the boat with that name, such as Stub Breeze.
+# yacht.sh quote <account email> <yacht id> <from> <to> <guests>: print the id of the quote that account's booking overview gives,
+#   which a yacht booking must send.
 # Example: yacht.sh create verify-profiles-yacht-page --images 5
 #   {"yachtId":12,"name":"verify-profiles-yacht-page","from":"2027-06-05","to":"2027-06-25","images":5,"ownerEmail":"verify-profiles-yacht-page-owner@example.com"}
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
 bin=$VERIFY_SKILL/bin
-usage='usage: yacht.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD] [--images N] [--departure <marina>] [--bare] | yacht.sh delete <prefix>'
+usage='usage: yacht.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD] [--images N] [--departure <marina>] [--bare] | yacht.sh delete <prefix> | yacht.sh id <name> | yacht.sh quote <account> <yacht id> <from> <to> <guests>'
 command=${1:?$usage} prefix=${2:?$usage}
 shift 2
 admin=verify-fixture-admin@example.com
 owner=$prefix-owner@example.com
 fixtures=$VERIFY_SKILL/.cache/fixtures
 mkdir -p "$fixtures"
-[[ $prefix =~ ^[a-z0-9-]+$ ]] || { echo "yacht.sh: prefix must be lowercase letters, digits and dashes" >&2; exit 2; }
 sql() { "$bin/db.sh" "$1"; }
+listing() { sql "select y.id from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name = '${1//\'/\'\'}' and y.is_current order by y.id limit 1"; }
+[[ $command == id ]] && { listing "$prefix"; exit 0; }
+[[ $command == quote ]] && { "$bin/api.sh" --as "$prefix" GET "/api/bookings/overview?product=${1:?yacht id}&from=${2:?from}&to=${3:?to}&guests=${4:?guests}" | jq -er .quote.id; exit 0; }
+[[ $prefix =~ ^[a-z0-9-]+$ ]] || { echo "yacht.sh: prefix must be lowercase letters, digits and dashes" >&2; exit 2; }
 
 case $command in
   delete)
-    id=$(sql "select id from skp_yacht where name = '$prefix'")
+    id=$(listing "$prefix")
     [[ -n $id ]] || exit 0
     sql "delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id);
       delete from skp_availability where product_fk = $id;
-      delete from skp_yacht_equipment_assoc where yacht_fk = $id;
+      delete from skp_quote where product_fk = $id;
+      delete from skp_yacht_schedule where yacht_fk = $id;
+      create temp table boat as select vessel_fk from skp_yacht where id = $id;
       delete from skp_yacht where id = $id;
-      delete from skp_product where id = $id" > /dev/null
+      delete from skp_product where id = $id;
+      delete from skp_vessel where id in (select vessel_fk from boat) and not exists (select 1 from skp_yacht y where y.vessel_fk = skp_vessel.id)" > /dev/null
     ;;
   create)
     images=0 departure='Olympic Marina' bare= from=2027-06-05 to=2027-06-25
@@ -50,17 +59,17 @@ case $command in
       esac
     done
     json=$(jq -nc --arg p "$prefix" --argjson n "$images" --arg f "$from" --arg t "$to" '{yachtId: null, name: $p, from: $f, to: $t, images: $n, ownerEmail: ($p + "-owner@example.com")}')
-    existing=$(sql "select id from skp_yacht where name = '$prefix'")
+    existing=$(listing "$prefix")
     if [[ -n $existing ]]; then jq -c --argjson id "$existing" '.yachtId = $id' <<< "$json"; exit 0; fi
     (
       flock 9
-      [[ -n $(sql "select id from skp_yacht where id = (select min(id) from skp_yacht where name = 'Stub Breeze')") ]] || {
+      [[ -n $(listing 'Stub Breeze') ]] || {
         "$bin/account.sh" create "$admin" admin > /dev/null
         "$bin/api.sh" --as "$admin" POST /api/admin/nausys/sync/commons > /dev/null
         "$bin/api.sh" --as "$admin" POST /api/admin/nausys/sync/yachts > /dev/null
       }
     ) 9> "$fixtures/yacht.lock"
-    source_id=$(sql "select min(id) from skp_yacht where name = 'Stub Breeze'")
+    source_id=$(listing 'Stub Breeze')
     [[ -n $source_id ]] || { echo "yacht.sh: the Nausys stub's yacht is missing after the sync" >&2; exit 1; }
     sources='[]'
     if ((images > 0)); then
@@ -94,18 +103,25 @@ PYTHON
     point=$(sql "select id from skp_place where kind = 'DEPARTURE_POINT' and name->>'textEN' = '${departure//\'/\'\'}'")
     [[ -n $point ]] || { echo "yacht.sh: no departure point named $departure" >&2; exit 1; }
     new=$(sql "select nextval('skp_product_seq')")
-    strip=
-    [[ -z $bare ]] || strip=", max_persons = null, cabins = null, berths = null, wc = null, check_in_time = null, check_out_time = null, check_in_days = '[]', check_out_days = '[]', draught = null, engine_power = null, fuel_tank = null, water_tank = null"
-    equipment="select quantity, equipment_fk, $new from skp_yacht_equipment_assoc where yacht_fk = $source_id"
-    [[ -z $bare ]] || equipment="select quantity, equipment_fk, $new from skp_yacht_equipment_assoc where false"
+    vessel=$(sql "select nextval('skp_vessel_seq')")
+    schedule=$(sql "select nextval('skp_yacht_schedule_seq')")
+    strip= persons=max_persons times='s.check_in_time, s.check_out_time' days=true
+    [[ -z $bare ]] || { strip=", cabins = null, berths = null, wc = null, draught = null, engine_power = null, fuel_tank = null, water_tank = null"; persons=null; times='null, null'; days=false; }
+    equipment="select $vessel, equipment_fk, quantity from skp_vessel_equipment where vessel_fk = (select vessel_fk from skp_yacht where id = $source_id) and $days"
     availability=$(sql "select nextval('skp_availability_seq')")
-    sql "create temp table copy_yacht as select * from skp_yacht where id = $source_id;
-      update copy_yacht set id = $new, name = '$prefix', departure_fk = $point, images = '$sources'::jsonb$strip;
-      insert into skp_product (id, inserted_at, updated_at, user_fk, discriminator, external_source, external_source_id, status)
-        values ($new, now(), now(), null, 'YACHT', 'MMK', $((900000 + new)), 'ACTIVE');
-      insert into skp_yacht select * from copy_yacht;
-      insert into skp_yacht_equipment_assoc (quantity, equipment_fk, yacht_fk)
-        $equipment;
+    sql "create temp table copy_vessel as select * from skp_vessel where id = (select vessel_fk from skp_yacht where id = $source_id);
+      update copy_vessel set id = $vessel, name = '$prefix'$strip;
+      insert into skp_vessel select * from copy_vessel;
+      insert into skp_vessel_equipment (vessel_fk, equipment_fk, quantity) $equipment;
+      insert into skp_product (id, inserted_at, updated_at, user_fk, discriminator, status) values ($new, now(), now(), null, 'YACHT', 'ACTIVE');
+      insert into skp_yacht (id, vessel_fk, manager, max_persons, images, main_image)
+        select $new, $vessel, 'SKIPPIT', $persons, '$sources'::jsonb, '$sources'::jsonb->0->>'src' from skp_yacht where id = $source_id;
+      insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, check_in_time, check_out_time, time_zone)
+        select $schedule, now(), now(), 'ACTIVE', $new, $point, $point, $times, s.time_zone from skp_yacht_schedule s where s.yacht_fk = $source_id order by s.id limit 1;
+      insert into skp_yacht_schedule_check_in_day (schedule_fk, day)
+        select $schedule, d.day from skp_yacht_schedule_check_in_day d join skp_yacht_schedule s on s.id = d.schedule_fk where s.yacht_fk = $source_id and $days;
+      insert into skp_yacht_schedule_check_out_day (schedule_fk, day)
+        select $schedule, d.day from skp_yacht_schedule_check_out_day d join skp_yacht_schedule s on s.id = d.schedule_fk where s.yacht_fk = $source_id and $days;
       insert into skp_availability (id, inserted_at, updated_at, product_fk, status, max_days, min_days, require_approval)
         select $availability, now(), now(), $new, status, max_days, min_days, require_approval from skp_availability where product_fk = $source_id;
       insert into skp_availability_date (id, availability_fk, date, amount, discount)

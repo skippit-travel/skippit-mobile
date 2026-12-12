@@ -8,7 +8,7 @@
 # expects: a skipper booking link without a departure shows the price but keeps Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
 # expects: a yacht request shows the yacht's departure marina, has no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
-# expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message (book/[product]/[id].tsx: onRequest) -> Skip payment
+# expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message but the overview's price quote (book/[product]/[id].tsx: onRequest) -> Skip payment
 # expects: a login link whose redirect is not an app path logs in and stays in the app (login.tsx: LoginScreen) -> Outside redirect
 
 s=verify-book-request-rules
@@ -24,7 +24,7 @@ cleanup() {
   fault.sh stop
   api.sh --as "$admin" PUT /api/admin/settings "$(jq -c '.skipPayment = false' <<< "$settings")" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
-  db.sh "delete from skp_booking where product_fk = (select id from skp_yacht where name = '$s-yacht')" > /dev/null || true
+  db.sh "delete from skp_booking where product_fk = (select y.id from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name = '$s-yacht' and y.is_current)" > /dev/null || true
   yacht.sh delete "$s-yacht" > /dev/null || true
 }
 
@@ -77,12 +77,12 @@ ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' 'text=Departur
 ui.sh gone 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/yacht.png"
 
-step "Skip payment" "With payment skipped in the settings, send the yacht request; Request sent shows without the payment step, and the booking has no conversation."
+step "Skip payment" "With payment skipped in the settings, send the yacht request; Request sent shows without the payment step, and the booking has no conversation and keeps the quote the screen sent."
 api.sh --as "$admin" PUT /api/admin/settings "$(jq -c '.skipPayment = true' <<< "$settings")" > /dev/null
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Request sent' 'desc=View your trip' 30 > /dev/null
 ui.sh shot "$EVIDENCE/skipped-payment.png"
-test "$(db.sh "select guests || ' ' || coalesce(conversation_fk::text, 'none') from skp_booking where product_fk = $yacht")" = '3 none'
+test "$(db.sh "select guests || ' ' || coalesce(conversation_fk::text, 'none') || ' ' || (quote_fk is not null) from skp_booking where product_fk = $yacht")" = '3 none true'
 
 step "Outside redirect" "Signed out, open the login with a redirect to a website and log in; the app stays open on its tabs."
 app.sh reset
