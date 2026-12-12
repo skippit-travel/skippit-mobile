@@ -7035,7 +7035,7 @@ export interface components {
         YachtSearchResultResponse: {
             /** Format: int64 */
             id: number;
-            image: components["schemas"]["ImageResponse"];
+            image?: components["schemas"]["ImageResponse"];
             /** Format: date-time */
             insertedAt: string;
             name: string;
@@ -7044,7 +7044,7 @@ export interface components {
         YachtTeaserResponse: {
             /** Format: int64 */
             id: number;
-            image: components["schemas"]["ImageResponse"];
+            image?: components["schemas"]["ImageResponse"];
             /** Format: date-time */
             insertedAt: string;
             name: string;
