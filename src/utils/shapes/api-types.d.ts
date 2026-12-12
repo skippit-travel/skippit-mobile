@@ -1711,7 +1711,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResumeYachtDto"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -6399,6 +6403,8 @@ export interface components {
             /** Format: int32 */
             vat: number;
         };
+        /** @enum {string} */
+        OldChannel: "CLOSED" | "SHARES_CALENDAR";
         Operator: {
             email?: string;
             key: string;
@@ -6581,6 +6587,12 @@ export interface components {
             password: string;
             passwordRepeat: string;
             roles?: string[];
+        };
+        ResumeYachtDto: {
+            /** Format: int32 */
+            bookingSourceVersion: number;
+            commitmentsReconciled: boolean;
+            oldChannel: components["schemas"]["OldChannel"];
         };
         ReviewDto: {
             booking: components["schemas"]["BookingRef"];
@@ -7157,6 +7169,7 @@ export type NausysSyncResponse = components['schemas']['NausysSyncResponse'];
 export type NewsletterResponse = components['schemas']['NewsletterResponse'];
 export type NewsletterType = components['schemas']['NewsletterType'];
 export type OfferResponse = components['schemas']['OfferResponse'];
+export type OldChannel = components['schemas']['OldChannel'];
 export type Operator = components['schemas']['Operator'];
 export type OperatorResponse = components['schemas']['OperatorResponse'];
 export type OverviewParams = components['schemas']['OverviewParams'];
@@ -7189,6 +7202,7 @@ export type Rate = components['schemas']['Rate'];
 export type Reference = components['schemas']['Reference'];
 export type RefreshRequestDto = components['schemas']['RefreshRequestDto'];
 export type RegisterDto = components['schemas']['RegisterDto'];
+export type ResumeYachtDto = components['schemas']['ResumeYachtDto'];
 export type ReviewDto = components['schemas']['ReviewDto'];
 export type ReviewResponse = components['schemas']['ReviewResponse'];
 export type ReviewerResponse = components['schemas']['ReviewerResponse'];
