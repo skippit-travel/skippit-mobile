@@ -8,6 +8,7 @@
 
 user=verify-auth-logout-1@example.com
 account.sh create "$user" user Verify Logout > /dev/null
+skipper.sh create verify-auth-logout > /dev/null
 id=$(account.sh id "$user")
 newest() { db.sh "select token from skp_refresh_token where user_fk = $id order by expiration desc limit 1"; }
 cleanup() { fault.sh stop; }
