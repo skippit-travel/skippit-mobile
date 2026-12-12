@@ -14,7 +14,7 @@
 #    adb reverse of the API port to the proxy and of the Metro, media storage and Braintree stub client API ports, so the
 #    app reaches them at the same localhost addresses inside the emulator; the WebView flags that point the Braintree
 #    Drop-in at the stub; the APK installed.
-# 6. bin/seed.sh: the reference data search needs (location Lavrio, the fixture admin).
+# 6. bin/seed.sh: the reference data search and bookings need (the fixture admin, the Nausys link, high season).
 # 7. The app opened on Metro until its tab bar shows (bin/app.sh launch).
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
