@@ -15,21 +15,18 @@ The texts to paste are in [listing.md](listing.md), [privacy.md](privacy.md) and
 | TestFlight | Apple's app for testers |
 | Internal testing | Google Play's list of testers |
 
-## Two decisions before you start
+## A decision before you start
 
-Both are open today, and each can stop the app at review.
+It is open today, and it can stop the app at review.
 
-1. **What "Delete account" deletes.** Today the account is marked as deleted: the person cannot log
-   in, but their personal data stays in the database, and their email cannot sign up again. Apple
-   requires that the app really deletes the account and its data (guideline 5.1.1(v)), except
-   data the law makes you keep, such as invoices. With Apple login on, Apple also wants the
-   backend to revoke the person's Apple token. Google Play requires the same deletion, and a **web
-   page** where a person asks for it without the app. None of these three exists.
-   *Recommended:* build them in the backend and the web app before the store review (Part 8).
-   Parts 1 to 7 do not need them.
-2. **The staging address.** The `preview` build talks to `https://stg.skippit.gr`. That address is
-   assumed, not confirmed. If staging lives elsewhere, change `staging` in `app.config.ts`. If
-   there is no staging, skip every step marked *(preview)*.
+**What "Delete account" deletes.** Today the account is marked as deleted: the person cannot log
+in, but their personal data stays in the database, and their email cannot sign up again. Apple
+requires that the app really deletes the account and its data (guideline 5.1.1(v)), except
+data the law makes you keep, such as invoices. With Apple login on, Apple also wants the
+backend to revoke the person's Apple token. Google Play requires the same deletion, and a **web
+page** where a person asks for it without the app. None of these three exists.
+*Recommended:* build them in the backend and the web app before the store review (Part 8).
+Parts 1 to 7 do not need them.
 
 ## Other things to fix before the store review
 
@@ -69,25 +66,9 @@ pnpm install
 eas login
 ```
 
-1. On <https://expo.dev>, open the organization > **Projects > Create a project**. Name `Skippit`,
-   slug `skippit`.
-2. Open the project and copy its **ID** from the overview page. It looks like
-   `1a2b3c4d-0000-0000-0000-000000000000` and is not secret.
-3. In `app.config.ts`, replace
+The Expo project is already set up: `app.config.ts` has its ID and owner.
 
-   ```ts
-   const easProjectId = process.env.EAS_PROJECT_ID || undefined;
-   ```
-
-   with
-
-   ```ts
-   const easProjectId = process.env.EAS_PROJECT_ID || '<the project ID>';
-   ```
-
-   and under `slug: 'skippit',` add `owner: '<expo-organization>',`.
-4. Commit and push the change, and merge it through a pull request. EAS builds only committed code.
-5. Check: `eas project:info` prints the project's name and ID.
+Check: `eas project:info` prints the project's name and ID.
 
 ## Part 3. Push notifications and the map (Android)
 
@@ -127,8 +108,8 @@ The log-in buttons come in Part 6. Never add `SKIPPIT_ENV` (it is in `eas.json`)
 2. **iPhone:** `eas build --profile production --platform ios`. Answer **yes** to log in to your Apple
    account, to create the distribution certificate and provisioning profile, and to **set up Push
    Notifications**. EAS registers `gr.skippit.app` with Apple by itself.
-3. *(preview)* **An Android build on staging**, to try before the stores: `eas build --profile
-   preview --platform android`. Open the link on an Android phone and install it.
+3. **An Android build to try before the stores**: `eas build --profile preview --platform android`.
+   Open the link on an Android phone and install it.
 4. Note the Android fingerprints: `eas credentials --platform android`, choose **production**. Copy
    the keystore's **SHA-1** and **SHA-256**. This is the *upload key*.
 5. Note the Apple **Team ID**: <https://developer.apple.com/account>, **Membership details**.
@@ -247,7 +228,7 @@ Use the live site, so cancel what you book.
 
 ## Part 8. Store review
 
-Finish the two decisions and the list under them first.
+Finish the decision and the list under it first.
 
 1. **Demo accounts:** make the two accounts that [review.md](review.md#demo-accounts) describes.
 2. **Screenshots:** as [listing.md](listing.md#screenshots) says.

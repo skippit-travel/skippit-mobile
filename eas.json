@@ -14,14 +14,15 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "env": { "SKIPPIT_ENV": "local" }
+      "env": { "SKIPPIT_ENV": "local", "APP_VARIANT": "development" }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
       "autoIncrement": true,
       "environment": "preview",
-      "env": { "SKIPPIT_ENV": "staging" }
+      "env": { "SKIPPIT_ENV": "production" },
+      "android": { "buildType": "apk" }
     },
     "production": {
       "extends": "base",
