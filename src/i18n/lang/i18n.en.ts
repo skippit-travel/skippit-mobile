@@ -249,6 +249,7 @@ const en = {
   'BookRequest.explanation.charge': 'You won’t be charged until then.',
   'BookRequest.submit': 'Request to book',
   'BookRequest.failed': 'We could not send your booking request. Please try again.',
+  'BookRequest.quoteChanged': 'The price or availability of this trip changed. Check the updated details and try again.',
   'BookInstant.title': 'Book your trip',
   'BookInstant.explanation.title': 'Your booking is confirmed as soon as you pay.',
   'BookInstant.explanation.charge': 'The host doesn’t need to approve it. We hold your dates for 30 minutes.',
