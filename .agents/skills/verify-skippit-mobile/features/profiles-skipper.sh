@@ -69,6 +69,7 @@ wait_for 15 sh -c "adb shell dumpsys window | grep mCurrentFocus | grep -v gr.sk
 ui.sh shot "$EVIDENCE/cv-opened.png"
 
 step "Departure" "Open the skipper with dates while its departures fail to load and tap Request to book; the departure list loads them again and offers Alimos Marina and Olympic Marina with their places, and after Olympic Marina the booking step asks to log in, then shows the dates, two guests and Olympic Marina, Lavrio."
+app.sh restart
 fault.sh start GET "/api/product/crew/$id/departures" 500
 app.sh open "profiles/$id?from=$from&to=$to&guests=2"
 ui.sh wait "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
@@ -78,7 +79,7 @@ ui.sh wait 'text=Departure' 'desc=Search islands, regions and marinas' 'desc=Ali
 ui.sh shot "$EVIDENCE/departures.png"
 ui.sh tap 'desc=Olympic Marina, Lavrio, Attica, Greece'
 ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
-ui.sh wait 'text=Olympic Marina, Lavrio' > /dev/null
+ui.sh scroll 'text=Olympic Marina, Lavrio' > /dev/null
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' > /dev/null
 ui.sh tap 'desc=Log in'
@@ -98,6 +99,7 @@ ui.sh shot "$EVIDENCE/listing-booked.png"
 step "Single departure" "Open a skipper who departs only from Olympic Marina, with dates; Departure shows Olympic Marina, Lavrio and Request to book opens the booking step at once."
 one_id=$(skipper.sh create "$one" --from "$(date -d '+39 days' +%F)" --to "$(date -d '+45 days' +%F)" | jq -er .skipperId)
 app.sh open "profiles/$one_id?from=$from&to=$to&guests=2"
+ui.sh scroll 'text=Olympic Marina, Lavrio' > /dev/null
 ui.sh wait 'text=Departure' 'text=Olympic Marina, Lavrio' > /dev/null
 ui.sh shot "$EVIDENCE/single-departure.png"
 ui.sh tap 'desc=Request to book'
