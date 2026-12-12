@@ -50,7 +50,7 @@ ui.sh shot "$EVIDENCE/owner.png"
 step "Not available" "Leave the booking step, let another guest take its dates and open it again; Not available replaces the price shown before and Request to book stays disabled. A link without guests is not available either, and one without a departure keeps Request to book disabled."
 adb shell input keyevent KEYCODE_BACK
 ui.sh gone 'text=Your trip' > /dev/null
-api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" > /dev/null
+api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" > /dev/null
 app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null

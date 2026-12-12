@@ -35,9 +35,10 @@ ui.sh shot "$EVIDENCE/empty.png"
 
 step "Pull to refresh" "Book twelve nights through the API, mark two of them rejected and cancelled, and pull Trips down; the newest booking comes first, with its listing, dates, guests, statuses, total and number, and the other two show Rejected and Cancelled."
 ids=()
+marina=$(place.sh ref 'Olympic Marina')
 for n in $(seq 0 11); do
-  ids+=("$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$(date -d "+$((121 + n)) days" +%F)" --arg t "$(date -d "+$((122 + n)) days" +%F)" \
-    '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" | jq -er .bookingId)")
+  ids+=("$(api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$(date -d "+$((121 + n)) days" +%F)" --arg t "$(date -d "+$((122 + n)) days" +%F)" \
+    '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId)")
 done
 newest=$(api.sh --as "$client" GET "/api/bookings/${ids[11]}")
 name=$(jq -er .product.name <<< "$newest")

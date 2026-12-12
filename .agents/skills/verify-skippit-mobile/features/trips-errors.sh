@@ -18,8 +18,9 @@ cleanup() {
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 account.sh create "$client" user Verify Client > /dev/null
-booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$(date -d '+150 days' +%F)" --arg t "$(date -d '+151 days' +%F)" \
-  '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" | jq -er .bookingId)
+marina=$(place.sh ref 'Olympic Marina')
+booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$(date -d '+150 days' +%F)" --arg t "$(date -d '+151 days' +%F)" \
+  '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId)
 name=$(api.sh --as "$client" GET "/api/bookings/$booking" | jq -er .product.name)
 
 step "List load fails" "Log in and open Trips while the trips fail to load once; the failure shows, and Try again shows the trip."
