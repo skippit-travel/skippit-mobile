@@ -12,6 +12,7 @@ import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 import { formatMonthYear } from '@/utils/date';
+import { placeLabel } from '@/utils/place';
 import type SkipperDef from '@/utils/shapes/skipper-def';
 
 export default function SkipperProfileScreen() {
@@ -30,7 +31,8 @@ export default function SkipperProfileScreen() {
       items: profile.languages?.map(language => ({ key: language.id ?? '', label: language.description })) ?? [],
     },
     { title: t('BusinessProfile.licence-types'), items: profile.licenceTypes?.map(type => ({ key: type, label: t(type) })) ?? [] },
-    { title: t('BusinessProfile.travels'), items: profile.areaGroups?.map(group => ({ key: group.id, label: t(group.code) })) ?? [] },
+    { title: t('BusinessProfile.departs'), items: profile.departureAreas?.map(area => ({ key: area.ref, label: placeLabel(area) })) ?? [] },
+    { title: t('BusinessProfile.cruises'), items: profile.cruisingAreas?.map(area => ({ key: area.ref, label: placeLabel(area) })) ?? [] },
   ].filter(detail => detail.items.length);
   const facts = [
     profile.types?.map(type => t(`BusinessProfile.type.${type}`)).join(', '),

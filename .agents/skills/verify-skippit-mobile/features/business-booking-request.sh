@@ -46,7 +46,7 @@ ui.sh scroll 'desc=Message' 8 up > /dev/null
 ui.sh tap 'desc=Message'
 ui.sh wait 'text=Is there a dinghy?' 'desc=Write a message' > /dev/null
 adb shell input keyevent KEYCODE_BACK
-ui.sh wait "text=Booking #$id" > /dev/null
+ui.sh scroll "text=Booking #$id" 8 up > /dev/null
 
 step "Load fails" "Reopen the request while the backend fails; it says so, and Try again shows it."
 app.sh restart

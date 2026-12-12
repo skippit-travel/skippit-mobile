@@ -7,7 +7,7 @@
 # expects: a booking link without guests shows Not available (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a skipper booking link without a departure shows the price but keeps Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
-# expects: a yacht request has no departure and no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
+# expects: a yacht request shows the yacht's departure marina, has no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
 # expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message (book/[product]/[id].tsx: onRequest) -> Skip payment
 # expects: a login link whose redirect is not an app path logs in and stays in the app (login.tsx: LoginScreen) -> Outside redirect
 
@@ -31,11 +31,12 @@ cleanup() {
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 yacht=$(yacht.sh create "$s-yacht" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
 account.sh create "$client" user Verify Client > /dev/null
-name=$(api.sh --as "$owner" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=LAV" | jq -er .product.name)
+marina=$(place.sh ref 'Olympic Marina')
+name=$(api.sh --as "$owner" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=${marina/:/%3A}" | jq -er .product.name)
 
 step "Log in to book" "Open the booking step signed out; it asks to log in, and logging in as the listing's owner comes back to it with Request to book disabled."
 app.sh reset
-app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' > /dev/null
 ui.sh shot "$EVIDENCE/signed-out.png"
 ui.sh tap 'desc=Log in'
@@ -49,13 +50,13 @@ ui.sh shot "$EVIDENCE/owner.png"
 step "Not available" "Leave the booking step, let another guest take its dates and open it again; Not available replaces the price shown before and Request to book stays disabled. A link without guests is not available either, and one without a departure keeps Request to book disabled."
 adb shell input keyevent KEYCODE_BACK
 ui.sh gone 'text=Your trip' > /dev/null
-api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" > /dev/null
-app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" > /dev/null
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/not-available.png"
-app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=LAV"
+app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
 app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&guests=2"
@@ -64,16 +65,15 @@ test "$(ui.sh enabled 'desc=Request to book')" = false
 
 step "Price fails" "Open the booking step while the price fails once; Something went wrong shows, and Try again shows the trip."
 fault.sh start GET /api/bookings/overview 500
-app.sh open "book/skippers/$id?from=$(date -d '+130 days' +%F)&to=$(date -d '+131 days' +%F)&guests=2&departure=LAV"
+app.sh open "book/skippers/$id?from=$(date -d '+130 days' +%F)&to=$(date -d '+131 days' +%F)&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh shot "$EVIDENCE/price-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh wait 'text=Your trip' 'text=1 day trip' > /dev/null
 
-step "Review yacht" "Open the yacht's booking step for three guests; it shows the trip without a departure, the yacht as Yacht and no message field."
+step "Review yacht" "Open the yacht's booking step for three guests; it shows the trip from the yacht's marina, Olympic Marina, Lavrio, the yacht as Yacht and no message field."
 app.sh open "book/yachts/$yacht?from=2027-07-05&to=2027-07-08&guests=3"
-ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
-ui.sh gone 'text=Departure' > /dev/null
+ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' 'text=Departure' 'text=Olympic Marina, Lavrio' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
 ui.sh gone 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/yacht.png"
 

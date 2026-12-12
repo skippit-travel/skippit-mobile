@@ -33,7 +33,8 @@ export const paths = {
   businessSkipperStatus: (id: string) => `${skipper(id)}/status`,
   businessSkipperBio: (id: string) => `${skipper(id)}/bio`,
   businessSkipperLanguages: (id: string) => `${skipper(id)}/languages`,
-  businessSkipperRegions: (id: string) => `${skipper(id)}/regions`,
+  businessSkipperDepartureAreas: (id: string) => `${skipper(id)}/departure-areas`,
+  businessSkipperCruisingAreas: (id: string) => `${skipper(id)}/cruising-areas`,
   businessSkipperPhone: (id: string) => `${skipper(id)}/phone`,
   businessSkipperBirth: (id: string) => `${skipper(id)}/birth`,
   businessSkipperQualifications: (id: string) => `${skipper(id)}/qualifications`,
@@ -44,7 +45,6 @@ export const paths = {
   businessBooking: (id: string) => `/api/business/bookings/${id}`,
 
   commons: '/api/commons',
-  commonsLocations: '/api/commons/locations',
   commonsLanguages: '/api/commons/languages',
 
   searchCrew: '/api/search/crew',
@@ -52,6 +52,8 @@ export const paths = {
   productCrew: (id: string) => `/api/product/crew/${id}`,
   productYacht: (id: string) => `/api/product/yachts/${id}`,
   productCrewMeInfo: (id: string) => `/api/product/crew/${id}/me-info`,
+  productCrewDepartures: (id: string) => `/api/product/crew/${id}/departures`,
+  places: '/api/places',
   availability: '/api/availability',
   availabilityCheck: (id: string) => `/api/availability/check/${id}`,
 

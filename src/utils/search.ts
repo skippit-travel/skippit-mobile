@@ -1,4 +1,5 @@
 import type { Query } from '@/actions/api';
+import type PlaceDef from '@/utils/shapes/place-def';
 
 export type Product = 'SKIPPER' | 'YACHT';
 export type Option = { label: string; value: string };
@@ -19,13 +20,13 @@ export const defaultFilters: SearchFilters = {
   priceTo: String(PRICE_TO_DEFAULT),
 };
 
-export type SearchCriteria = { product: Product; location: Option | null; from: string | null; to: string | null; filters: SearchFilters };
+export type SearchCriteria = { product: Product; place: PlaceDef | null; from: string | null; to: string | null; filters: SearchFilters };
 
 const amountOf = (text: string) => (text.trim() ? Number(text) : NaN);
 const priceFromOf = (filters: SearchFilters) => (amountOf(filters.priceFrom) > PRICE_FROM_DEFAULT ? amountOf(filters.priceFrom) : undefined);
 const priceToOf = (filters: SearchFilters) => (amountOf(filters.priceTo) < PRICE_TO_DEFAULT ? amountOf(filters.priceTo) : undefined);
 
-export function searchQuery({ product, location, from, to, filters }: SearchCriteria): Query {
+export function searchQuery({ product, place, from, to, filters }: SearchCriteria): Query {
   const priceFrom = priceFromOf(filters);
   const priceTo = priceToOf(filters);
   const skipper = product === 'SKIPPER';
@@ -33,7 +34,7 @@ export function searchQuery({ product, location, from, to, filters }: SearchCrit
     sort: filters.sort,
     from: from && to ? from : undefined,
     to: from && to ? to : undefined,
-    locations: location?.value,
+    place: place?.ref,
     types: skipper ? 'SKIPPER' : undefined,
     licenceTypes: skipper ? filters.licenceTypes : undefined,
     languages: skipper ? filters.languages : undefined,

@@ -9,7 +9,7 @@ import FieldButton from '@/components/general/field-button';
 import GuestsField from '@/components/general/guests-field';
 import { TextLink } from '@/components/general/typography';
 import FiltersSheet from '@/components/search/filters-sheet';
-import LocationSheet from '@/components/search/location-sheet';
+import PlaceSearchSheet from '@/components/search/place-search-sheet';
 import ResultCard from '@/components/search/result-card';
 import useSearchOptions from '@/hooks/use-search-options';
 import useSearchResults from '@/hooks/use-search-results';
@@ -17,7 +17,8 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatMonthYear, formatShortDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
-import { activeFilterCount, defaultFilters, searchQuery, type Option, type Product } from '@/utils/search';
+import { activeFilterCount, defaultFilters, searchQuery, type Product } from '@/utils/search';
+import type PlaceDef from '@/utils/shapes/place-def';
 import type OfferDef from '@/utils/shapes/offer-def';
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type { YachtTeaserDef } from '@/utils/shapes/yacht-def';
@@ -27,15 +28,15 @@ type Card = { id: number; photo?: string; name: string; details?: string; offer:
 
 export default function ExploreScreen() {
   const { t } = useI18n();
-  const { locations, languages, reload: reloadOptions } = useSearchOptions();
+  const { languages, reload: reloadOptions } = useSearchOptions();
   const [product, setProduct] = useState<Product>('SKIPPER');
-  const [location, setLocation] = useState<Option | null>(null);
+  const [place, setPlace] = useState<PlaceDef | null>(null);
   const [[from, to], setDates] = useState<DateRange>([null, null]);
   const [guests, setGuests] = useState(1);
   const [filters, setFilters] = useState(defaultFilters);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const skipper = product === 'SKIPPER';
-  const query = searchQuery({ product, location, from, to, filters });
+  const query = searchQuery({ product, place, from, to, filters });
   const crew = useSearchResults<SkipperTeaserDef>(skipper ? paths.searchCrew : null, query);
   const yachts = useSearchResults<YachtTeaserDef>(skipper ? null : paths.searchYachts, query);
   const results = skipper ? crew : yachts;
@@ -62,7 +63,7 @@ export default function ExploreScreen() {
         onPress: () =>
           router.push({
             pathname: '/profiles/[id]',
-            params: { id: item.id, ...tripParams, ...(location ? { departure: location.value } : {}) },
+            params: { id: item.id, ...tripParams, ...(place ? { place: place.ref } : {}) },
           }),
       }))
     : yachts.items?.map((item): Card => ({
@@ -97,9 +98,9 @@ export default function ExploreScreen() {
       <View style={styles.form}>
         <FieldButton
           label={t('public.search.filters.location')}
-          value={location?.label}
+          value={place?.name}
           placeholder={t('home.search.where.placeholder')}
-          onPress={() => openOptionsSheet('where')}
+          onPress={() => setSheet('where')}
           style={styles.divided}
         />
         <View style={[styles.row, styles.divided]}>
@@ -168,15 +169,15 @@ export default function ExploreScreen() {
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={results.refreshing} onRefresh={results.refresh} colors={[colors.primary]} />}
       />
-      <LocationSheet
+      <PlaceSearchSheet
         visible={sheet === 'where'}
         title={t('public.search.filters.location')}
-        options={locations}
-        value={location}
-        anyLabel={t('public.search.filters.location.any')}
+        product={product}
+        anyLabel={t('places.anywhere')}
+        selected={place}
         onClose={() => setSheet(null)}
-        onChange={option => {
-          setLocation(option);
+        onChange={next => {
+          setPlace(next);
           setSheet(null);
         }}
       />

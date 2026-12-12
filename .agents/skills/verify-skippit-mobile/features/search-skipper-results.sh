@@ -1,12 +1,12 @@
 # See skipper results for dates and a marina on Explore: cards with photo, name, trips, member line and total, opening the profile.
-# touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/utils/search.ts src/utils/date.ts
+# touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/components/search/place-search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
 # expects: Explore opens on Skippers with the skipper search for free-today skippers (index.tsx: ExploreScreen) -> Open results
 # expects: a skipper card shows the photo, the name, the completed trips or New member, the member-since month and the total for the dates (index.tsx: ExploreScreen, result-card.tsx: ResultCard, date.ts: formatMonthYear) -> Open results
 # expects: the crew search always asks for the skipper type, with the dates and page 0 (search.ts: searchQuery) -> Open results
-# expects: choosing a marina sends its code to the crew search and keeps the skippers that sail there (search.ts: searchQuery) -> Choose a marina
+# expects: choosing a place sends its ref to the crew search and keeps the skippers that depart from inside it (search.ts: searchQuery, place-search-sheet.tsx: PlaceSearchSheet) -> Choose a place
 # expects: switching to Yachts and back to Skippers shows the skipper cards again (index.tsx: ExploreScreen) -> Switch product
-# expects: a skipper card opens the profile with the search's dates, guests and marina as departure (index.tsx: ExploreScreen) -> Open a profile
+# expects: a skipper card opens the profile with the search's dates and guests, and the skipper's only marina inside the searched place as departure (index.tsx: ExploreScreen) -> Open a profile
 
 a=verify-search-skipper-results-a
 b=verify-search-skipper-results-b
@@ -14,6 +14,7 @@ export LC_ALL=C
 from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 since=$(date +'%b %Y')
+lavrio=$(place.sh ref Lavrio)
 money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 100))' "$1"; }
 
 cleanup() {
@@ -49,11 +50,12 @@ ui.sh scroll "text=New member · Member since $since" > /dev/null
 ui.sh wait "text=$name_b" "text=$total_b" > /dev/null
 ui.sh shot "$EVIDENCE/new-member-card.png"
 
-step "Choose a marina" "Choose Lavrio; the crew search asks for LAV and both skippers still show."
+step "Choose a place" "Search Where for Lavrio and choose it; the crew search asks for its place ref and both skippers, who depart from Olympic Marina in Lavrio, still show."
 ui.sh scroll 'desc=Where' 8 up > /dev/null
 ui.sh tap 'desc=Where'
-ui.sh tap 'desc=Lavrio'
-wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&locations=LAV&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+ui.sh type 'desc=Search islands, regions and marinas' Lavr
+ui.sh tap 'desc=Lavrio, Attica, Greece'
+wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&place=${lavrio/:/%3A}&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh scroll "desc=$name_b" > /dev/null
 
 step "Switch product" "Tap Yachts, then Skippers; the skipper cards show again."
@@ -63,7 +65,7 @@ ui.sh gone "desc=$name_a" > /dev/null
 ui.sh tap 'desc=Skippers'
 ui.sh scroll "desc=$name_a" > /dev/null
 
-step "Open a profile" "Set two guests and tap the second skipper; the profile shows the dates, two guests and Lavrio as departure."
+step "Open a profile" "Set two guests and tap the second skipper; the profile shows the dates, two guests and Olympic Marina, Lavrio as departure."
 ui.sh scroll 'desc=More guests' 8 up > /dev/null
 ui.sh tap 'desc=More guests'
 ui.sh wait 'desc=2 guests' > /dev/null
@@ -72,5 +74,5 @@ ui.sh tap "desc=$name_b"
 ui.sh wait "text=$name_b" "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
 ui.sh fling 3
 ui.sh scroll 'desc=2 guests' 6 > /dev/null
-ui.sh wait 'text=Lavrio' > /dev/null
+ui.sh wait 'text=Olympic Marina, Lavrio' > /dev/null
 ui.sh shot "$EVIDENCE/profile-trip.png"

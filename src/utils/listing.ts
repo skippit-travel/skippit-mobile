@@ -21,7 +21,19 @@ const companyDraft = (company?: CompanyDef) =>
   company?.status === 'ACTIVE' ? { id: company.id } : company && { ...company, logo: undefined };
 
 export const draftOf = (
-  { firstName, lastName, birthday, phone, languages, bio, regions, areaGroups, licenceTypes, qualifications, company }: ListingDef,
+  {
+    firstName,
+    lastName,
+    birthday,
+    phone,
+    languages,
+    bio,
+    departureAreas,
+    cruisingAreas,
+    licenceTypes,
+    qualifications,
+    company,
+  }: ListingDef,
   step: ListingDef['step']
 ) => ({
   step,
@@ -32,8 +44,8 @@ export const draftOf = (
   phone,
   languages,
   bio,
-  regions,
-  areaGroups,
+  departureAreas: departureAreas?.map(area => area.ref),
+  cruisingAreas: cruisingAreas?.map(area => area.ref),
   licenceTypes,
   qualifications: toIds(idsOf(qualifications)),
   company: step === 'STEP_4' ? companyDraft(company) : undefined,

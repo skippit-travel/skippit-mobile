@@ -23,6 +23,7 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatLongDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
+import { placeLabel } from '@/utils/place';
 import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booking-def';
 import type * as Api from '@/utils/shapes/api-types';
 
@@ -68,7 +69,7 @@ export default function BookScreen() {
         from,
         to,
         guests: Number(guests),
-        departure: overview.requestParams.departure?.id,
+        departure: overview.requestParams.departure?.ref,
         message: skipper ? message : undefined,
       });
       refreshTrips();
@@ -114,7 +115,10 @@ export default function BookScreen() {
                 facts={[
                   { label: t('BookRequest.details.checkIn'), value: formatLongDate(overview.requestParams.from) },
                   { label: t('BookRequest.details.checkOut'), value: formatLongDate(overview.requestParams.to) },
-                  { label: t('BookRequest.details.departure'), value: overview.requestParams.departure?.name },
+                  {
+                    label: t('BookRequest.details.departure'),
+                    value: overview.requestParams.departure && placeLabel(overview.requestParams.departure),
+                  },
                   { label: t('BookRequest.details.guests'), value: overview.requestParams.guests },
                 ]}
               />

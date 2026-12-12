@@ -16,8 +16,9 @@ cleanup() {
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 account.sh create "$client" user Verify Client > /dev/null
-booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$(date -d '+135 days' +%F)" --arg t "$(date -d '+136 days' +%F)" \
-  '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" | jq -er .bookingId)
+marina=$(place.sh ref 'Olympic Marina')
+booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$(date -d '+135 days' +%F)" --arg t "$(date -d '+136 days' +%F)" \
+  '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId)
 sales() { curl -fsS "$stub/sales" | jq --arg b "$booking" '[.[] | select(.orderId == $b)] | length'; }
 
 step "Signed out" "Open the payment step signed out; it asks to log in, and logging in shows the card form."

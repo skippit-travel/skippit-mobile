@@ -55,8 +55,10 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
    the proxy, of the Metro port, of the media store port (photo URLs point at
    `localhost:<STORAGE_PORT>`) and of the Braintree stub's client API port, the WebView's
    command-line flags (see Stubs), and the APK installed.
-6. `bin/seed.sh`: the reference data search needs (Greece, the Cyclades region, the marina
-   Lavrio `LAV` with its coordinates, high-season settings, the fixture admin).
+6. `bin/seed.sh`: the reference data search and booking need on top of the backend's own seed
+   (Greece with its regions, destinations and marinas, such as Attica > Lavrio > Olympic
+   Marina): the fixture admin, Alimos Marina linked to the Nausys stub's location 2001, so the
+   stub's yachts depart from there, and high-season settings.
 7. `bin/app.sh launch`: the app opened on Metro through the dev client's deep link, until the
    tab bar shows.
 
@@ -92,15 +94,20 @@ emulator, the same address as on the host, through adb reverse.
   `forgot_password_token`, `forgot_password_token_expires_at`, `password_last_changed`),
   `skp_refresh_token` (`token`, `user_fk`, `expiration`), `skp_user_role_assoc` (`user_fk`,
   `role_fk`; 1 is `role.admin`, 2 is `role.business`, 3 is `role.user`).
-- `bin/skipper.sh create <prefix> [--from --to --amount]`: an ACTIVE skipper listing of
+- `bin/place.sh ref <name>`: the ref (`place:<id>` or `country:<id>`) of an open place by its
+  English name. Recipes pass refs to the app's links (`departure=`, URL-encoded) and compare
+  them with the `place=` of the search requests.
+- `bin/skipper.sh create <prefix> [--from --to --amount --area <place>]`: an ACTIVE skipper listing of
   `<prefix>-owner@example.com` through the REST API, with a user photo, one gallery photo, the
-  ICC qualification, English and Greek, both licences, region Cyclades and bookable dates.
+  ICC qualification, English and Greek, both licences, bookable dates, departing from `--area`
+  (default Olympic Marina, so its only departure point; `--area Attica` gives Alimos and Olympic
+  Marina) and cruising around the Cyclades.
   `skipper.sh delete` marks it DELETED. `skipper.sh draft <prefix>` leaves a DRAFT listing with every
   setup field filled, ready to submit. A listing's state is `skp_product.status`; a deleted listing
   leaves its owner's approved company behind. `bin/booking.sh create <prefix>` adds a booking request.
-- `bin/yacht.sh create <prefix> [--from --to] [--images N] [--location] [--bare]`: a yacht
+- `bin/yacht.sh create <prefix> [--from --to] [--images N] [--departure <marina>] [--bare]`: a yacht
   copied by SQL from the Nausys stub's yacht (the backend has no yacht listing API), 200 EUR a
-  day. Photos are squares of distinct colors. `yacht.sh delete` removes its rows.
+  day, departing from `--departure` (default Olympic Marina; search hides a yacht without one). Photos are squares of distinct colors. `yacht.sh delete` removes its rows.
 - Booking and trip fixtures use skipper windows 120 to 160 days ahead, outside the search
   window, and yachts in July 2027, in the high season `seed.sh` sets.
 - Search fixtures use bookable windows 39 to 55 days ahead, so the calendar pages at most two
@@ -108,7 +115,7 @@ emulator, the same address as on the host, through adb reverse.
   changes another recipe's result count.
 - Fixtures through `db.sh`: deleting an account's `skp_refresh_token` rows revokes its
   sessions (auth-session-restore); a booking set to `APPROVED`/`PAYMENT_CONFIRMED` in the past
-  counts as a completed trip; `skp_crew_area_group_assoc` gives a skipper an area group;
+  counts as a completed trip;
   deleting one `skp_availability_date` row makes that day unavailable; `skp_yacht.main_image`
   sets a yacht's search photo (search returns only `{uploadType}` without it); an account with
   `email` null and `password` `SOCIAL_PASSWORD_SSO` is one made with Google.

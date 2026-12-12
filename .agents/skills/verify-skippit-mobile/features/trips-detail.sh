@@ -21,8 +21,9 @@ cleanup() {
 
 skipper=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)")
 account.sh create "$client" user Verify Client > /dev/null
-booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$(jq .skipperId <<< "$skipper")" --arg f "$from" --arg t "$to" \
-  '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" | jq -er .bookingId)
+marina=$(place.sh ref 'Olympic Marina')
+booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$(jq .skipperId <<< "$skipper")" --arg f "$from" --arg t "$to" \
+  '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId)
 api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=fake-valid-nonce" > /dev/null
 trip=$(api.sh --as "$client" GET "/api/bookings/$booking" | tee "$EVIDENCE/booking.json")
 name=$(jq -er .product.name <<< "$trip")

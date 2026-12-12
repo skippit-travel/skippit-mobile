@@ -17,6 +17,7 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 import { formatLongDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
+import { placeLabel } from '@/utils/place';
 import type BookingDef from '@/utils/shapes/booking-def';
 
 type Props = { id: string; path: string; notFound: ReactNode; children?: (booking: BookingDef) => ReactNode };
@@ -66,6 +67,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
           facts={[
             { label: t('BookRequest.details.checkIn'), value: formatLongDate(booking.from) },
             { label: t('BookRequest.details.checkOut'), value: formatLongDate(booking.to) },
+            { label: t('BookRequest.details.departure'), value: booking.departure && placeLabel(booking.departure) },
             { label: t('BookRequest.details.guests'), value: booking.guests },
             { label: t('BookingDetailsContent.booking.date'), value: formatLongDate(booking.insertedAt.slice(0, 10)) },
           ]}

@@ -1,6 +1,7 @@
 import type * as Api from '@/utils/shapes/api-types';
 import type { UserTeaserDef } from '@/utils/shapes/conversation-def';
 import type OfferDef from '@/utils/shapes/offer-def';
+import type PlaceDef from '@/utils/shapes/place-def';
 
 export type BookStatus = Api.BookStatus;
 
@@ -25,6 +26,7 @@ type BookingDef = {
   from: string;
   to: string;
   guests: number;
+  departure?: PlaceDef;
   offer: OfferDef;
   cancellation?: CancellationDef;
   conversation?: { id: number };

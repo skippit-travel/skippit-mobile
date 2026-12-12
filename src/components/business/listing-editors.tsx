@@ -9,6 +9,7 @@ import Alert from '@/components/general/alert';
 import BirthdayField from '@/components/general/birthday-field';
 import Button from '@/components/general/button';
 import PhoneField from '@/components/general/phone-field';
+import PlacesField from '@/components/general/places-field';
 import SelectField from '@/components/general/select-field';
 import TextField from '@/components/general/text-field';
 import useCommons from '@/hooks/use-commons';
@@ -120,27 +121,48 @@ const LanguagesEditor = ({ id, listing, reload }: Props) => {
   );
 };
 
-const RegionsEditor = ({ id, listing, reload }: Props) => {
+const DepartureAreasEditor = ({ id, listing, reload }: Props) => {
   const { t } = useI18n();
-  const { regions } = useCommons();
-  const [ids, setIds] = useState(idsOf(listing.regions));
+  const [areas, setAreas] = useState(listing.departureAreas ?? []);
   return (
     <FieldEditor
-      title={t('listing.crew.profile.regions.title')}
-      subtitle={t('listing.crew.profile.regions.description')}
-      path={paths.businessSkipperRegions(id)}
-      body={{ regions: toIds(ids) }}
-      missing={!ids.length && 'listing.crew.STEP_2.regions.null'}
+      title={t('listing.crew.profile.departure-areas.title')}
+      subtitle={t('listing.crew.profile.departure-areas.description')}
+      path={paths.businessSkipperDepartureAreas(id)}
+      body={{ areas: areas.map(area => area.ref) }}
+      missing={!areas.length && 'listing.crew.STEP_2.departureAreas.null'}
       reload={reload}
     >
       {error => (
-        <SelectField
-          multiple
-          label={t('listing.crew.profile.regions.select')}
-          options={regions}
-          value={ids}
-          onChange={setIds}
+        <PlacesField
+          label={t('business.listing.profile.edit.departureAreas')}
+          addLabel={t('listing.crew.profile.departure-areas.add')}
+          value={areas}
+          onChange={setAreas}
           error={error}
+        />
+      )}
+    </FieldEditor>
+  );
+};
+
+const CruisingAreasEditor = ({ id, listing, reload }: Props) => {
+  const { t } = useI18n();
+  const [areas, setAreas] = useState(listing.cruisingAreas ?? []);
+  return (
+    <FieldEditor
+      title={t('listing.crew.profile.cruising-areas.title')}
+      subtitle={t('listing.crew.profile.cruising-areas.description')}
+      path={paths.businessSkipperCruisingAreas(id)}
+      body={{ areas: areas.map(area => area.ref) }}
+      reload={reload}
+    >
+      {() => (
+        <PlacesField
+          label={t('business.listing.profile.edit.cruisingAreas')}
+          addLabel={t('listing.crew.profile.cruising-areas.add')}
+          value={areas}
+          onChange={setAreas}
         />
       )}
     </FieldEditor>
@@ -187,7 +209,8 @@ export const editors: Partial<Record<string, ComponentType<Props>>> = {
   photos: PhotosEditor,
   bio: BioEditor,
   languages: LanguagesEditor,
-  regions: RegionsEditor,
+  departureAreas: DepartureAreasEditor,
+  cruisingAreas: CruisingAreasEditor,
   phone: PhoneEditor,
   birth: BirthEditor,
 };

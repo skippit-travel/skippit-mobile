@@ -24,7 +24,8 @@ ui.sh type 'desc=Email' "$client"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
-app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+marina=$(place.sh ref 'Olympic Marina')
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Your trip' 'text=Price details' 'text=Total' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = true
 fault.sh start POST /api/bookings +35

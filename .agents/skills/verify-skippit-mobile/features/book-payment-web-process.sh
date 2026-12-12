@@ -16,9 +16,10 @@ cleanup() {
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 account.sh create "$client" user Verify Client > /dev/null
+marina=$(place.sh ref 'Olympic Marina')
 book() {
-  api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$(date -d "+$1 days" +%F)" --arg t "$(date -d "+$(($1 + 1)) days" +%F)" \
-    '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" | jq -er .bookingId
+  api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$id" --arg f "$(date -d "+$1 days" +%F)" --arg t "$(date -d "+$(($1 + 1)) days" +%F)" \
+    '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId
 }
 booking=$(book 140)
 second=$(book 143)

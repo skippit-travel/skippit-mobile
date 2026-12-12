@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # booking.sh create <prefix> [--offset DAYS] [--message TEXT] [--client EMAIL]: give the skipper listing of <prefix> (skipper.sh) a booking
 #   request from the account <prefix>-client@example.com (or --client) for one night, DAYS after the listing's first bookable day (default 0),
-#   through POST /api/bookings, with a first chat message. Every booking opens its own conversation between the client and the listing's owner.
+#   through POST /api/bookings from the listing's first departure point, with a first chat message. Every booking opens its own conversation between the client and the listing's owner.
 #   Prints one JSON line: {"bookingId":..,"conversationId":..,"clientEmail":..,"ownerEmail":..,"skipperId":..,"firstName":..,"from":..,"to":..}
 # Example: booking.sh create verify-x --offset 3 --message "Hello"
 set -euo pipefail
@@ -34,8 +34,9 @@ case $command in
     "$bin/account.sh" create "$client" user Verify Client > /dev/null
     from=$(date -d "$(jq -r .from <<< "$skipper") + $offset days" +%F)
     to=$(date -d "$from + 1 day" +%F)
-    body=$(jq -nc --argjson p "$(jq .skipperId <<< "$skipper")" --arg f "$from" --arg t "$to" --arg m "$message" \
-      '{product: $p, from: $f, to: $t, guests: 2, departure: 1, message: $m}')
+    departure=$("$bin/api.sh" GET "/api/product/crew/$(jq .skipperId <<< "$skipper")/departures" | jq -er '.[0].ref')
+    body=$(jq -nc --argjson p "$(jq .skipperId <<< "$skipper")" --arg f "$from" --arg t "$to" --arg m "$message" --arg d "$departure" \
+      '{product: $p, from: $f, to: $t, guests: 2, departure: $d, message: $m}')
     booking=$("$bin/api.sh" --as "$client" POST /api/bookings "$body" | jq -er .bookingId)
     conversation=$("$bin/db.sh" "select conversation_fk from skp_booking where id = $booking")
     jq -nc --argjson b "$booking" --argjson c "$conversation" --arg ce "$client" --argjson s "$skipper" --arg f "$from" --arg t "$to" \

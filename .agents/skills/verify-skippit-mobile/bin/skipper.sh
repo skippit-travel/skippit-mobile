@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR]: give the business account
+# skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR --area <place>]: give the business account
 #   <prefix>-owner@example.com a published (ACTIVE) skipper listing through the backend's REST API: every wizard field,
 #   photos, a qualification, identity card, admin approval, and bookable dates (default: 60 days from 30 days ahead,
-#   150 EUR a day). An owner that already has an ACTIVE listing keeps it; only its dates are set again. Prints one JSON line.
+#   150 EUR a day). It departs from --area, a place's English name (default: the seeded Olympic Marina, its only departure
+#   point), and cruises around the Cyclades. An owner that already has an ACTIVE listing keeps it; only its dates are set
+#   again. Prints one JSON line.
 # skipper.sh draft <prefix>: give that account a DRAFT listing with every setup field filled, ready to submit, in place of
 #   the listing it has. Prints one JSON line.
 # skipper.sh delete <prefix>: mark that owner's listings DELETED through the admin status endpoint.
@@ -12,7 +14,7 @@ set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
 bin=$VERIFY_SKILL/bin
-usage='usage: skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR] | skipper.sh draft|delete <prefix>'
+usage='usage: skipper.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD --amount EUR --area <place>] | skipper.sh draft|delete <prefix>'
 command=${1:?$usage} prefix=${2:?$usage}
 shift 2
 owner=$prefix-owner@example.com admin=verify-fixture-admin@example.com
@@ -66,14 +68,17 @@ multipart() {
   printf '%s\n' "$response"
 }
 
+place_ref() { "$bin/api.sh" GET "/api/places?q=$(jq -rn --arg q "$1" '$q | @uri')&setup=true" | jq -er --arg n "$1" 'map(select(.name == $n))[0].ref'; }
+
 fill_listing() {
-  local skipper_id=$1 phone listing
+  local skipper_id=$1 area_ref cruising_ref phone listing
+  area_ref=$(place_ref "$area") cruising_ref=$(place_ref Cyclades)
   multipart /api/media -F uploadType=USER -F "file=@$(image user 2f6f9f);type=image/png" --form-string 'meta={}' > /dev/null
   multipart /api/media -F uploadType=GALLERY -F "owner=$skipper_id" -F "file=@$(image gallery 3a9d8c);type=image/png" --form-string 'meta={}' > /dev/null
   phone='{"dialCode": "+30", "rawValue": "6912345678", "value": "306912345678"}'
-  listing=$(jq -nc --arg f "$first" --arg l "$last" --arg p "$prefix" --argjson phone "$phone" '{
+  listing=$(jq -nc --arg f "$first" --arg l "$last" --arg p "$prefix" --argjson phone "$phone" --arg area "$area_ref" --arg cruising "$cruising_ref" '{
     step: "STEP_4", types: ["SKIPPER"], firstName: $f, lastName: $l, birthday: "1985-05-20", phone: $phone,
-    languages: [{id: 1}, {id: 2}], bio: ($p + " skipper bio: ten years sailing the Cyclades."), regions: [{id: 1}],
+    languages: [{id: 1}, {id: 2}], bio: ($p + " skipper bio: ten years sailing the Cyclades."), departureAreas: [$area], cruisingAreas: [$cruising],
     licenceTypes: ["SAILBOAT", "POWERBOAT"],
     company: {registeredName: ($p + " Sailing Ltd"), brandName: ($p + " Sailing"), country: {id: 1}, city: "Athens",
       zip: "10431", address: "1 Harbour Street", phone: $phone, email: ($p + "-company@example.com"), vatCode: "EL",
@@ -89,6 +94,7 @@ case $command in
     delete_listings
     ;;
   draft)
+    area='Olympic Marina'
     "$bin/account.sh" create "$owner" business "$first" "$last" > /dev/null
     ensure_admin
     delete_listings
@@ -97,12 +103,13 @@ case $command in
     jq -nc --argjson id "$skipper_id" --arg e "$owner" '{skipperId: $id, ownerEmail: $e}'
     ;;
   create)
-    from=$(date -d '+30 days' +%F) to=$(date -d '+89 days' +%F) amount=150
+    from=$(date -d '+30 days' +%F) to=$(date -d '+89 days' +%F) amount=150 area='Olympic Marina'
     while (($#)); do
       case $1 in
         --from) from=${2:?--from needs a date} ;;
         --to) to=${2:?--to needs a date} ;;
         --amount) amount=${2:?--amount needs euros} ;;
+        --area) area=${2:?--area needs a place name} ;;
         *) echo "skipper.sh: unknown option $1; $usage" >&2; exit 2 ;;
       esac
       shift 2

@@ -1,10 +1,10 @@
-# Set up a listing, step 2: your photo, description, gallery, regions and working areas.
-# touches: src/components/business/setup/profile-step.tsx src/components/business/setup/setup-form.tsx src/components/business/listing-gallery.tsx src/components/business/listing-section.tsx src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/components/general/select-field.tsx src/hooks/use-user-photo.ts src/utils/photo.ts
+# Set up a listing, step 2: your photo, description, gallery, and the places you depart from and cruise around.
+# touches: src/components/business/setup/profile-step.tsx src/components/business/setup/setup-form.tsx src/components/business/listing-gallery.tsx src/components/business/listing-section.tsx src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/components/general/places-field.tsx src/components/search/place-search-sheet.tsx src/hooks/use-user-photo.ts src/utils/photo.ts
 # covers: /business/listings/[id]/setup
-# expects: a left step with nothing entered says the photo, the description, a gallery photo and a region are required (profile-step.tsx: ProfileStep) -> Show what is missing
+# expects: a left step with nothing entered says the photo, the description, a gallery photo and a departure place are required (profile-step.tsx: ProfileStep) -> Show what is missing
 # expects: the profile photo is uploaded at once (profile-step.tsx: ProfileStep, user-photo.tsx: UserPhoto) -> Choose the profile photo
 # expects: gallery photos show as they upload and can be deleted; a failed upload or deletion says so (listing-gallery.tsx: ListingGallery) -> Fill the gallery
-# expects: with the description, regions and areas chosen the step is marked Complete and the draft has them (profile-step.tsx: ProfileStep, setup-form.tsx: open) -> Complete the step
+# expects: departure and cruising places are found by typing a name and show with their parent places; with the description and a departure place chosen the step is marked Complete and the draft has them (profile-step.tsx: ProfileStep, places-field.tsx: PlacesField, place-search-sheet.tsx: PlaceSearchSheet, setup-form.tsx: open) -> Complete the step
 # deadline: 300
 
 owner=verify-business-setup-profile-${EPOCHSECONDS: -5}@example.com
@@ -37,7 +37,7 @@ ui.sh wait 'text=The profile photo is required' > /dev/null
 ui.sh scroll 'text=A short description of yourself is required' > /dev/null
 ui.sh scroll 'text=Upload at least one photo' > /dev/null
 ui.sh shot "$EVIDENCE/missing.png"
-ui.sh scroll 'text=Choose at least one region' > /dev/null
+ui.sh scroll 'text=Choose at least one place you depart from' > /dev/null
 
 step "Choose the profile photo" "Choose a photo and crop it; it shows on the step, and the account has it."
 ui.sh scroll 'desc=Choose a photo' 8 up > /dev/null
@@ -68,21 +68,24 @@ ui.sh gone 'desc=Gallery 2' > /dev/null
 ui.sh wait 'desc=Gallery 1' > /dev/null
 saved '.galleryPhotos | length == 1'
 
-step "Complete the step" "Enter the description, choose a region and every working area, and choose Next; Profile is marked Complete and the draft has the values."
+step "Complete the step" "Enter the description, add Lavrio as a departure place and the Cyclades as a cruising place, and choose Next; Profile is marked Complete and the draft has the values."
 ui.sh scroll 'desc=Description' 8 up > /dev/null
 ui.sh type 'desc=Description' 'Ten years in the Cyclades'
-ui.sh scroll 'desc=Select regions, Choose' > /dev/null
-ui.sh tap 'desc=Select regions, Choose'
-ui.sh tap 'desc=Cyclades'
-ui.sh tap 'desc=Done'
-ui.sh scroll 'desc=Select working areas, Choose' > /dev/null
-ui.sh tap 'desc=Select working areas, Choose'
-ui.sh tap 'desc=Select all'
+ui.sh scroll 'desc=Add a departure area' > /dev/null
+ui.sh tap 'desc=Add a departure area'
+ui.sh type 'desc=Search islands, regions and marinas' Lavr
+ui.sh shot "$EVIDENCE/departure-search.png"
+ui.sh tap 'desc=Lavrio, Attica, Greece'
+ui.sh wait 'desc=Remove Lavrio' 'text=Attica, Greece' > /dev/null
+ui.sh gone 'text=Choose at least one place you depart from' > /dev/null
+ui.sh scroll 'desc=Add a cruising area' > /dev/null
+ui.sh tap 'desc=Add a cruising area'
+ui.sh type 'desc=Search islands, regions and marinas' Cycl
+ui.sh tap 'desc=Cyclades, Greece'
+ui.sh wait 'desc=Remove Cyclades' > /dev/null
 ui.sh shot "$EVIDENCE/areas.png"
-ui.sh tap 'desc=Done'
-ui.sh wait 'desc=Select regions, Cyclades' > /dev/null
 ui.sh scroll 'desc=Next' > /dev/null
 ui.sh shot "$EVIDENCE/filled.png"
 ui.sh tap 'desc=Next'
 ui.sh wait 'desc=Profile, Complete' 'text=Licence Type' > /dev/null
-saved '.bio == "Ten years in the Cyclades" and [.regions[].name] == ["Cyclades"] and (.areaGroups | length) >= 1'
+saved '.bio == "Ten years in the Cyclades" and [.departureAreas[].name] == ["Lavrio"] and [.cruisingAreas[].name] == ["Cyclades"]'
