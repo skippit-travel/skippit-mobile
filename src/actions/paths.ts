@@ -54,7 +54,6 @@ export const paths = {
   productCrewMeInfo: (id: string) => `/api/product/crew/${id}/me-info`,
   productCrewDepartures: (id: string) => `/api/product/crew/${id}/departures`,
   places: '/api/places',
-  place: (ref: string) => `/api/places/${encodeURIComponent(ref)}`,
   availability: '/api/availability',
   availabilityCheck: (id: string) => `/api/availability/check/${id}`,
 
