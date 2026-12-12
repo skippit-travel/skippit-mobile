@@ -39,7 +39,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/bookings/{bookingId}/nausys-booking": {
+    "/api/admin/bookings/{bookingId}/supplier-booking": {
         parameters: {
             query?: never;
             header?: never;
@@ -65,6 +65,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bookings/{bookingId}/supplier-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierState"];
+                    };
                 };
             };
         };
@@ -1375,6 +1412,319 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminConnectionResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminConnectionDto"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminConnectionResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-connections/{connectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    connectionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminConnectionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminConnectionResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    connectionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-connections/{connectionId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    connectionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportRunResponse"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yachts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminYachtResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yachts/{yachtId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminYachtDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yachts/{yachtId}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminYachtReferenceDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminYachtResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yachts/{yachtId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminYachtResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5164,9 +5514,8 @@ export interface components {
     schemas: {
         AdminBookingResponse: {
             bookStatus?: components["schemas"]["BookStatus"];
-            booksAtNausys?: boolean;
+            booksWithSupplier?: boolean;
             cardAuthorized?: boolean;
-            charterCompany?: components["schemas"]["CharterCompanyResponse"];
             /** Format: int64 */
             companionId?: number;
             companionStatus?: components["schemas"]["BookStatus"];
@@ -5180,7 +5529,7 @@ export interface components {
             id?: number;
             marina?: string;
             message?: string;
-            nausysReservation?: components["schemas"]["NausysReservationResponse"];
+            operator?: components["schemas"]["OperatorResponse"];
             paymentStatus?: components["schemas"]["PaymentStatus"];
             productName?: string;
             /** Format: int32 */
@@ -5188,10 +5537,38 @@ export interface components {
             /** Format: date-time */
             refundedAt?: string;
             requireApproval?: boolean;
+            supplier?: components["schemas"]["SupplierState"];
             /** Format: date */
             to?: string;
             /** Format: int32 */
             total?: number;
+        };
+        AdminConnectionDto: {
+            account: string;
+            canBook?: boolean;
+            canImport?: boolean;
+            canSync?: boolean;
+            name: string;
+            /** Format: int64 */
+            owner?: number;
+            provider: components["schemas"]["ProviderType"];
+            status: components["schemas"]["Status"];
+        };
+        AdminConnectionResponse: {
+            account: string;
+            canBook?: boolean;
+            canImport?: boolean;
+            canSync?: boolean;
+            /** Format: date-time */
+            failedAt?: string;
+            failure?: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            owner?: number;
+            provider: components["schemas"]["ProviderType"];
+            status: components["schemas"]["Status"];
         };
         AdminCountryDto: {
             code?: string;
@@ -5308,6 +5685,58 @@ export interface components {
             status: components["schemas"]["Status"];
             title: string;
         };
+        AdminYachtDto: {
+            /** Format: int64 */
+            bookingSource?: number;
+            charterType: components["schemas"]["CharterType"];
+            manager: components["schemas"]["ListingManager"];
+            /** Format: int32 */
+            maxPersons?: number;
+            /** Format: int64 */
+            owner?: number;
+            photos?: string[];
+            /** Format: int64 */
+            presentationSource?: number;
+            /** Format: int64 */
+            specsSource?: number;
+            status: components["schemas"]["Status"];
+        };
+        AdminYachtReferenceDto: {
+            /** Format: int64 */
+            connection: number;
+            key: string;
+            scope: string;
+        };
+        AdminYachtResponse: {
+            /** Format: int64 */
+            bookingSource?: number;
+            /** Format: int32 */
+            bookingSourceVersion?: number;
+            charterType: components["schemas"]["CharterType"];
+            current?: boolean;
+            /** Format: int64 */
+            id: number;
+            manager: components["schemas"]["ListingManager"];
+            /** Format: int32 */
+            maxPersons?: number;
+            name: string;
+            operator?: components["schemas"]["OperatorResponse"];
+            /** Format: int64 */
+            owner?: number;
+            paused?: components["schemas"]["ListingPause"];
+            /** Format: int64 */
+            presentationSource?: number;
+            references?: components["schemas"]["Reference"][];
+            review?: components["schemas"]["ListingReview"];
+            sellable?: boolean;
+            /** Format: int64 */
+            specsSource?: number;
+            status: components["schemas"]["Status"];
+            /** Format: int32 */
+            termsVersion?: number;
+            /** Format: int64 */
+            vessel: number;
+        };
         AppleDto: {
             firstName?: string;
             idToken: string;
@@ -5399,6 +5828,7 @@ export interface components {
             isHighSeason: boolean;
             offer?: components["schemas"]["OfferResponse"];
             product: components["schemas"]["ProductTeaserResponse"];
+            quote?: components["schemas"]["QuoteResponse"];
             requestParams: components["schemas"]["OverviewParams"];
             requireApproval?: boolean;
         };
@@ -5442,11 +5872,8 @@ export interface components {
             passwordRepeat: string;
             token?: string;
         };
-        CharterCompanyResponse: {
-            email?: string;
-            name?: string;
-            phone?: string;
-        };
+        /** @enum {string} */
+        CharterType: "BAREBOAT" | "SKIPPERED";
         /** @enum {string} */
         CommissionType: "FIXED" | "PERCENTAGE";
         CommonsDto: {
@@ -5606,6 +6033,8 @@ export interface components {
             message?: string;
             /** Format: int64 */
             product?: number;
+            /** Format: uuid */
+            quote?: string;
             /** Format: date */
             to?: string;
         };
@@ -5615,6 +6044,8 @@ export interface components {
             /** Format: int32 */
             guests: number;
             message?: string;
+            /** Format: uuid */
+            quote: string;
             /** Format: int64 */
             skipper: number;
             /** Format: date */
@@ -5703,6 +6134,12 @@ export interface components {
             /** Format: int64 */
             id: number;
         };
+        Equipment: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
         EquipmentCategoryResponse: {
             /** Format: int64 */
             id?: number;
@@ -5784,6 +6221,33 @@ export interface components {
             thumbnail: string;
             uploadType: components["schemas"]["UploadType"];
         };
+        ImportDto: {
+            manager: components["schemas"]["ListingManager"];
+            mode: components["schemas"]["ImportMode"];
+            /** Format: int64 */
+            owner?: number;
+            yachts?: components["schemas"]["LocalYachtDto"][];
+        };
+        /** @enum {string} */
+        ImportMode: "ONCE" | "SYNC";
+        ImportRunResponse: {
+            /** Format: int32 */
+            created?: number;
+            /** Format: int32 */
+            held?: number;
+            /** Format: int64 */
+            id: number;
+            mode: components["schemas"]["ImportMode"];
+            /** Format: int32 */
+            received?: number;
+            scope: string;
+            /** Format: int32 */
+            skipped?: number;
+            /** Format: int32 */
+            updated?: number;
+            /** Format: int32 */
+            withdrawn?: number;
+        };
         JWTToken: {
             access_token: string;
             id_token?: components["schemas"]["IdToken"];
@@ -5832,6 +6296,54 @@ export interface components {
         };
         /** @enum {string} */
         LicenceType: "SAILBOAT" | "POWERBOAT";
+        /** @enum {string} */
+        ListingManager: "SKIPPIT" | "OWNER";
+        /** @enum {string} */
+        ListingPause: "SOURCE_SWITCH" | "WITHDRAWN_BY_SOURCE";
+        /** @enum {string} */
+        ListingReview: "SUSPECTED_DUPLICATE";
+        LocalYachtDto: {
+            /** Format: int32 */
+            berths?: number;
+            /** Format: int32 */
+            cabins?: number;
+            checkInDays?: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkInTime?: string;
+            checkOutDays?: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkOutTime?: string;
+            departure: string;
+            /** Format: float */
+            draught?: number;
+            /** Format: float */
+            enginePower?: number;
+            equipment?: components["schemas"]["Equipment"][];
+            /** Format: int32 */
+            fuelTank?: number;
+            key: string;
+            /** Format: int32 */
+            maxDays?: number;
+            /** Format: int32 */
+            maxPersons?: number;
+            /** Format: int32 */
+            minDays?: number;
+            /** Format: int64 */
+            model?: number;
+            name: string;
+            operator?: components["schemas"]["Operator"];
+            photos?: string[];
+            rates?: components["schemas"]["Rate"][];
+            requireApproval?: boolean;
+            /** Format: int64 */
+            sailType?: number;
+            /** Format: int64 */
+            steeringType?: number;
+            /** Format: int32 */
+            waterTank?: number;
+            /** Format: int32 */
+            wc?: number;
+        };
         LocaleDto: {
             locale: string;
         };
@@ -5856,12 +6368,6 @@ export interface components {
             /** Format: int64 */
             senderId: number;
             status: components["schemas"]["MessageStatus"];
-        };
-        NausysReservationResponse: {
-            /** Format: int64 */
-            id?: number;
-            optionTill?: string;
-            status?: string;
         };
         NausysSyncResponse: {
             /** Format: int64 */
@@ -5892,6 +6398,17 @@ export interface components {
             total: number;
             /** Format: int32 */
             vat: number;
+        };
+        Operator: {
+            email?: string;
+            key: string;
+            name: string;
+            phone?: string;
+        };
+        OperatorResponse: {
+            email?: string;
+            name: string;
+            phone?: string;
         };
         OverviewParams: {
             departure?: components["schemas"]["PlaceResponse"];
@@ -6002,6 +6519,8 @@ export interface components {
         ProductTeaserResponse: components["schemas"]["SkipperTeaserResponse"] | components["schemas"]["YachtTeaserResponse"];
         /** @enum {string} */
         ProductType: "CREW" | "YACHT" | "SKIPPER";
+        /** @enum {string} */
+        ProviderType: "NAUSYS" | "LOCAL";
         PushDeviceDto: {
             token: string;
         };
@@ -6024,6 +6543,29 @@ export interface components {
         };
         /** @enum {string} */
         QualificationType: "GENERIC" | "LICENCE";
+        QuoteResponse: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+        };
+        Rate: {
+            /** Format: int32 */
+            amount: number;
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        Reference: {
+            /** Format: int64 */
+            connection: number;
+            /** Format: int64 */
+            id: number;
+            key: string;
+            scope: string;
+        };
         RefreshRequestDto: {
             grant_type: string;
             refresh_token?: string;
@@ -6342,6 +6884,13 @@ export interface components {
             id: number;
             name?: string;
         };
+        SupplierState: {
+            heldUntil?: string;
+            reference?: string;
+            status: components["schemas"]["SupplierStatus"];
+        };
+        /** @enum {string} */
+        SupplierStatus: "UNCONFIRMED" | "NEEDS_APPROVAL" | "HELD" | "CONFIRMED" | "RELEASED";
         TagDto: {
             /** Format: int64 */
             id?: number;
@@ -6451,6 +7000,7 @@ export interface components {
             maxPersons?: number;
             model?: components["schemas"]["YachtModelResponse"];
             name: string;
+            offer?: components["schemas"]["OfferResponse"];
             sailType?: components["schemas"]["SailTypeResponse"];
             steeringType?: components["schemas"]["SteeringTypeResponse"];
             type: components["schemas"]["ProductType"];
@@ -6509,6 +7059,8 @@ export interface components {
     pathItems: never;
 }
 export type AdminBookingResponse = components['schemas']['AdminBookingResponse'];
+export type AdminConnectionDto = components['schemas']['AdminConnectionDto'];
+export type AdminConnectionResponse = components['schemas']['AdminConnectionResponse'];
 export type AdminCountryDto = components['schemas']['AdminCountryDto'];
 export type AdminCountryResponse = components['schemas']['AdminCountryResponse'];
 export type AdminLanguageResponse = components['schemas']['AdminLanguageResponse'];
@@ -6520,6 +7072,9 @@ export type AdminQualificationDto = components['schemas']['AdminQualificationDto
 export type AdminQualificationResponse = components['schemas']['AdminQualificationResponse'];
 export type AdminTagDto = components['schemas']['AdminTagDto'];
 export type AdminTagResponse = components['schemas']['AdminTagResponse'];
+export type AdminYachtDto = components['schemas']['AdminYachtDto'];
+export type AdminYachtReferenceDto = components['schemas']['AdminYachtReferenceDto'];
+export type AdminYachtResponse = components['schemas']['AdminYachtResponse'];
 export type AppleDto = components['schemas']['AppleDto'];
 export type AuthenticationError = components['schemas']['AuthenticationError'];
 export type AuthenticationResponse = components['schemas']['AuthenticationResponse'];
@@ -6535,7 +7090,7 @@ export type BookingRef = components['schemas']['BookingRef'];
 export type BookingResponse = components['schemas']['BookingResponse'];
 export type CancellationResponse = components['schemas']['CancellationResponse'];
 export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];
-export type CharterCompanyResponse = components['schemas']['CharterCompanyResponse'];
+export type CharterType = components['schemas']['CharterType'];
 export type CommissionType = components['schemas']['CommissionType'];
 export type CommonsDto = components['schemas']['CommonsDto'];
 export type CompanionBookingResponse = components['schemas']['CompanionBookingResponse'];
@@ -6565,6 +7120,7 @@ export type EmailTemplateTestResponse = components['schemas']['EmailTemplateTest
 export type EmailTranslationDto = components['schemas']['EmailTranslationDto'];
 export type EmailTranslationResponse = components['schemas']['EmailTranslationResponse'];
 export type EntityRef = components['schemas']['EntityRef'];
+export type Equipment = components['schemas']['Equipment'];
 export type EquipmentCategoryResponse = components['schemas']['EquipmentCategoryResponse'];
 export type EquipmentResponse = components['schemas']['EquipmentResponse'];
 export type ErrorDto = components['schemas']['ErrorDto'];
@@ -6578,6 +7134,9 @@ export type IdToken = components['schemas']['IdToken'];
 export type IdTokenDto = components['schemas']['IdTokenDto'];
 export type ImageDto = components['schemas']['ImageDto'];
 export type ImageResponse = components['schemas']['ImageResponse'];
+export type ImportDto = components['schemas']['ImportDto'];
+export type ImportMode = components['schemas']['ImportMode'];
+export type ImportRunResponse = components['schemas']['ImportRunResponse'];
 export type JwtToken = components['schemas']['JWTToken'];
 export type JwtRequestDto = components['schemas']['JwtRequestDto'];
 export type Language = components['schemas']['Language'];
@@ -6586,15 +7145,20 @@ export type LanguageResponse = components['schemas']['LanguageResponse'];
 export type LastNausysSyncDto = components['schemas']['LastNausysSyncDto'];
 export type LaunchNewsletterDto = components['schemas']['LaunchNewsletterDto'];
 export type LicenceType = components['schemas']['LicenceType'];
+export type ListingManager = components['schemas']['ListingManager'];
+export type ListingPause = components['schemas']['ListingPause'];
+export type ListingReview = components['schemas']['ListingReview'];
+export type LocalYachtDto = components['schemas']['LocalYachtDto'];
 export type LocaleDto = components['schemas']['LocaleDto'];
 export type MessageResponse = components['schemas']['MessageResponse'];
 export type MessageStatus = components['schemas']['MessageStatus'];
 export type MessageTeaserResponse = components['schemas']['MessageTeaserResponse'];
-export type NausysReservationResponse = components['schemas']['NausysReservationResponse'];
 export type NausysSyncResponse = components['schemas']['NausysSyncResponse'];
 export type NewsletterResponse = components['schemas']['NewsletterResponse'];
 export type NewsletterType = components['schemas']['NewsletterType'];
 export type OfferResponse = components['schemas']['OfferResponse'];
+export type Operator = components['schemas']['Operator'];
+export type OperatorResponse = components['schemas']['OperatorResponse'];
 export type OverviewParams = components['schemas']['OverviewParams'];
 export type PageMetadata = components['schemas']['PageMetadata'];
 export type PageableObject = components['schemas']['PageableObject'];
@@ -6615,10 +7179,14 @@ export type PlaceResponse = components['schemas']['PlaceResponse'];
 export type PlainFileResponse = components['schemas']['PlainFileResponse'];
 export type ProductTeaserResponse = components['schemas']['ProductTeaserResponse'];
 export type ProductType = components['schemas']['ProductType'];
+export type ProviderType = components['schemas']['ProviderType'];
 export type PushDeviceDto = components['schemas']['PushDeviceDto'];
 export type QualificationDto = components['schemas']['QualificationDto'];
 export type QualificationResponse = components['schemas']['QualificationResponse'];
 export type QualificationType = components['schemas']['QualificationType'];
+export type QuoteResponse = components['schemas']['QuoteResponse'];
+export type Rate = components['schemas']['Rate'];
+export type Reference = components['schemas']['Reference'];
 export type RefreshRequestDto = components['schemas']['RefreshRequestDto'];
 export type RegisterDto = components['schemas']['RegisterDto'];
 export type ReviewDto = components['schemas']['ReviewDto'];
@@ -6657,6 +7225,8 @@ export type SliceMessageResponse = components['schemas']['SliceMessageResponse']
 export type SortObject = components['schemas']['SortObject'];
 export type Status = components['schemas']['Status'];
 export type SteeringTypeResponse = components['schemas']['SteeringTypeResponse'];
+export type SupplierState = components['schemas']['SupplierState'];
+export type SupplierStatus = components['schemas']['SupplierStatus'];
 export type TagDto = components['schemas']['TagDto'];
 export type TagResponse = components['schemas']['TagResponse'];
 export type Translation = components['schemas']['Translation'];
