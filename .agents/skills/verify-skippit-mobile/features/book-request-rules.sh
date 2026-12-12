@@ -7,7 +7,7 @@
 # expects: a booking link without guests shows Not available (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a skipper booking link without a departure shows the price but keeps Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
-# expects: a yacht request has no departure and no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
+# expects: a yacht request shows the yacht's departure marina, has no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
 # expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message (book/[product]/[id].tsx: onRequest) -> Skip payment
 # expects: a login link whose redirect is not an app path logs in and stays in the app (login.tsx: LoginScreen) -> Outside redirect
 
@@ -71,10 +71,9 @@ ui.sh shot "$EVIDENCE/price-failed.png"
 ui.sh tap 'text=Try again'
 ui.sh wait 'text=Your trip' 'text=1 day trip' > /dev/null
 
-step "Review yacht" "Open the yacht's booking step for three guests; it shows the trip without a departure, the yacht as Yacht and no message field."
+step "Review yacht" "Open the yacht's booking step for three guests; it shows the trip from the yacht's marina, Olympic Marina, Lavrio, the yacht as Yacht and no message field."
 app.sh open "book/yachts/$yacht?from=2027-07-05&to=2027-07-08&guests=3"
-ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
-ui.sh gone 'text=Departure' > /dev/null
+ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' 'text=Departure' 'text=Olympic Marina, Lavrio' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
 ui.sh gone 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/yacht.png"
 
