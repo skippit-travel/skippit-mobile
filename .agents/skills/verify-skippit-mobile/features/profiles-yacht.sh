@@ -2,7 +2,7 @@
 # touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-check-availability.ts src/app/book/[product]/[id].tsx src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
-# expects: the profile shows the name, the marina and the guests, cabins, berths and bathrooms (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
+# expects: the profile shows the name, the departure marina with its parent places and the guests, cabins, berths and bathrooms (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
 # expects: equipment is grouped by its category (yachts/[id].tsx: YachtProfileScreen, chip-list.tsx: ChipList) -> Open yacht
 # expects: check-in and check-out show the times in 12-hour form and the days by name (yachts/[id].tsx: YachtProfileScreen, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
 # expects: on Android without a Google Maps key the location shows the marina name in place of the map (location-map.tsx: LocationMap) -> Open yacht
@@ -32,7 +32,7 @@ cleanup() {
   yacht.sh delete "$y" > /dev/null || true
 }
 
-id=$(yacht.sh create "$y" --location --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" | jq -er .yachtId)
+id=$(yacht.sh create "$y" --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" | jq -er .yachtId)
 db.sh "delete from skp_availability_date where date = '$gap' and availability_fk in (select id from skp_availability where product_fk = $id)" > /dev/null
 offer=$(api.sh GET "/api/availability/check/$id?from=$from&to=$to" | jq -c .offer)
 offer2=$(api.sh GET "/api/availability/check/$id?from=$from2&to=$to2" | jq -c .offer)
@@ -49,13 +49,13 @@ fault.sh start GET "/api/product/yachts/$id" 500
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
 ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh tap 'text=Try again'
-ui.sh wait "text=$y" 'text=Lavrio' 'text=8 guests · 3 cabins · 8 berths · 2 bathrooms' 'text=Equipment on board' 'text=Navigation' 'text=GPS' > /dev/null
+ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text=8 guests · 3 cabins · 8 berths · 2 bathrooms' 'text=Equipment on board' 'text=Navigation' 'text=GPS' > /dev/null
 ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
 ui.sh shot "$EVIDENCE/yacht-top.png"
 ui.sh scroll 'text=Check-in days' > /dev/null
 ui.sh wait 'text=5:00 pm' 'text=9:00 am' 'text=Saturday' > /dev/null
 ui.sh scroll 'text=Specifications' > /dev/null
-ui.sh wait 'text=Location' 'text=Lavrio' > /dev/null
+ui.sh wait 'text=Location' 'text=Olympic Marina' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
 ui.sh scroll 'text=Beam' > /dev/null
 ui.sh wait 'text=Length' 'text=12' > /dev/null

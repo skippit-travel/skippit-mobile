@@ -31,11 +31,12 @@ cleanup() {
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 yacht=$(yacht.sh create "$s-yacht" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
 account.sh create "$client" user Verify Client > /dev/null
-name=$(api.sh --as "$owner" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=LAV" | jq -er .product.name)
+marina=$(place.sh ref 'Olympic Marina')
+name=$(api.sh --as "$owner" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=${marina/:/%3A}" | jq -er .product.name)
 
 step "Log in to book" "Open the booking step signed out; it asks to log in, and logging in as the listing's owner comes back to it with Request to book disabled."
 app.sh reset
-app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' > /dev/null
 ui.sh shot "$EVIDENCE/signed-out.png"
 ui.sh tap 'desc=Log in'
@@ -50,12 +51,12 @@ step "Not available" "Leave the booking step, let another guest take its dates a
 adb shell input keyevent KEYCODE_BACK
 ui.sh gone 'text=Your trip' > /dev/null
 api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$id" --arg f "$from" --arg t "$to" '{product: $p, from: $f, to: $t, guests: 2, departure: 1}')" > /dev/null
-app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/not-available.png"
-app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=LAV"
+app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh gone 'text=Your trip' > /dev/null
 app.sh open "book/skippers/$id?from=$(date -d '+132 days' +%F)&to=$(date -d '+133 days' +%F)&guests=2"
@@ -64,7 +65,7 @@ test "$(ui.sh enabled 'desc=Request to book')" = false
 
 step "Price fails" "Open the booking step while the price fails once; Something went wrong shows, and Try again shows the trip."
 fault.sh start GET /api/bookings/overview 500
-app.sh open "book/skippers/$id?from=$(date -d '+130 days' +%F)&to=$(date -d '+131 days' +%F)&guests=2&departure=LAV"
+app.sh open "book/skippers/$id?from=$(date -d '+130 days' +%F)&to=$(date -d '+131 days' +%F)&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh shot "$EVIDENCE/price-failed.png"
 ui.sh tap 'text=Try again'

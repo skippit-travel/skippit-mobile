@@ -73,7 +73,8 @@ ui.sh shot "$EVIDENCE/unavailable.png"
 request=$(jq -nc --argjson p "$id" --arg m "$month" '{product: $p, from: ($m + "-10"), to: ($m + "-12"), guests: 2, departure: 1}')
 API_STATUS_OK=404 api.sh --as "$client" POST /api/bookings "$request" > "$EVIDENCE/refused-booking.json"
 jq -e '.status == 404' "$EVIDENCE/refused-booking.json" > /dev/null
-app.sh open "book/skippers/$id?from=$month-10&to=$month-12&guests=2&departure=LAV"
+marina=$(place.sh ref 'Olympic Marina')
+app.sh open "book/skippers/$id?from=$month-10&to=$month-12&guests=2&departure=${marina/:/%3A}"
 ui.sh wait 'text=Not available' > /dev/null
 ui.sh shot "$EVIDENCE/not-available.png"
 adb shell input keyevent KEYCODE_BACK

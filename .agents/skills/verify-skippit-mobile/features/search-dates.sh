@@ -23,7 +23,7 @@ yacht.sh create "$a" --from "$(date -d '+35 days' +%F)" --to "$(date -d '+50 day
 
 step "Open Explore" "Open the app; Explore shows Skippers chosen, Where with its placeholder, both dates empty, one guest and Filters."
 app.sh reset
-ui.sh wait 'desc=Skippers' 'desc=Yachts' 'desc=Where' 'text=Choose a departure marina' 'desc=Check-in' 'desc=Check-out' 'text=Add date@2' 'desc=1 guest' 'desc=Filters' > /dev/null
+ui.sh wait 'desc=Skippers' 'desc=Yachts' 'desc=Where' 'text=Anywhere or a place you choose' 'desc=Check-in' 'desc=Check-out' 'text=Add date@2' 'desc=1 guest' 'desc=Filters' > /dev/null
 test "$(ui.sh selected 'desc=Skippers')" = true
 test "$(ui.sh selected 'desc=Yachts')" = false
 ui.sh shot "$EVIDENCE/explore.png"

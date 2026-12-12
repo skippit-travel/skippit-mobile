@@ -16,7 +16,8 @@ id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d 
 db.sh "update skp_availability set require_approval = false where product_fk = $id" > /dev/null
 account.sh create "$client" user Verify Client > /dev/null
 day=$((125 + EPOCHSECONDS % 30))
-trip="from=$(date -d "+$day days" +%F)&to=$(date -d "+$((day + 1)) days" +%F)&guests=2&departure=LAV"
+marina=$(place.sh ref 'Olympic Marina')
+trip="from=$(date -d "+$day days" +%F)&to=$(date -d "+$((day + 1)) days" +%F)&guests=2&departure=${marina/:/%3A}"
 
 step "Open the booking step" "Log in and open the booking step; it says Book your trip, that paying confirms it, and nothing about a later charge."
 app.sh reset

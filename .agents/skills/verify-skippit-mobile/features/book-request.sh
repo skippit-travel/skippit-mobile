@@ -30,12 +30,13 @@ cleanup() {
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 account.sh create "$client" user Verify Client > /dev/null
-overview=$(api.sh --as "$client" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=LAV" | tee "$EVIDENCE/overview.json")
+marina=$(place.sh ref 'Olympic Marina')
+overview=$(api.sh --as "$client" GET "/api/bookings/overview?product=$id&from=$from&to=$to&guests=2&departure=${marina/:/%3A}" | tee "$EVIDENCE/overview.json")
 euros() { jq -r "$1" <<< "$overview" | awk '{ printf "€%.2f", $1 / 100 }'; }
 name=$(jq -er .product.name <<< "$overview")
 full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$overview")" '+%-d %B')
 partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$overview")" '+%-d %B')
-link="book/skippers/$id?from=$from&to=$to&guests=2&departure=LAV"
+link="book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 
 step "Review request" "Log in as a guest and open the booking step; it shows the trip, the skipper with the overview's price, the message field, the refund dates and the note."
 app.sh reset
@@ -48,7 +49,7 @@ ui.sh wait 'desc=Log out' > /dev/null
 ui.sh tap 'desc=Messages'
 ui.sh wait 'text=No messages yet. Conversations start when a booking is requested.' > /dev/null
 app.sh open "$link"
-ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Lavrio' 'text=2' > /dev/null
+ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Olympic Marina, Lavrio' 'text=2' > /dev/null
 ui.sh wait "text=$name" 'text=Skipper' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
 ui.sh shot "$EVIDENCE/review.png"
 ui.sh scroll 'text=No refund after '"$partial" > /dev/null
@@ -84,7 +85,7 @@ ui.sh wait 'text=Your trip' > /dev/null
 ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
 ui.sh shot "$EVIDENCE/payment.png"
 booking=$(db.sh "select date_from::date || ' ' || date_to::date || ' ' || guests || ' ' || departure_fk || ' ' || book_status || ' ' || payment_status || ' ' || conversation_fk from skp_booking where product_fk = $id" | tee "$EVIDENCE/booking.txt")
-test "$(cut -d' ' -f1-6 <<< "$booking")" = "$from $to 2 $(db.sh "select id from skp_location where code = 'LAV'") APPROVAL_PENDING PAYMENT_PENDING"
+test "$(cut -d' ' -f1-6 <<< "$booking")" = "$from $to 2 ${marina#place:} APPROVAL_PENDING PAYMENT_PENDING"
 test "$(db.sh "select content from msg_message where conversation_fk = $(cut -d' ' -f7 <<< "$booking")")" = "$message"
 adb shell input keyevent KEYCODE_BACK
 ui.sh wait 'desc=Explore' > /dev/null

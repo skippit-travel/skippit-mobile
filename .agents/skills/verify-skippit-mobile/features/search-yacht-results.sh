@@ -56,22 +56,23 @@ fault.sh start
 ui.sh swipe 'desc=Yachts' down
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 
-step "Show error" "With the next yacht search failing, choose the marina Lavrio; Something went wrong and Try again show in place of the results."
+step "Show error" "With the next yacht search failing, search Where for Alimos Marina and choose it; Something went wrong and Try again show in place of the results."
 fault.sh start GET /api/search/yachts 500
 ui.sh tap 'desc=Where'
-ui.sh tap 'desc=Lavrio'
+ui.sh type 'desc=Search islands, regions and marinas' Alimos
+ui.sh tap 'desc=Alimos Marina, Athens, Attica, Greece'
 ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh shot "$EVIDENCE/search-error.png"
 
-step "Retry to empty" "Tap Try again; the search now succeeds and, with no yacht of the run in Lavrio, says no one is free."
+step "Retry to empty" "Tap Try again; the search now succeeds and, with only the Nausys stub's yachts at Alimos Marina, none free on these dates, says no one is free."
 ui.sh tap 'text=Try again'
 ui.sh wait "text=$none" > /dev/null
 ui.sh gone 'text=Something went wrong. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/search-empty.png"
 
-step "Next page" "Choose Any marina, set two guests (Fewer guests stops at one), and scroll to the end while page 1 fails once; Try again loads the eleventh yacht from page 1."
+step "Next page" "Choose Anywhere, set two guests (Fewer guests stops at one), and scroll to the end while page 1 fails once; Try again loads the eleventh yacht from page 1."
 ui.sh tap 'desc=Where'
-ui.sh tap 'desc=Any marina'
+ui.sh tap 'desc=Anywhere'
 test "$(ui.sh enabled 'desc=Fewer guests')" = false
 ui.sh tap 'desc=More guests'
 ui.sh tap 'desc=More guests'
