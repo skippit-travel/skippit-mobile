@@ -39,6 +39,8 @@ case $command in
     [[ -n $id ]] || exit 0
     sql "delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id);
       delete from skp_availability where product_fk = $id;
+      delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id);
+      delete from skp_booking where product_fk = $id;
       delete from skp_quote where product_fk = $id;
       delete from skp_yacht_schedule where yacht_fk = $id;
       create temp table boat as select vessel_fk from skp_yacht where id = $id;
