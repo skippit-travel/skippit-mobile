@@ -8,6 +8,7 @@
 # expects: Qualifications lists each qualification by title, with no Download CV without a CV (profiles/[id].tsx: SkipperProfileScreen) -> Open profile
 # expects: with a completed trip and a CV the facts count the trip and Download CV opens the file outside the app (profiles/[id].tsx: SkipperProfileScreen) -> Trips and CV
 # expects: Request to book without a departure opens the list of the marinas the skipper departs from, each with its parent places, and with one chosen it opens the booking step, which asks to log in and then shows the dates, guests and departure (product-screen.tsx: ProductScreen, place-sheet.tsx: PlaceSheet, use-place-search.ts: useDepartures) -> Departure
+# expects: when the departures fail to load, opening the departure list loads them again (product-screen.tsx: openDeparture, use-place-search.ts: useDepartures) -> Departure
 # expects: a skipper who departs from one marina has it chosen as the departure, so Request to book opens the booking step at once (product-screen.tsx: ProductScreen) -> Single departure
 # expects: after sending the request, Back from the payment step returns to the profile, which now shows the booked dates as Not available (use-check-availability.ts: refreshAvailability) -> Back to the listing
 
@@ -22,6 +23,7 @@ guest=$s-guest@example.com
 one=$s-one
 
 cleanup() {
+  fault.sh stop
   skipper.sh delete "$s" > /dev/null || true
   skipper.sh delete "$one" > /dev/null || true
 }
@@ -64,9 +66,11 @@ ui.sh tap 'desc=Download CV'
 wait_for 15 sh -c "adb shell dumpsys window | grep mCurrentFocus | grep -v gr.skippit.app" > /dev/null
 ui.sh shot "$EVIDENCE/cv-opened.png"
 
-step "Departure" "Open the skipper with dates and tap Request to book; the departure list offers Alimos Marina and Olympic Marina with their places, and after Olympic Marina the booking step asks to log in, then shows the dates, two guests and Olympic Marina, Lavrio."
+step "Departure" "Open the skipper with dates while its departures fail to load and tap Request to book; the departure list loads them again and offers Alimos Marina and Olympic Marina with their places, and after Olympic Marina the booking step asks to log in, then shows the dates, two guests and Olympic Marina, Lavrio."
+fault.sh start GET "/api/product/crew/$id/departures" 500
 app.sh open "profiles/$id?from=$from&to=$to&guests=2"
 ui.sh wait "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
+wait_for 10 grep -q "GET /api/product/crew/$id/departures -> 500" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Departure' 'desc=Search islands, regions and marinas' 'desc=Alimos Marina, Athens, Attica, Greece' > /dev/null
 ui.sh shot "$EVIDENCE/departures.png"
