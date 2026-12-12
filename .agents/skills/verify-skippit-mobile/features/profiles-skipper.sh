@@ -45,8 +45,10 @@ ui.sh wait "text=$name" "text=Professional Skipper · New member · Member since
 ui.sh shot "$EVIDENCE/profile-top.png"
 ui.sh scroll 'text=Photos' > /dev/null
 ui.sh wait 'desc=Open photo 1' > /dev/null
+ui.sh scroll 'text=Motorboat' > /dev/null
+ui.sh wait 'text=English' 'text=Greek' 'text=Licences' 'text=Sailboat' 'text=Motorboat' > /dev/null
 ui.sh scroll "text=$qualification" > /dev/null
-ui.sh wait 'text=English' 'text=Greek' 'text=Licences' 'text=Sailboat' 'text=Motorboat' 'text=Departs from' 'text=Attica, Greece' 'text=Cruises around' 'text=Cyclades, Greece' 'text=Qualifications' > /dev/null
+ui.sh wait 'text=Departs from' 'text=Attica, Greece' 'text=Cruises around' 'text=Cyclades, Greece' 'text=Qualifications' > /dev/null
 ui.sh gone 'desc=Download CV' > /dev/null
 ui.sh shot "$EVIDENCE/profile-details.png"
 
