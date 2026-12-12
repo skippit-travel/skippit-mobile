@@ -10,16 +10,17 @@ import GuestsField from '@/components/general/guests-field';
 import { TextLink } from '@/components/general/typography';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
-import LocationSheet from '@/components/search/location-sheet';
+import PlaceSheet from '@/components/search/place-sheet';
 import useCheckAvailability from '@/hooks/use-check-availability';
-import useSearchOptions from '@/hooks/use-search-options';
+import { useDepartures } from '@/hooks/use-place-search';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatDate, formatShortDate } from '@/utils/date';
 import { formatCurrency } from '@/utils/money';
+import { placeLabel, placeOption } from '@/utils/place';
 import type { Product } from '@/utils/search';
 
-export type TripParams = { id: string; from?: string; to?: string; guests?: string; departure?: string };
+export type TripParams = { id: string; from?: string; to?: string; guests?: string; departure?: string; place?: string };
 
 type Props = TripParams & { product: Product; header?: ReactNode; children: ReactNode };
 
@@ -37,17 +38,17 @@ export const ProductLoading = ({ error, onRetry }: { error?: Error; onRetry: () 
   );
 };
 
-const ProductScreen = ({ product, id, from, to, guests, departure, header, children }: Props) => {
+const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place, header, children }: Props) => {
   const { t } = useI18n();
   const skipper = product === 'SKIPPER';
-  const { locations, reload: reloadOptions } = useSearchOptions();
+  const departures = useDepartures(skipper ? id : null, place);
   const { isDayDisabled, offer, checking, checkFailed, retryCheck } = useCheckAvailability(id, from, to);
   const [sheet, setSheet] = useState<'dates' | 'departure' | null>(null);
   const guestCount = Number(guests) || 1;
-  const departureOption = locations.find(option => option.value === departure) ?? null;
+  const chosen = departures.find(point => point.ref === wanted) ?? (departures.length === 1 ? departures[0] : undefined);
+  const departure = chosen?.ref;
 
   function openDeparture() {
-    reloadOptions();
     setSheet('departure');
   }
 
@@ -88,8 +89,8 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
               {skipper && (
                 <FieldButton
                   label={t('BusinessProfileCheckAvailability.departure')}
-                  value={departureOption?.label}
-                  placeholder={t('home.search.where.placeholder')}
+                  value={chosen && placeLabel(chosen)}
+                  placeholder={t('BusinessProfileCheckAvailability.departure.placeholder')}
                   onPress={openDeparture}
                   style={styles.divided}
                 />
@@ -131,14 +132,14 @@ const ProductScreen = ({ product, id, from, to, guests, departure, header, child
         }}
       />
       {skipper && (
-        <LocationSheet
+        <PlaceSheet
           visible={sheet === 'departure'}
           title={t('BusinessProfileCheckAvailability.departure')}
-          options={locations}
-          value={departureOption}
+          options={departures.map(placeOption)}
+          selected={departure}
           onClose={() => setSheet(null)}
-          onChange={option => {
-            router.setParams({ departure: option?.value });
+          onChange={value => {
+            router.setParams({ departure: value ?? undefined });
             setSheet(null);
           }}
         />

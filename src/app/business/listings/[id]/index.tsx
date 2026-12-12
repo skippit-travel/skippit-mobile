@@ -8,12 +8,24 @@ import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { formatShortDate } from '@/utils/date';
 import { phoneText } from '@/utils/listing';
+import { placeLabel } from '@/utils/place';
 import type ListingDef from '@/utils/shapes/listing-def';
 
 const Profile = ({ id, listing }: { id: string; listing: ListingDef }) => {
   const { t } = useI18n();
   const missing = t('app.settings.missing');
-  const { name, bio, languages, regions, licenceTypes, qualifications, phone, birthday, galleryPhotos = [] } = listing;
+  const {
+    name,
+    bio,
+    languages,
+    departureAreas,
+    cruisingAreas,
+    licenceTypes,
+    qualifications,
+    phone,
+    birthday,
+    galleryPhotos = [],
+  } = listing;
   const edit = (field: string) => () => router.push({ pathname: '/business/listings/[id]/edit/[field]', params: { id, field } });
   const join = (labels: (string | undefined)[] = []) => labels.filter(Boolean).join(', ') || missing;
   return (
@@ -30,9 +42,14 @@ const Profile = ({ id, listing }: { id: string; listing: ListingDef }) => {
         onPress={edit('languages')}
       />
       <SettingsRow
-        label={t('business.listing.profile.edit.workingAreas')}
-        value={join(regions?.map(region => region.name))}
-        onPress={edit('regions')}
+        label={t('business.listing.profile.edit.departureAreas')}
+        value={join(departureAreas?.map(placeLabel))}
+        onPress={edit('departureAreas')}
+      />
+      <SettingsRow
+        label={t('business.listing.profile.edit.cruisingAreas')}
+        value={join(cruisingAreas?.map(placeLabel))}
+        onPress={edit('cruisingAreas')}
       />
       <SettingsRow label={t('business.listing.profile.edit.phone')} value={phoneText(phone) || missing} onPress={edit('phone')} />
       <SettingsRow

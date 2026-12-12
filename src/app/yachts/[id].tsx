@@ -43,10 +43,10 @@ export default function YachtProfileScreen() {
     <ProductScreen product="YACHT" {...params} header={<Gallery images={yacht.images ?? []} />}>
       <View style={styles.intro}>
         <Heading>{yacht.name}</Heading>
-        {yacht.location && (
+        {yacht.departure && (
           <View style={styles.place}>
             <MapPin size={16} color={colors.muted} />
-            <Text style={styles.muted}>{yacht.location.name}</Text>
+            <Text style={styles.muted}>{[yacht.departure.name, ...yacht.departure.ancestors].join(', ')}</Text>
           </View>
         )}
         {capacity.length > 0 && <Text style={styles.body}>{capacity.join(' · ')}</Text>}
@@ -68,9 +68,9 @@ export default function YachtProfileScreen() {
           ]}
         />
       </ProductSection>
-      {yacht.location && (
+      {yacht.departure && (
         <ProductSection title={t('yacht.location')}>
-          <LocationMap name={yacht.location.name} latitude={yacht.location.latitude} longitude={yacht.location.longitude} />
+          <LocationMap name={yacht.departure.name} latitude={yacht.departure.latitude} longitude={yacht.departure.longitude} />
         </ProductSection>
       )}
       <ProductSection title={t('yacht.specifications')}>

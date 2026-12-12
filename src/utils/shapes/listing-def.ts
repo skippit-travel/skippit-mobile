@@ -2,6 +2,7 @@ import type * as Api from '@/utils/shapes/api-types';
 import type CompanyDef from '@/utils/shapes/company-def';
 import type ImageDef from '@/utils/shapes/image-def';
 import type PhoneDef from '@/utils/shapes/phone-def';
+import type PlaceDef from '@/utils/shapes/place-def';
 
 type Listing = Api.SkipperListingDto;
 
@@ -18,8 +19,8 @@ type ListingDef = Pick<Listing, 'name' | 'firstName' | 'lastName' | 'birthday' |
     phone?: PhoneDef;
     languages?: Ref<Api.LanguageResponse>[];
     galleryPhotos?: ImageDef[];
-    regions?: Ref<Api.RegionResponse>[];
-    areaGroups?: Ref<Api.AreaGroupResponse>[];
+    departureAreas?: PlaceDef[];
+    cruisingAreas?: PlaceDef[];
     qualifications?: QualificationAssocDef[];
     company?: CompanyDef;
   };

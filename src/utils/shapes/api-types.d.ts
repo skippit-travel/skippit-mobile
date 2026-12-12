@@ -4,242 +4,6 @@
  */
 
 export interface paths {
-    "/api/admin/area-groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaGroupResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminAreaGroupDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaGroupResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/area-groups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminAreaGroupDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaGroupResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/areas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AreaDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/areas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AreaDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminAreaResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/bookings": {
         parameters: {
             query?: never;
@@ -938,124 +702,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/locations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminLocationResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminLocationDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminLocationResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/locations/{locationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    locationId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminLocationDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminLocationResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    locationId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/nausys/availabilities": {
         parameters: {
             query?: never;
@@ -1324,6 +970,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlaceResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminPlaceDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlaceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/places/{placeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    placeId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminPlaceDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlaceResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    placeId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/qualifications": {
         parameters: {
             query?: never;
@@ -1423,124 +1187,6 @@ export interface paths {
                 header?: never;
                 path: {
                     id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/regions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminRegionResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminRegionDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminRegionResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/regions/{regionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    regionId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AdminRegionDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminRegionResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    regionId: number;
                 };
                 cookie?: never;
             };
@@ -1940,7 +1586,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     bookingId: number;
@@ -2165,7 +1813,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -2329,6 +1979,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/business/listings/skippers/{id}/cruising-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SkipperAreasEditDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/skippers/{id}/departure-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SkipperAreasEditDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/business/listings/skippers/{id}/languages": {
         parameters: {
             query?: never;
@@ -2407,45 +2135,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/business/listings/skippers/{id}/regions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SkipperRegionsEditDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/business/listings/skippers/{id}/tags": {
         parameters: {
             query?: never;
@@ -2494,7 +2183,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     skipperId: number;
@@ -2516,7 +2207,9 @@ export interface paths {
         };
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     skipperId: number;
@@ -2946,76 +2639,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/commons/area-groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AreaGroupResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/commons/areas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AreaResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/commons/countries": {
         parameters: {
             query?: never;
@@ -3181,80 +2804,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": string[];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/commons/locations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    locale?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["LocationTeaserResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/commons/regions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    locale?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegionResponse"][];
                     };
                 };
             };
@@ -4042,6 +3591,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    product?: components["schemas"]["ProductType"];
+                    setup?: boolean;
+                    locale?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlaceResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlaceResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/product/crew/{id}": {
         parameters: {
             query?: never;
@@ -4051,7 +3679,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -4067,6 +3697,46 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SkipperProfileResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/crew/{id}/departures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    within?: string;
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlaceResponse"][];
                     };
                 };
             };
@@ -4290,7 +3960,7 @@ export interface paths {
                     licenceTypes?: components["schemas"]["LicenceType"][];
                     types?: components["schemas"]["CrewType"][];
                     languages?: string[];
-                    locations?: string[];
+                    place?: string;
                     priceFrom?: number;
                     priceTo?: number;
                     page?: number;
@@ -4372,7 +4042,7 @@ export interface paths {
                     licenceTypes?: components["schemas"]["LicenceType"][];
                     types?: components["schemas"]["CrewType"][];
                     languages?: string[];
-                    locations?: string[];
+                    place?: string;
                     priceFrom?: number;
                     priceTo?: number;
                     page?: number;
@@ -5492,27 +5162,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AdminAreaGroupDto: {
-            code?: string;
-            status?: components["schemas"]["Status"];
-        };
-        AdminAreaGroupResponse: {
-            code: string;
-            /** Format: int64 */
-            id: number;
-            status: components["schemas"]["Status"];
-        };
-        AdminAreaResponse: {
-            areaGroup?: components["schemas"]["AdminAreaGroupResponse"];
-            code?: string;
-            /** Format: int64 */
-            id: number;
-            isPort?: boolean;
-            keywords?: string;
-            /** Format: int32 */
-            order?: number;
-            status: components["schemas"]["Status"];
-        };
         AdminBookingResponse: {
             bookStatus?: components["schemas"]["BookStatus"];
             booksAtNausys?: boolean;
@@ -5547,14 +5196,19 @@ export interface components {
         AdminCountryDto: {
             code?: string;
             iso: string;
+            marketEnabled?: boolean;
             nameTranslations?: components["schemas"]["Translation"];
             status?: components["schemas"]["Status"];
         };
         AdminCountryResponse: {
             code?: string;
             /** Format: int64 */
+            companies: number;
+            /** Format: int64 */
             id: number;
-            iso?: string;
+            impact: components["schemas"]["GeoImpact"];
+            iso: string;
+            marketEnabled: boolean;
             name: string;
             nameTranslations: components["schemas"]["Translation"];
             status: components["schemas"]["Status"];
@@ -5565,31 +5219,6 @@ export interface components {
             /** Format: int64 */
             id: number;
             iso?: string;
-            status: components["schemas"]["Status"];
-        };
-        AdminLocationDto: {
-            code?: string;
-            /** Format: float */
-            latitude?: number;
-            /** Format: float */
-            longitude?: number;
-            nameTranslations?: components["schemas"]["Translation"];
-            nausysLocationMapping?: components["schemas"]["LocationMappingDto"];
-            region?: components["schemas"]["EntityRef"];
-            status?: components["schemas"]["Status"];
-        };
-        AdminLocationResponse: {
-            code?: string;
-            /** Format: int64 */
-            id: number;
-            /** Format: float */
-            latitude?: number;
-            /** Format: float */
-            longitude?: number;
-            name: string;
-            nameTranslations: components["schemas"]["Translation"];
-            nausysLocationMapping?: components["schemas"]["LocationMappingDto"];
-            region?: components["schemas"]["RegionResponse"];
             status: components["schemas"]["Status"];
         };
         AdminNausysLocationDto: {
@@ -5620,6 +5249,41 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        AdminPlaceDto: {
+            aliases?: string[];
+            kind: components["schemas"]["PlaceKind"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            nameTranslations?: components["schemas"]["Translation"];
+            /** Format: int64 */
+            nausysLocationId?: number;
+            parent: string;
+            status: components["schemas"]["Status"];
+        };
+        AdminPlaceResponse: {
+            aliases: string[];
+            ancestors: string[];
+            /** Format: int64 */
+            countryId: number;
+            /** Format: int64 */
+            id: number;
+            impact: components["schemas"]["GeoImpact"];
+            kind: components["schemas"]["PlaceKind"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            name: string;
+            nameTranslations: components["schemas"]["Translation"];
+            /** Format: int64 */
+            nausysLocationId?: number;
+            open: boolean;
+            parent: string;
+            ref: string;
+            status: components["schemas"]["Status"];
+        };
         AdminQualificationDto: {
             country?: string;
             status?: components["schemas"]["Status"];
@@ -5633,21 +5297,6 @@ export interface components {
             status: components["schemas"]["Status"];
             title: string;
             type: components["schemas"]["QualificationType"];
-        };
-        AdminRegionDto: {
-            code?: string;
-            country?: components["schemas"]["EntityRef"];
-            nameTranslations?: components["schemas"]["Translation"];
-            status?: components["schemas"]["Status"];
-        };
-        AdminRegionResponse: {
-            code?: string;
-            country?: components["schemas"]["CountryResponse"];
-            /** Format: int64 */
-            id: number;
-            name: string;
-            nameTranslations: components["schemas"]["Translation"];
-            status: components["schemas"]["Status"];
         };
         AdminTagDto: {
             status?: components["schemas"]["Status"];
@@ -5664,38 +5313,6 @@ export interface components {
             idToken: string;
             lastName?: string;
             roles?: string[];
-        };
-        AreaDto: {
-            areaGroup?: components["schemas"]["EntityRef"];
-            code?: string;
-            isPort?: boolean;
-            keywords?: string;
-            /** Format: int32 */
-            order?: number;
-            status?: components["schemas"]["Status"];
-        };
-        AreaGroupDto: {
-            code?: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
-            status?: components["schemas"]["Status"];
-        };
-        AreaGroupResponse: {
-            code: string;
-            /** Format: int64 */
-            id: number;
-        };
-        AreaResponse: {
-            areaGroup?: components["schemas"]["AdminAreaGroupResponse"];
-            code?: string;
-            /** Format: int64 */
-            id?: number;
-            isPort?: boolean;
-            keywords?: string;
-            /** Format: int32 */
-            order?: number;
         };
         AuthenticationError: {
             error?: string;
@@ -5753,6 +5370,7 @@ export interface components {
             conversation?: components["schemas"]["ConversationRefResponse"];
             customerCanCancel: boolean;
             customerCanReview: boolean;
+            departure?: components["schemas"]["PlaceResponse"];
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -5776,8 +5394,6 @@ export interface components {
             to: string;
             user: components["schemas"]["UserTeaserResponse"];
         };
-        /** @enum {string} */
-        BookingManagerSource: "MMK" | "NAUSYS";
         BookingOverviewResponse: {
             cancellation: components["schemas"]["CancellationResponse"];
             isHighSeason: boolean;
@@ -5834,13 +5450,10 @@ export interface components {
         /** @enum {string} */
         CommissionType: "FIXED" | "PERCENTAGE";
         CommonsDto: {
-            areaGroups: components["schemas"]["AreaGroupResponse"][];
             countries: components["schemas"]["CountryResponse"][];
             crewTypes: components["schemas"]["CrewType"][];
             languages: components["schemas"]["LanguageResponse"][];
-            locations: components["schemas"]["LocationResponse"][];
             qualifications: components["schemas"]["QualificationResponse"][];
-            regions: components["schemas"]["RegionResponse"][];
             tags: components["schemas"]["TagResponse"][];
         };
         CompanionBookingResponse: {
@@ -5985,8 +5598,7 @@ export interface components {
             name: string;
         };
         CreateBookingDto: {
-            /** Format: int64 */
-            departure?: number;
+            departure?: string;
             /** Format: date */
             from?: string;
             /** Format: int32 */
@@ -6121,6 +5733,16 @@ export interface components {
             uploadType?: components["schemas"]["UploadType"];
         };
         FileResponse: unknown;
+        GeoImpact: {
+            /** Format: int32 */
+            crew: number;
+            /** Format: int32 */
+            places: number;
+            /** Format: int32 */
+            upcomingBookings: number;
+            /** Format: int32 */
+            yachts: number;
+        };
         GoogleDto: {
             authenticationCode?: string;
             roles?: string[];
@@ -6213,28 +5835,6 @@ export interface components {
         LocaleDto: {
             locale: string;
         };
-        LocationMappingDto: {
-            /** Format: int64 */
-            externalLocationId: number;
-            source: components["schemas"]["BookingManagerSource"];
-        };
-        LocationResponse: {
-            code?: string;
-            /** Format: int64 */
-            id: number;
-            /** Format: float */
-            latitude?: number;
-            /** Format: float */
-            longitude?: number;
-            name: string;
-            region?: components["schemas"]["RegionResponse"];
-        };
-        LocationTeaserResponse: {
-            code?: string;
-            /** Format: int64 */
-            id: number;
-            name: string;
-        };
         MessageResponse: {
             content: string;
             /** Format: int64 */
@@ -6294,7 +5894,7 @@ export interface components {
             vat: number;
         };
         OverviewParams: {
-            departure?: components["schemas"]["LocationResponse"];
+            departure?: components["schemas"]["PlaceResponse"];
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -6378,6 +5978,20 @@ export interface components {
             rawValue?: string;
             value?: string;
         };
+        /** @enum {string} */
+        PlaceKind: "COUNTRY" | "REGION" | "DESTINATION" | "DEPARTURE_POINT";
+        PlaceResponse: {
+            ancestors: string[];
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["PlaceKind"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            name: string;
+            ref: string;
+        };
         PlainFileResponse: components["schemas"]["FileResponse"] & {
             alt?: string;
             filename: string;
@@ -6414,22 +6028,6 @@ export interface components {
             grant_type: string;
             refresh_token?: string;
             scope: string;
-        };
-        RegionDto: {
-            code?: string;
-            /** Format: int64 */
-            id?: number;
-            /** Format: date-time */
-            insertedAt?: string;
-            name?: string;
-            status?: components["schemas"]["Status"];
-        };
-        RegionResponse: {
-            code?: string;
-            country: components["schemas"]["CountryResponse"];
-            /** Format: int64 */
-            id: number;
-            name: string;
         };
         RegisterDto: {
             acceptTerms?: boolean;
@@ -6498,6 +6096,9 @@ export interface components {
             skippers: number[];
             yachts: number[];
         };
+        SkipperAreasEditDto: {
+            areas: string[];
+        };
         SkipperBioEditDto: {
             bio: string;
         };
@@ -6506,18 +6107,18 @@ export interface components {
             birthday?: string;
         };
         SkipperDraftDto: {
-            areaGroups?: components["schemas"]["EntityRef"][];
             bio?: string;
             /** Format: date */
             birthday?: string;
             company?: components["schemas"]["CompanyUpdateDto"];
+            cruisingAreas?: string[];
+            departureAreas?: string[];
             firstName?: string;
             languages?: components["schemas"]["EntityRef"][];
             lastName?: string;
             licenceTypes?: components["schemas"]["LicenceType"][];
             phone?: components["schemas"]["PhoneDto"];
             qualifications?: components["schemas"]["EntityRef"][];
-            regions?: components["schemas"]["EntityRef"][];
             step?: components["schemas"]["SkipperStep"];
             tags?: components["schemas"]["EntityRef"][];
             types?: components["schemas"]["CrewType"][];
@@ -6526,12 +6127,13 @@ export interface components {
             languages: components["schemas"]["EntityRef"][];
         };
         SkipperListingDto: {
-            areaGroups?: components["schemas"]["AreaGroupDto"][];
             bio?: string;
             /** Format: date */
             birthday?: string;
             company?: components["schemas"]["CompanyDetailsDto"];
+            cruisingAreas?: components["schemas"]["PlaceResponse"][];
             readonly cv?: components["schemas"]["IFileDto"];
+            departureAreas?: components["schemas"]["PlaceResponse"][];
             email?: string;
             firstName?: string;
             galleryPhotos?: components["schemas"]["ImageDto"][];
@@ -6546,7 +6148,6 @@ export interface components {
             name?: string;
             phone?: components["schemas"]["PhoneDto"];
             qualifications?: components["schemas"]["SkipperQualificationDto"][];
-            regions?: components["schemas"]["RegionDto"][];
             rejectionReason?: string;
             requireApproval?: boolean;
             status?: components["schemas"]["Status"];
@@ -6593,11 +6194,12 @@ export interface components {
             qualification: components["schemas"]["QualificationResponse"];
         };
         SkipperProfileResponse: {
-            areaGroups?: components["schemas"]["AreaGroupResponse"][];
             bio?: string;
             /** Format: int32 */
             completedTrips: number;
+            cruisingAreas?: components["schemas"]["PlaceResponse"][];
             cv?: components["schemas"]["DocResponse"] | components["schemas"]["ImageResponse"] | components["schemas"]["PlainFileResponse"];
+            departureAreas?: components["schemas"]["PlaceResponse"][];
             galleryPhotos?: components["schemas"]["ImageResponse"][];
             /** Format: int64 */
             id: number;
@@ -6607,7 +6209,6 @@ export interface components {
             licenceTypes?: components["schemas"]["LicenceType"][];
             name: string;
             qualifications?: components["schemas"]["SkipperProfileQualificationResponse"][];
-            regions?: components["schemas"]["RegionResponse"][];
             requireApproval?: boolean;
             status: components["schemas"]["Status"];
             tags?: components["schemas"]["TagResponse"][];
@@ -6632,9 +6233,6 @@ export interface components {
         SkipperRef: {
             /** Format: int64 */
             id?: number;
-        };
-        SkipperRegionsEditDto: {
-            regions: components["schemas"]["EntityRef"][];
         };
         SkipperRejectDto: {
             reason: string;
@@ -6836,6 +6434,7 @@ export interface components {
             checkOutDays?: components["schemas"]["DayOfWeek"][];
             /** Format: time-local */
             checkOutTime?: string;
+            departure: components["schemas"]["PlaceResponse"];
             /** Format: float */
             draught?: number;
             /** Format: float */
@@ -6848,7 +6447,6 @@ export interface components {
             images?: components["schemas"]["ImageResponse"][];
             /** Format: date-time */
             insertedAt: string;
-            location?: components["schemas"]["LocationResponse"];
             /** Format: int32 */
             maxPersons?: number;
             model?: components["schemas"]["YachtModelResponse"];
@@ -6910,28 +6508,19 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-export type AdminAreaGroupDto = components['schemas']['AdminAreaGroupDto'];
-export type AdminAreaGroupResponse = components['schemas']['AdminAreaGroupResponse'];
-export type AdminAreaResponse = components['schemas']['AdminAreaResponse'];
 export type AdminBookingResponse = components['schemas']['AdminBookingResponse'];
 export type AdminCountryDto = components['schemas']['AdminCountryDto'];
 export type AdminCountryResponse = components['schemas']['AdminCountryResponse'];
 export type AdminLanguageResponse = components['schemas']['AdminLanguageResponse'];
-export type AdminLocationDto = components['schemas']['AdminLocationDto'];
-export type AdminLocationResponse = components['schemas']['AdminLocationResponse'];
 export type AdminNausysLocationDto = components['schemas']['AdminNausysLocationDto'];
 export type AdminPayoutResponse = components['schemas']['AdminPayoutResponse'];
+export type AdminPlaceDto = components['schemas']['AdminPlaceDto'];
+export type AdminPlaceResponse = components['schemas']['AdminPlaceResponse'];
 export type AdminQualificationDto = components['schemas']['AdminQualificationDto'];
 export type AdminQualificationResponse = components['schemas']['AdminQualificationResponse'];
-export type AdminRegionDto = components['schemas']['AdminRegionDto'];
-export type AdminRegionResponse = components['schemas']['AdminRegionResponse'];
 export type AdminTagDto = components['schemas']['AdminTagDto'];
 export type AdminTagResponse = components['schemas']['AdminTagResponse'];
 export type AppleDto = components['schemas']['AppleDto'];
-export type AreaDto = components['schemas']['AreaDto'];
-export type AreaGroupDto = components['schemas']['AreaGroupDto'];
-export type AreaGroupResponse = components['schemas']['AreaGroupResponse'];
-export type AreaResponse = components['schemas']['AreaResponse'];
 export type AuthenticationError = components['schemas']['AuthenticationError'];
 export type AuthenticationResponse = components['schemas']['AuthenticationResponse'];
 export type AvailabilityCheckResponse = components['schemas']['AvailabilityCheckResponse'];
@@ -6941,7 +6530,6 @@ export type AvailabilityOptionsResponse = components['schemas']['AvailabilityOpt
 export type AvailabilityResponse = components['schemas']['AvailabilityResponse'];
 export type BookStatus = components['schemas']['BookStatus'];
 export type BookingDetailsResponse = components['schemas']['BookingDetailsResponse'];
-export type BookingManagerSource = components['schemas']['BookingManagerSource'];
 export type BookingOverviewResponse = components['schemas']['BookingOverviewResponse'];
 export type BookingRef = components['schemas']['BookingRef'];
 export type BookingResponse = components['schemas']['BookingResponse'];
@@ -6983,6 +6571,7 @@ export type ErrorDto = components['schemas']['ErrorDto'];
 export type FacebookDto = components['schemas']['FacebookDto'];
 export type FileDto = components['schemas']['FileDto'];
 export type FileResponse = components['schemas']['FileResponse'];
+export type GeoImpact = components['schemas']['GeoImpact'];
 export type GoogleDto = components['schemas']['GoogleDto'];
 export type IFileDto = components['schemas']['IFileDto'];
 export type IdToken = components['schemas']['IdToken'];
@@ -6998,9 +6587,6 @@ export type LastNausysSyncDto = components['schemas']['LastNausysSyncDto'];
 export type LaunchNewsletterDto = components['schemas']['LaunchNewsletterDto'];
 export type LicenceType = components['schemas']['LicenceType'];
 export type LocaleDto = components['schemas']['LocaleDto'];
-export type LocationMappingDto = components['schemas']['LocationMappingDto'];
-export type LocationResponse = components['schemas']['LocationResponse'];
-export type LocationTeaserResponse = components['schemas']['LocationTeaserResponse'];
 export type MessageResponse = components['schemas']['MessageResponse'];
 export type MessageStatus = components['schemas']['MessageStatus'];
 export type MessageTeaserResponse = components['schemas']['MessageTeaserResponse'];
@@ -7024,6 +6610,8 @@ export type PayoutOptionResponse = components['schemas']['PayoutOptionResponse']
 export type PayoutType = components['schemas']['PayoutType'];
 export type PhoneDto = components['schemas']['PhoneDto'];
 export type PhoneResponse = components['schemas']['PhoneResponse'];
+export type PlaceKind = components['schemas']['PlaceKind'];
+export type PlaceResponse = components['schemas']['PlaceResponse'];
 export type PlainFileResponse = components['schemas']['PlainFileResponse'];
 export type ProductTeaserResponse = components['schemas']['ProductTeaserResponse'];
 export type ProductType = components['schemas']['ProductType'];
@@ -7032,8 +6620,6 @@ export type QualificationDto = components['schemas']['QualificationDto'];
 export type QualificationResponse = components['schemas']['QualificationResponse'];
 export type QualificationType = components['schemas']['QualificationType'];
 export type RefreshRequestDto = components['schemas']['RefreshRequestDto'];
-export type RegionDto = components['schemas']['RegionDto'];
-export type RegionResponse = components['schemas']['RegionResponse'];
 export type RegisterDto = components['schemas']['RegisterDto'];
 export type ReviewDto = components['schemas']['ReviewDto'];
 export type ReviewResponse = components['schemas']['ReviewResponse'];
@@ -7044,6 +6630,7 @@ export type SailTypeResponse = components['schemas']['SailTypeResponse'];
 export type SettingsDto = components['schemas']['SettingsDto'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
 export type SitemapResponse = components['schemas']['SitemapResponse'];
+export type SkipperAreasEditDto = components['schemas']['SkipperAreasEditDto'];
 export type SkipperBioEditDto = components['schemas']['SkipperBioEditDto'];
 export type SkipperBirthEditDto = components['schemas']['SkipperBirthEditDto'];
 export type SkipperDraftDto = components['schemas']['SkipperDraftDto'];
@@ -7059,7 +6646,6 @@ export type SkipperProfileResponse = components['schemas']['SkipperProfileRespon
 export type SkipperQualificationDto = components['schemas']['SkipperQualificationDto'];
 export type SkipperQualificationResponse = components['schemas']['SkipperQualificationResponse'];
 export type SkipperRef = components['schemas']['SkipperRef'];
-export type SkipperRegionsEditDto = components['schemas']['SkipperRegionsEditDto'];
 export type SkipperRejectDto = components['schemas']['SkipperRejectDto'];
 export type SkipperSearchResultResponse = components['schemas']['SkipperSearchResultResponse'];
 export type SkipperStep = components['schemas']['SkipperStep'];
