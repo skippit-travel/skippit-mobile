@@ -62,7 +62,7 @@ step "Request fails" "Write a message and send the request while the backend ref
 ui.sh type 'desc=Message your skipper' "$message"
 ui.sh shot "$EVIDENCE/message-keyboard.png"
 ui.sh hide-keyboard
-fault.sh start POST /api/bookings 409
+fault.sh start POST /api/bookings 400
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=We could not send your booking request. Please try again.' 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/request-failed.png"
