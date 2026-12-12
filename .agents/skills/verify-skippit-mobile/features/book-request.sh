@@ -1,5 +1,5 @@
 # Request to book a skipper: review the trip and the backend's price, write to the skipper and send the request.
-# touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts
+# touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts src/utils/shapes/booking-def.ts
 # covers: /book/[product]/[id]
 # expects: Your trip shows check-in and check-out as weekday dates, the departure marina and the guests (book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: Price details shows the skipper as Skipper (the booking overview has no trip count) and the days, Skippit fees, VAT and total of the backend's overview (product-summary.tsx: ProductSummary, book/[product]/[id].tsx: BookScreen) -> Review request

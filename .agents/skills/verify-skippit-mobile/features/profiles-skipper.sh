@@ -1,5 +1,5 @@
 # Open a skipper's profile: photo, facts, bio, photos, languages, licences and qualifications, trips, CV and the departure the booking needs.
-# touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/chip-list.tsx src/components/search/place-sheet.tsx src/hooks/use-place-search.ts src/hooks/use-check-availability.ts
+# touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/chip-list.tsx src/components/search/place-sheet.tsx src/hooks/use-place-search.ts src/hooks/use-check-availability.ts src/utils/place.ts
 # covers: /profiles/[id]
 # expects: an unknown skipper says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown skipper
 # expects: the profile shows the name and the facts line with the skipper type, New member and the member-since month (profiles/[id].tsx: SkipperProfileScreen) -> Open profile

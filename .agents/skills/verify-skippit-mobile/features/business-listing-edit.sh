@@ -1,5 +1,5 @@
 # Edit the profile of your listing: its description, languages, the places it departs from and cruises around, phone and date of birth.
-# touches: src/app/business/listings/[id]/index.tsx src/app/business/listings/[id]/edit/[field].tsx src/components/business/listing-editors.tsx src/components/business/listing-screen.tsx src/components/settings/settings-row.tsx src/components/general/select-field.tsx src/components/general/places-field.tsx src/components/general/phone-field.tsx src/components/general/birthday-field.tsx src/utils/listing.ts
+# touches: src/app/business/listings/[id]/index.tsx src/app/business/listings/[id]/edit/[field].tsx src/components/business/listing-editors.tsx src/components/business/listing-screen.tsx src/components/settings/settings-row.tsx src/components/general/select-field.tsx src/components/general/places-field.tsx src/components/general/phone-field.tsx src/components/general/birthday-field.tsx src/utils/listing.ts src/utils/shapes/listing-def.ts
 # covers: /business/listings/[id], /business/listings/[id]/edit/[field], /profiles/[id]
 # expects: a profile that fails to load says so, and Try again loads it (listing-screen.tsx: ListingScreen) -> Load the profile
 # expects: the name, licence types and qualifications are shown without an editor, with the address to write to (listings/[id]/index.tsx: Profile) -> Load the profile
