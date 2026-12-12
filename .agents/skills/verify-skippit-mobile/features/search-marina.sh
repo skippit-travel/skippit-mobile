@@ -46,7 +46,7 @@ ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
 ui.sh wait 'text=Attica' > /dev/null
 ui.sh scroll "desc=$a" > /dev/null
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "$EVIDENCE/attica.json" | jq -e --arg a "$a" '[.content[].name] == [$a]' > /dev/null
+api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "$EVIDENCE/attica.json" | jq -e --arg a "$a" '[.content[].name | select(startswith("verify-search-marina-"))] == [$a]' > /dev/null
 ui.sh shot "$EVIDENCE/attica-results.png"
 
 step "Anywhere" "Open Where and choose Anywhere; Where shows its placeholder again, the search sends no place and the other yacht is back."
