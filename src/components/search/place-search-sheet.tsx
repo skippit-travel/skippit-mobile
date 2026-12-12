@@ -18,7 +18,7 @@ type Props = {
 
 const PlaceSearchSheet = ({ visible, title, product, setup, anyLabel, selected, onClose, onChange }: Props) => {
   const [query, setQuery] = useState('');
-  const places = usePlaceSearch(query, { product, setup, enabled: visible });
+  const { places, isLoading } = usePlaceSearch(query, { product, setup, enabled: visible });
 
   function finish(next: () => void) {
     setQuery('');
@@ -33,6 +33,7 @@ const PlaceSearchSheet = ({ visible, title, product, setup, anyLabel, selected, 
       selected={selected === null ? null : selected?.ref}
       anyLabel={anyLabel}
       search={{ value: query, onChange: setQuery }}
+      loading={isLoading}
       onClose={() => finish(onClose)}
       onChange={value => {
         const place = places.find(item => item.ref === value);

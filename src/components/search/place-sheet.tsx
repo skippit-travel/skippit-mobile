@@ -13,12 +13,13 @@ type ListProps = {
   selected?: string | null;
   anyLabel?: string;
   search?: { value: string; onChange: (query: string) => void };
+  loading?: boolean;
   onChange: (value: string | null) => void;
 };
 
 type Props = ListProps & { visible: boolean; title: string; onClose: () => void };
 
-const PlaceList = ({ options, selected, anyLabel, search, onChange }: ListProps) => {
+const PlaceList = ({ options, selected, anyLabel, search, loading, onChange }: ListProps) => {
   const { t } = useI18n();
   const [localQuery, setLocalQuery] = useState('');
   const query = search?.value ?? localQuery;
@@ -34,7 +35,7 @@ const PlaceList = ({ options, selected, anyLabel, search, onChange }: ListProps)
         data={rows}
         keyExtractor={option => option?.value ?? ''}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={styles.empty}>{t('places.empty')}</Text>}
+        ListEmptyComponent={loading ? undefined : <Text style={styles.empty}>{t('places.empty')}</Text>}
         renderItem={({ item }) => {
           const isSelected = item ? item.value === selected : selected === null;
           const label = item?.label ?? anyLabel ?? '';

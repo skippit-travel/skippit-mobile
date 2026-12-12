@@ -41,7 +41,7 @@ export const ProductLoading = ({ error, onRetry }: { error?: Error; onRetry: () 
 const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place, header, children }: Props) => {
   const { t } = useI18n();
   const skipper = product === 'SKIPPER';
-  const departures = useDepartures(skipper ? id : null, place);
+  const { departures, isLoading: loadingDepartures, reload: reloadDepartures } = useDepartures(skipper ? id : null, place);
   const { isDayDisabled, offer, checking, checkFailed, retryCheck } = useCheckAvailability(id, from, to);
   const [sheet, setSheet] = useState<'dates' | 'departure' | null>(null);
   const guestCount = Number(guests) || 1;
@@ -49,6 +49,7 @@ const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place
   const departure = chosen?.ref;
 
   function openDeparture() {
+    reloadDepartures();
     setSheet('departure');
   }
 
@@ -136,6 +137,7 @@ const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place
           visible={sheet === 'departure'}
           title={t('BusinessProfileCheckAvailability.departure')}
           options={departures.map(placeOption)}
+          loading={loadingDepartures}
           selected={departure}
           onClose={() => setSheet(null)}
           onChange={value => {

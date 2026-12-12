@@ -9,13 +9,17 @@ type Options = { product?: Product; setup?: boolean; enabled: boolean };
 
 export default function usePlaceSearch(query: string, { product, setup, enabled }: Options) {
   const q = query.trim() || undefined;
-  const { data = NO_PLACES } = useSWR<PlaceDef[]>(enabled ? [paths.places, { q, product, setup: setup || undefined }] : null, {
+  const { data = NO_PLACES, isLoading } = useSWR<PlaceDef[]>(enabled ? [paths.places, { q, product, setup: setup || undefined }] : null, {
     keepPreviousData: true,
   });
-  return data;
+  return { places: data, isLoading };
 }
 
 export function useDepartures(skipperId: string | null, within?: string) {
-  const { data = NO_PLACES } = useSWR<PlaceDef[]>(skipperId ? [paths.productCrewDepartures(skipperId), { within }] : null);
-  return data;
+  const {
+    data = NO_PLACES,
+    isLoading,
+    mutate,
+  } = useSWR<PlaceDef[]>(skipperId ? [paths.productCrewDepartures(skipperId), { within }] : null);
+  return { departures: data, isLoading, reload: () => mutate() };
 }
