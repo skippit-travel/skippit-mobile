@@ -57,8 +57,9 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
    command-line flags (see Stubs), and the APK installed.
 6. `bin/seed.sh`: the reference data search and booking need on top of the backend's own seed
    (Greece with its regions, destinations and marinas, such as Attica > Lavrio > Olympic
-   Marina): the fixture admin, Alimos Marina linked to the Nausys stub's location 2001, so the
-   stub's yachts depart from there, and high-season settings.
+   Marina): the fixture admin and high-season settings. A Nausys import (`bin/yacht.sh` starts
+   one through the admin connection API) resolves the stub's Alimos Marina to the seeded one by
+   name, so its Greek yachts depart from there without any mapping.
 7. `bin/app.sh launch`: the app opened on Metro through the dev client's deep link, until the
    tab bar shows.
 

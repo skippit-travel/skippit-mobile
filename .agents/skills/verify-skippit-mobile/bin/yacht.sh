@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # yacht.sh create <prefix> [--from YYYY-MM-DD --to YYYY-MM-DD] [--images N] [--departure <marina>] [--bare]: give the run its own bookable
-#   yacht named <prefix>, a copy of the Nausys stub's yacht (synced on demand through the admin API) with its equipment and
+#   yacht named <prefix>, a copy of the Nausys stub's yacht (imported on demand through the admin connection import) with its equipment and
 #   a price window of 200 EUR a day, from 2027-06-05 to 2027-06-25 like the stub's unless --from and --to say otherwise
 #   (a day before check-out is bookable). --images N sets N gallery photos, each a square of
 #   its own color (uploaded to the media store as the user photo of <prefix>-owner@example.com for the first, <prefix>-owner-N@example.com
@@ -40,6 +40,7 @@ case $command in
     sql "delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id);
       delete from skp_availability where product_fk = $id;
       delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id);
+      delete from skp_supplier_operation where booking_fk in (select id from skp_booking where product_fk = $id);
       delete from skp_booking where product_fk = $id;
       delete from skp_quote where product_fk = $id;
       delete from skp_yacht_schedule where yacht_fk = $id;
@@ -67,8 +68,8 @@ case $command in
       flock 9
       [[ -n $(listing 'Stub Breeze') ]] || {
         "$bin/account.sh" create "$admin" admin > /dev/null
-        "$bin/api.sh" --as "$admin" POST /api/admin/nausys/sync/commons > /dev/null
-        "$bin/api.sh" --as "$admin" POST /api/admin/nausys/sync/yachts > /dev/null
+        nausys=$("$bin/api.sh" --as "$admin" GET /api/admin/yacht-connections | jq -er 'first(.[] | select(.provider == "NAUSYS")) | .id')
+        "$bin/api.sh" --as "$admin" POST "/api/admin/yacht-connections/$nausys/imports" '{"mode":"SYNC","manager":"SKIPPIT"}' > /dev/null
       }
     ) 9> "$fixtures/yacht.lock"
     source_id=$(listing 'Stub Breeze')
