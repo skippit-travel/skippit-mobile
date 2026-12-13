@@ -23,7 +23,13 @@ const BusinessBookingCard = ({ booking }: { booking: BookingDef }) => {
             {booking.user?.name}
           </Text>
           <Text style={styles.details}>
-            {`${formatTripDates(booking.from, booking.to)} · ${t('BusinessBookingTeaser.guests', { smart_count: booking.guests })}`}
+            {[
+              formatTripDates(booking.from, booking.to),
+              t('BusinessBookingTeaser.guests', { smart_count: booking.guests }),
+              booking.departure?.name,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
           <Text numberOfLines={1} style={styles.details}>
             {booking.product.name}
@@ -35,7 +41,7 @@ const BusinessBookingCard = ({ booking }: { booking: BookingDef }) => {
           <Text style={styles.details}>{`#${booking.id}`}</Text>
         </View>
       </Pressable>
-      {booking.bookStatus === 'APPROVAL_PENDING' && <BookingActions booking={booking} />}
+      {(booking.actions?.includes('APPROVE') || booking.actions?.includes('REJECT')) && <BookingActions booking={booking} />}
     </View>
   );
 };

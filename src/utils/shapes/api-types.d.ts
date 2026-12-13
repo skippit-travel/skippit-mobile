@@ -2062,6 +2062,7 @@ export interface paths {
                     to: string;
                     guests?: number;
                     departure?: string;
+                    skipper?: number;
                     locale?: string;
                 };
                 header?: never;
@@ -2177,7 +2178,9 @@ export interface paths {
         get?: never;
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     bookingId: number;
@@ -2214,7 +2217,9 @@ export interface paths {
         get?: never;
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     bookingId: number;
@@ -2288,7 +2293,9 @@ export interface paths {
         get?: never;
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     bookingId: number;
@@ -2329,6 +2336,7 @@ export interface paths {
                     size?: number;
                     sort?: string[];
                     quickFilter: string;
+                    locale?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3402,6 +3410,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/commons/yacht-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YachtCategoryResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies": {
         parameters: {
             query?: never;
@@ -3687,6 +3732,7 @@ export interface paths {
                     page?: number;
                     size?: number;
                     sort?: string[];
+                    locale?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3757,7 +3803,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    locale?: string;
+                };
                 header?: never;
                 path: {
                     conversationId: number;
@@ -4349,6 +4397,7 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
+                    guests?: number;
                     locale?: string;
                 };
                 header?: never;
@@ -4366,6 +4415,91 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["YachtDetailsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/yachts/{id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    departure: string;
+                    from?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YachtCalendarResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/yachts/{id}/skippers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    departure: string;
+                    from: string;
+                    to: string;
+                    guests: number;
+                    page?: number;
+                    size?: number;
+                    sort?: string[];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedModelSkipperSearchResultResponse"];
                     };
                 };
             };
@@ -4590,15 +4724,15 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
-                    licenceTypes?: components["schemas"]["LicenceType"][];
-                    types?: components["schemas"]["CrewType"][];
-                    languages?: string[];
                     place?: string;
+                    guests?: number;
+                    categories?: number[];
                     priceFrom?: number;
                     priceTo?: number;
                     page?: number;
                     size?: number;
                     sort?: string[];
+                    locale?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4955,6 +5089,7 @@ export interface paths {
                     page?: number;
                     size?: number;
                     sort?: string[];
+                    locale?: string;
                 };
                 header?: never;
                 path?: never;
@@ -5716,6 +5851,7 @@ export interface components {
         /** @enum {string} */
         Action: "LINK" | "CREATE" | "EXCLUDE";
         AdminBookingResponse: {
+            actions: components["schemas"]["BookingAction"][];
             bookStatus?: components["schemas"]["BookStatus"];
             booksWithSupplier?: boolean;
             breakdown?: components["schemas"]["PriceBreakdown"];
@@ -6019,8 +6155,11 @@ export interface components {
         /** @enum {string} */
         BookStatus: "APPROVAL_PENDING" | "APPROVED" | "REJECTED" | "CANCELED";
         /** @enum {string} */
+        BookingAction: "PAY" | "APPROVE" | "REJECT" | "CANCEL" | "REVIEW" | "SUPPLIER_CHECK" | "ACKNOWLEDGE_CANCELLATION";
+        /** @enum {string} */
         BookingConfirmation: "PENDING" | "CONFIRMED" | "FAILED" | "CANCELED";
         BookingDetailsResponse: {
+            actions: components["schemas"]["BookingAction"][];
             bookStatus: components["schemas"]["BookStatus"];
             breakdown?: components["schemas"]["PriceBreakdown"];
             cancellation?: components["schemas"]["CancellationResponse"];
@@ -6033,8 +6172,6 @@ export interface components {
             companion?: components["schemas"]["CompanionBookingResponse"];
             confirmation?: components["schemas"]["BookingConfirmation"];
             conversation?: components["schemas"]["ConversationRefResponse"];
-            customerCanCancel: boolean;
-            customerCanReview: boolean;
             departure?: components["schemas"]["PlaceResponse"];
             /** Format: date */
             from: string;
@@ -6067,16 +6204,24 @@ export interface components {
             quote?: components["schemas"]["QuoteResponse"];
             requestParams: components["schemas"]["OverviewParams"];
             requireApproval?: boolean;
+            skipperOffer?: components["schemas"]["OfferResponse"];
         };
         BookingRef: {
             /** Format: int64 */
             id: number;
         };
         BookingResponse: {
+            actions: components["schemas"]["BookingAction"][];
             bookStatus: components["schemas"]["BookStatus"];
             cancellation?: components["schemas"]["CancellationResponse"];
+            /** Format: time-local */
+            checkInTime?: string;
+            /** Format: time-local */
+            checkOutTime?: string;
+            companion?: components["schemas"]["CompanionBookingResponse"];
             confirmation?: components["schemas"]["BookingConfirmation"];
-            conversation?: components["schemas"]["ConversationResponse"];
+            conversation?: components["schemas"]["ConversationRefResponse"];
+            departure?: components["schemas"]["PlaceResponse"];
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -6236,8 +6381,15 @@ export interface components {
             warnings: string[];
         };
         ConversationBookingResponse: {
+            actions: components["schemas"]["BookingAction"][];
             bookStatus: components["schemas"]["BookStatus"];
             cancellation?: components["schemas"]["CancellationResponse"];
+            /** Format: time-local */
+            checkInTime?: string;
+            /** Format: time-local */
+            checkOutTime?: string;
+            companion?: components["schemas"]["CompanionBookingResponse"];
+            departure?: components["schemas"]["PlaceResponse"];
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -6308,6 +6460,7 @@ export interface components {
             to?: string;
         };
         CreateTripDto: {
+            departure?: string;
             /** Format: date */
             from: string;
             /** Format: int32 */
@@ -6538,6 +6691,11 @@ export interface components {
         ImportScopeKind: "CATALOGUE" | "FLEET" | "OCCUPANCY";
         /** @enum {string} */
         ImportTrigger: "MANUAL" | "SCHEDULED" | "REPROCESS";
+        IndicativeStayResponse: {
+            /** Format: int64 */
+            nights: number;
+            offer: components["schemas"]["OfferResponse"];
+        };
         JWTToken: {
             access_token: string;
             id_token?: components["schemas"]["IdToken"];
@@ -6802,6 +6960,8 @@ export interface components {
             id: number;
             uploadType: components["schemas"]["UploadType"];
         };
+        /** @enum {string} */
+        PriceBasis: "TRIP" | "FROM_PER_DAY" | "FROM_PER_WEEK" | "FROM_PER_WEEK_EQUIVALENT";
         PriceBreakdown: {
             atBase: components["schemas"]["Extra"][];
             /** Format: int32 */
@@ -7118,7 +7278,8 @@ export interface components {
             /** Format: date-time */
             insertedAt: string;
             name: string;
-            offer?: components["schemas"]["OfferResponse"];
+            offer: components["schemas"]["OfferResponse"];
+            priceBasis: components["schemas"]["PriceBasis"];
             type: components["schemas"]["ProductType"];
             types?: components["schemas"]["CrewType"][];
             user: components["schemas"]["UserPhotoResponse"];
@@ -7312,16 +7473,16 @@ export interface components {
             id?: number;
             name?: string;
         };
+        YachtCalendarResponse: {
+            arrivals: string[];
+            returns: string[];
+        };
         YachtCategoryResponse: {
             /** Format: int64 */
-            id?: number;
-            name?: string;
+            id: number;
+            name: string;
         };
-        YachtDetailsResponse: {
-            /** Format: int32 */
-            berths?: number;
-            /** Format: int32 */
-            cabins?: number;
+        YachtDepartureResponse: {
             checkInDays?: components["schemas"]["DayOfWeek"][];
             /** Format: time-local */
             checkInTime?: string;
@@ -7329,6 +7490,23 @@ export interface components {
             /** Format: time-local */
             checkOutTime?: string;
             departure: components["schemas"]["PlaceResponse"];
+            /** Format: int32 */
+            minNights?: number;
+            returnPoint?: components["schemas"]["PlaceResponse"];
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
+            weeklyRates: boolean;
+        };
+        YachtDetailsResponse: {
+            /** Format: int32 */
+            berths?: number;
+            /** Format: int32 */
+            cabins?: number;
+            category?: components["schemas"]["YachtCategoryResponse"];
+            charterType: components["schemas"]["CharterType"];
+            departures: components["schemas"]["YachtDepartureResponse"][];
             /** Format: float */
             draught?: number;
             /** Format: float */
@@ -7345,9 +7523,9 @@ export interface components {
             maxPersons?: number;
             model?: components["schemas"]["YachtModelResponse"];
             name: string;
-            offer?: components["schemas"]["OfferResponse"];
             sailType?: components["schemas"]["SailTypeResponse"];
             steeringType?: components["schemas"]["SteeringTypeResponse"];
+            trips?: components["schemas"]["YachtTripResponse"][];
             type: components["schemas"]["ProductType"];
             /** Format: int32 */
             waterTank?: number;
@@ -7378,13 +7556,22 @@ export interface components {
             wc?: number;
         };
         YachtSearchResultResponse: {
+            /** Format: int32 */
+            cabins?: number;
+            category?: components["schemas"]["YachtCategoryResponse"];
+            charterType: components["schemas"]["CharterType"];
+            departures: components["schemas"]["PlaceResponse"][];
             /** Format: int64 */
             id: number;
             image?: components["schemas"]["ImageResponse"];
             /** Format: date-time */
             insertedAt: string;
+            /** Format: int32 */
+            maxPersons?: number;
             name: string;
-            offer?: components["schemas"]["OfferResponse"];
+            offer: components["schemas"]["OfferResponse"];
+            priceBasis: components["schemas"]["PriceBasis"];
+            stay?: components["schemas"]["IndicativeStayResponse"];
         };
         YachtTeaserResponse: {
             /** Format: int64 */
@@ -7395,6 +7582,15 @@ export interface components {
             name: string;
             /** @constant */
             type: "YACHT";
+        };
+        YachtTripResponse: {
+            /** Format: time-local */
+            checkInTime?: string;
+            /** Format: time-local */
+            checkOutTime?: string;
+            departure: components["schemas"]["PlaceResponse"];
+            offer: components["schemas"]["OfferResponse"];
+            returnPoint?: components["schemas"]["PlaceResponse"];
         };
     };
     responses: never;
@@ -7430,6 +7626,7 @@ export type AvailabilityDto = components['schemas']['AvailabilityDto'];
 export type AvailabilityOptionsResponse = components['schemas']['AvailabilityOptionsResponse'];
 export type AvailabilityResponse = components['schemas']['AvailabilityResponse'];
 export type BookStatus = components['schemas']['BookStatus'];
+export type BookingAction = components['schemas']['BookingAction'];
 export type BookingConfirmation = components['schemas']['BookingConfirmation'];
 export type BookingDetailsResponse = components['schemas']['BookingDetailsResponse'];
 export type BookingOverviewResponse = components['schemas']['BookingOverviewResponse'];
@@ -7491,6 +7688,7 @@ export type ImportOutcome = components['schemas']['ImportOutcome'];
 export type ImportRunResponse = components['schemas']['ImportRunResponse'];
 export type ImportScopeKind = components['schemas']['ImportScopeKind'];
 export type ImportTrigger = components['schemas']['ImportTrigger'];
+export type IndicativeStayResponse = components['schemas']['IndicativeStayResponse'];
 export type JwtToken = components['schemas']['JWTToken'];
 export type JwtRequestDto = components['schemas']['JwtRequestDto'];
 export type Language = components['schemas']['Language'];
@@ -7532,6 +7730,7 @@ export type PlaceResponse = components['schemas']['PlaceResponse'];
 export type PlaceReviewDecision = components['schemas']['PlaceReviewDecision'];
 export type PlaceReviewReason = components['schemas']['PlaceReviewReason'];
 export type PlainFileResponse = components['schemas']['PlainFileResponse'];
+export type PriceBasis = components['schemas']['PriceBasis'];
 export type PriceBreakdown = components['schemas']['PriceBreakdown'];
 export type ProductTeaserResponse = components['schemas']['ProductTeaserResponse'];
 export type ProductType = components['schemas']['ProductType'];
@@ -7600,10 +7799,13 @@ export type UserResponse = components['schemas']['UserResponse'];
 export type UserTeaserResponse = components['schemas']['UserTeaserResponse'];
 export type ValidationsDto = components['schemas']['ValidationsDto'];
 export type YachtBuilderResponse = components['schemas']['YachtBuilderResponse'];
+export type YachtCalendarResponse = components['schemas']['YachtCalendarResponse'];
 export type YachtCategoryResponse = components['schemas']['YachtCategoryResponse'];
+export type YachtDepartureResponse = components['schemas']['YachtDepartureResponse'];
 export type YachtDetailsResponse = components['schemas']['YachtDetailsResponse'];
 export type YachtModelResponse = components['schemas']['YachtModelResponse'];
 export type YachtSearchResultResponse = components['schemas']['YachtSearchResultResponse'];
 export type YachtTeaserResponse = components['schemas']['YachtTeaserResponse'];
+export type YachtTripResponse = components['schemas']['YachtTripResponse'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

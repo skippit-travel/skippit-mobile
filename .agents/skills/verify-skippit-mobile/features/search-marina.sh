@@ -23,12 +23,12 @@ step "Open yachts" "Open Explore and choose Yachts; with no dates the search sen
 app.sh reset
 fault.sh start
 ui.sh tap 'desc=Yachts'
-ui.sh scroll "desc=$a" > /dev/null
-ui.sh scroll "desc=$b" > /dev/null
-wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+ui.sh scroll "desc=$a" 16 > /dev/null
+ui.sh scroll "desc=$b" 16 > /dev/null
 
 step "Search places" "Open Where; it offers Anywhere and Attica with its country, zzz shows No place matches, and att leaves Attica without Anywhere."
-ui.sh scroll 'desc=Where' 8 up > /dev/null
+ui.sh scroll 'desc=Where' 16 up > /dev/null
 ui.sh tap 'desc=Where'
 ui.sh wait 'desc=Search islands, regions and marinas' 'desc=Anywhere' 'desc=Attica, Greece' > /dev/null
 ui.sh type 'desc=Search islands, regions and marinas' zzz
@@ -44,16 +44,18 @@ fault.sh start
 ui.sh tap 'desc=Attica, Greece'
 ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
 ui.sh wait 'text=Attica' > /dev/null
-ui.sh scroll "desc=$a" > /dev/null
-wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+ui.sh scroll "desc=$a" 16 > /dev/null
+wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "$EVIDENCE/attica.json" | jq -e --arg a "$a" '[.content[].name | select(startswith("verify-search-marina-"))] == [$a]' > /dev/null
 ui.sh shot "$EVIDENCE/attica-results.png"
 
 step "Anywhere" "Open Where and choose Anywhere; Where shows its placeholder again, the search sends no place and the other yacht is back."
-fault.sh start
-ui.sh scroll 'desc=Where' 8 up > /dev/null
+ui.sh scroll 'desc=Where' 16 up > /dev/null
 ui.sh tap 'desc=Where'
+ui.sh wait 'desc=Anywhere' > /dev/null
+fault.sh start
 ui.sh tap 'desc=Anywhere'
 ui.sh wait 'text=Anywhere or a place you choose' > /dev/null
-ui.sh scroll "desc=$b" > /dev/null
+wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+ui.sh scroll "desc=$b" 16 > /dev/null
 test "$(grep -c 'place=' "$VERIFY_RUN_DIR/fault-proxy.log" || true)" = 0

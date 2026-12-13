@@ -9,6 +9,7 @@ import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
 import LogInPrompt from '@/components/auth/log-in-prompt';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
+import SkipperPicker, { useEligibleSkippers } from '@/components/booking/skipper-picker';
 import ProductSummary from '@/components/booking/product-summary';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
@@ -25,7 +26,10 @@ import { formatStayDay } from '@/utils/date';
 import { formatCurrency, offerInEuros } from '@/utils/money';
 import { placeLabel } from '@/utils/place';
 import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booking-def';
+import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type * as Api from '@/utils/shapes/api-types';
+
+const isRefused = (error: Error) => error instanceof ApiError && [400, 404, 409].includes(error.status);
 
 type Params = { product: string; id: string; from?: string; to?: string; guests?: string; departure?: string };
 
@@ -52,55 +56,109 @@ export default function BookScreen() {
   );
   const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
+  const [crew, setCrew] = useState<SkipperTeaserDef>();
+  const crewOptions = useEligibleSkippers(
+    !skipper && overview?.offer ? id : undefined,
+    overview?.requestParams.departure,
+    from,
+    to,
+    guests
+  );
+  const departureRef = overview?.requestParams.departure?.ref;
+  const tripOverview = useSWR<BookingOverviewDef, Error>(
+    crew && departureRef ? [paths.bookingsOverview, { product: id, from, to, guests, departure: departureRef, skipper: crew.id }] : null,
+    {
+      shouldRetryOnError: error => !isRefused(error),
+      onError: error => {
+        if (!isRefused(error)) return;
+        setCrew(undefined);
+        crewOptions.retry();
+      },
+    }
+  );
+  const quoted = crew ? tripOverview.data : overview;
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
-  const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string; terms: boolean }>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
-  const offer = offerInEuros(overview?.offer);
-  const texts = overview?.requireApproval === false ? 'BookInstant' : 'BookRequest';
+  const offer = offerInEuros(quoted?.offer);
+  const crewOffer = crew ? offerInEuros(quoted?.skipperOffer) : undefined;
+  const quotedTotal = offer ? offer.total + (crewOffer?.total ?? 0) : undefined;
+  const quoteKey = String(crew?.id);
+  const [consents, setConsents] = useState<Record<string, { total?: number; quote?: string; terms: boolean }>>({});
+  const consented = consents[quoteKey];
+  if (quoted?.quote && !consented) {
+    setConsents({ ...consents, [quoteKey]: { total: quotedTotal, quote: quoted.quote.id, terms: false } });
+  }
+  const texts = overview?.requireApproval === false && !crew ? 'BookInstant' : 'BookRequest';
+  const explanation = crew ? 'BookTrip' : texts;
+  const messageTitle = crew
+    ? 'BookRequest.message.title.trip'
+    : skipper
+      ? 'BookRequest.message.title.skipper'
+      : 'BookRequest.message.title.yacht';
+
+  async function send(departureRef?: string, quote?: string) {
+    const request = { from, to, guests: Number(guests), departure: departureRef, quote, message };
+    if (!crew) {
+      const created = await api.post<CreatedBookingDef>(paths.bookings, { ...request, product: Number(id) });
+      const next = { bookingId: String(created.bookingId) };
+      return created.skipPayment
+        ? { pathname: '/book/success' as const, params: next }
+        : { pathname: '/payments/bank' as const, params: next };
+    }
+    const created = await api.post<Api.CreatedTripResponse>(paths.bookingsTrips, { ...request, yacht: Number(id), skipper: crew.id });
+    const yachtBooking = String(created.yachtBookingId);
+    return created.skipPayment
+      ? { pathname: '/book/success' as const, params: { bookingId: yachtBooking } }
+      : { pathname: '/payments/bank' as const, params: { bookingId: yachtBooking, skipperBookingId: String(created.skipperBookingId) } };
+  }
+
+  function changeNotice() {
+    if (!consented || quotedTotal === undefined || quoted?.quote?.id === consented.quote) return undefined;
+    if (consented.total !== undefined && consented.total !== quotedTotal) {
+      return t('BookRequest.priceChanged', { before: formatCurrency(consented.total), after: formatCurrency(quotedTotal) });
+    }
+    return consented.terms ? t('BookRequest.termsChanged') : undefined;
+  }
 
   function failureMessage(kind: 'failed' | 'unconfirmed' | 'changed') {
     if (kind === 'failed') return t(`${texts}.failed`);
     if (kind === 'unconfirmed') return t('app.book.unconfirmed');
-    if (!changedFrom || !offer || overview?.quote?.id === changedFrom.quote) return t('BookRequest.quoteChanged');
-    if (changedFrom.total !== undefined && changedFrom.total !== offer.total) {
-      return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom.total), after: formatCurrency(offer.total) });
-    }
-    return t(changedFrom.terms ? 'BookRequest.termsChanged' : 'BookRequest.quoteChanged');
+    return changeNotice() ?? t('BookRequest.quoteChanged');
+  }
+
+  const notice = failure ? failureMessage(failure) : changeNotice();
+
+  function refreshDates() {
+    refreshAvailability(id);
+    if (crew) refreshAvailability(String(crew.id));
   }
 
   async function onRequest() {
-    if (!overview?.offer || !from || !to) return;
+    if (!quoted?.offer || !from || !to) return;
     setSending(true);
     setFailure(undefined);
+    setConsents({ ...consents, [quoteKey]: { total: quotedTotal, quote: quoted.quote?.id, terms: false } });
     try {
-      const created = await api.post<CreatedBookingDef>(paths.bookings, {
-        product: Number(id),
-        from,
-        to,
-        guests: Number(guests),
-        departure: overview.requestParams.departure?.ref,
-        quote: overview.quote?.id,
-        message: skipper ? message : undefined,
-      });
+      const next = await send(departureRef, quoted.quote?.id);
       refreshTrips();
       refreshConversations();
-      refreshAvailability(id);
+      refreshDates();
       allowLeaving();
-      const next = { bookingId: String(created.bookingId) };
-      router.replace(created.skipPayment ? { pathname: '/book/success', params: next } : { pathname: '/payments/bank', params: next });
+      router.replace(next);
     } catch (error) {
       refreshTrips();
       refreshConversations();
-      refreshAvailability(id);
+      refreshDates();
       const reason =
         error instanceof ApiError && typeof error.data === 'object' && error.data && 'message' in error.data
           ? error.data.message
           : undefined;
-      setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
+      setConsents(all => (all[quoteKey] ? { ...all, [quoteKey]: { ...all[quoteKey], terms: reason === 'quote.changed' } } : all));
+      if (crew && error instanceof ApiError && error.status < 500) crewOptions.retry();
       setSending(false);
-      await mutate();
+      await (crew ? tripOverview.mutate() : mutate());
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
     }
   }
@@ -153,40 +211,71 @@ export default function BookScreen() {
                   from={overview.requestParams.from}
                   to={overview.requestParams.to}
                   offer={offer}
-                  breakdown={overview.quote?.breakdown}
+                  breakdown={quoted?.quote?.breakdown}
                 />
               )}
+              {crew && !crewOffer && tripOverview.error && (
+                <View style={styles.failedLoad}>
+                  <Paragraph>{t('app.request.failed')}</Paragraph>
+                  <TextLink onPress={() => tripOverview.mutate()}>{t('app.retry')}</TextLink>
+                </View>
+              )}
+              {crew && !crewOffer && !tripOverview.error && <ActivityIndicator color={colors.primary} />}
+              {crew && crewOffer && quotedTotal !== undefined && (
+                <>
+                  <Text style={styles.crewName}>{crew.name}</Text>
+                  <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={crewOffer} />
+                  <View style={styles.total}>
+                    <Text style={styles.totalText}>{t('BookTrip.total')}</Text>
+                    <Text style={styles.totalText}>{formatCurrency(quotedTotal)}</Text>
+                  </View>
+                </>
+              )}
             </ProductSection>
-            {skipper && (
-              <ProductSection>
-                <TextField
-                  label={t('BookRequest.message.title.skipper')}
-                  hint={t('BookRequest.message.description')}
-                  value={message}
-                  onChangeText={setMessage}
-                  placeholder={t('BookRequest.message.placeholder')}
-                  autoCapitalize="sentences"
-                  multiline
-                />
-              </ProductSection>
+            {!skipper && overview.offer && overview.requestParams.departure && from && to && guests && (
+              <SkipperPicker
+                departure={overview.requestParams.departure}
+                skippers={crewOptions}
+                selected={crew && quoted?.skipperOffer ? { ...crew, offer: quoted.skipperOffer } : crew}
+                disabled={sending}
+                onSelect={setCrew}
+              />
             )}
+            <ProductSection>
+              <TextField
+                label={t(messageTitle)}
+                hint={t('BookRequest.message.description')}
+                value={message}
+                onChangeText={setMessage}
+                placeholder={t('BookRequest.message.placeholder')}
+                autoCapitalize="sentences"
+                multiline
+              />
+            </ProductSection>
             {overview.cancellation && (
               <ProductSection title={t('BookRequest.cancellation.title')}>
                 <CancellationPolicy cancellation={overview.cancellation} />
               </ProductSection>
             )}
             <View style={styles.explanation}>
-              <Text style={styles.explanationTitle}>{t(`${texts}.explanation.title`)}</Text>
-              <Text style={styles.explanationText}>{t(`${texts}.explanation.charge`)}</Text>
+              <Text style={styles.explanationTitle}>{t(`${explanation}.explanation.title`)}</Text>
+              <Text style={styles.explanationText}>{t(`${explanation}.explanation.charge`)}</Text>
             </View>
           </>
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failure ? [failureMessage(failure)] : []} />
+        <Alert tone="error" messages={notice ? [notice] : []} />
         <Button
           label={t(`${texts}.submit`)}
-          disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
+          disabled={
+            !quoted?.offer ||
+            unavailable ||
+            (skipper && !overview?.requestParams.departure) ||
+            (!!crew && !crewOffer) ||
+            !!meInfo?.isOwner ||
+            sending
+          }
           onPress={onRequest}
         />
       </SafeAreaView>
@@ -203,5 +292,15 @@ const styles = StyleSheet.create({
   explanation: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.tint },
   explanationTitle: { fontFamily: fonts.sansSemiBold, fontSize: 15, lineHeight: 22, color: colors.ink },
   explanationText: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.body },
+  crewName: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink },
+  total: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: space(4),
+    padding: space(4),
+    borderRadius: radius.panel,
+    backgroundColor: colors.tint,
+  },
+  totalText: { fontFamily: fonts.sansBold, fontSize: 16, color: colors.ink },
   bar: { gap: space(3), paddingHorizontal: space(5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.line },
 });

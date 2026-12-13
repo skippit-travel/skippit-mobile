@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
-import { refreshBooking } from '@/actions/refresh';
+import { refreshTrip } from '@/actions/refresh';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import useSaving from '@/hooks/use-saving';
@@ -9,6 +9,7 @@ import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { confirm } from '@/utils/confirm';
 import type BookingDef from '@/utils/shapes/booking-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 const requests = { approve: paths.bookingApprove, reject: paths.bookingReject, cancel: paths.bookingCancel };
 
@@ -25,25 +26,26 @@ const BookingActions = ({ booking }: { booking: BookingDef }) => {
         disabled={saving}
         onPress={() =>
           confirm(t(`BusinessBookingActions.${action}.confirm`), t(`BusinessBookingActions.${action}`), () =>
-            save(() => api.put(requests[action](id)).finally(() => refreshBooking(id)), `BusinessBookingActions.${action}.failed`)
+            save(() => api.put(requests[action](id)).finally(() => refreshTrip(booking)), `BusinessBookingActions.${action}.failed`)
           )
         }
       />
     </View>
   );
 
-  const pending = booking.bookStatus === 'APPROVAL_PENDING';
-  const approved = booking.bookStatus === 'APPROVED';
-  if (!pending && !approved && !error) return null;
+  const allows = (action: Api.BookingAction) => !!booking.actions?.includes(action);
+  const decides = allows('APPROVE') || allows('REJECT');
+  const cancels = allows('CANCEL') && !allows('REJECT');
+  if (!decides && !cancels && !error) return null;
   return (
     <View style={styles.block}>
-      {pending && (
+      {decides && (
         <View style={styles.row}>
-          {button('approve', 'primary')}
-          {button('reject', 'outline')}
+          {allows('APPROVE') && button('approve', 'primary')}
+          {allows('REJECT') && button('reject', 'outline')}
         </View>
       )}
-      {approved && <View style={styles.row}>{button('cancel', 'danger')}</View>}
+      {cancels && <View style={styles.row}>{button('cancel', 'danger')}</View>}
       <Alert tone="error" messages={error ? [t(error)] : []} />
     </View>
   );

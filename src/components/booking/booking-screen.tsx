@@ -3,9 +3,11 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { router } from 'expo-router';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
-import { refreshBooking } from '@/actions/refresh';
+import { paths } from '@/actions/paths';
+import { refreshBooking, refreshTrip } from '@/actions/refresh';
 import BookingBadges from '@/components/booking/booking-badges';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
+import CompanionBooking from '@/components/booking/companion-booking';
 import ProductSummary from '@/components/booking/product-summary';
 import Button from '@/components/general/button';
 import RequestFailed from '@/components/general/request-failed';
@@ -30,7 +32,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
   async function onRefresh() {
     setRefreshing(true);
     try {
-      await refreshBooking(id);
+      await (booking ? refreshTrip(booking) : refreshBooking(id));
     } finally {
       setRefreshing(false);
     }
@@ -53,7 +55,10 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
         <Heading>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
         {children?.(booking)}
-        <ProductSummary product={booking.product} query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }} />
+        <ProductSummary
+          product={booking.product}
+          query={{ from: booking.from, to: booking.to, guests: String(booking.guests), departure: booking.departure?.ref }}
+        />
         {booking.conversation && (
           <Button
             variant="outline"
@@ -62,6 +67,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
           />
         )}
       </View>
+      {booking.companion && <CompanionBooking companion={booking.companion} isClient={path === paths.booking(id)} />}
       <ProductSection title={t('BookingDetailsContent.trip')}>
         <FactList
           facts={[

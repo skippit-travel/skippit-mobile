@@ -16,6 +16,9 @@ export const refreshBooking = (id: string) =>
     refreshPages(paths.businessBookings),
   ]);
 
+export const refreshTrip = (booking: { id: number; companion?: { id: number } | null }) =>
+  Promise.all([refreshBooking(String(booking.id)), booking.companion && refreshBooking(String(booking.companion.id))]);
+
 export const refreshConversations = () => refreshPages(paths.conversations);
 
 export const refreshListings = () => refreshPages(paths.businessSkippers);

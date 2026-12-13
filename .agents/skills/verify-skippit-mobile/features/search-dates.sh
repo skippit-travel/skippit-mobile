@@ -42,7 +42,7 @@ ui.sh shot "$EVIDENCE/dates-sheet.png"
 ui.sh tap 'desc=Done'
 ui.sh wait "text=$(short "$from")" "text=$(short "$to")" 'desc=Where' > /dev/null
 ui.sh scroll "desc=$a" > /dev/null
-wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh shot "$EVIDENCE/dates-results.png"
 
 step "Clear dates" "Reopen the dates and tap the day before the check-in, then the day before that; each becomes the check-in alone and Done is off; Done after Clear dates empties both dates."
@@ -61,4 +61,4 @@ ui.sh wait 'text=Add date@2' > /dev/null
 test "$(ui.sh enabled 'desc=Done')" = true
 ui.sh tap 'desc=Done'
 ui.sh wait 'desc=Check-in' 'text=Add date@2' > /dev/null
-wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null

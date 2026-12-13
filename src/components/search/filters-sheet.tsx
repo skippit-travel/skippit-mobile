@@ -7,12 +7,15 @@ import TextField from '@/components/general/text-field';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 import { defaultFilters, licenceTypes, sortOptions, type Option, type Product, type SearchFilters } from '@/utils/search';
+import type * as Api from '@/utils/shapes/api-types';
 
 type Props = {
   visible: boolean;
   product: Product;
   value: SearchFilters;
+  priceBasis: Api.PriceBasis;
   languages: Option[];
+  categories: Option[];
   onClose: () => void;
   onApply: (filters: SearchFilters) => void;
 };
@@ -28,7 +31,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   </View>
 );
 
-const FiltersForm = ({ product, value, languages, onApply }: Omit<Props, 'visible' | 'onClose'>) => {
+const FiltersForm = ({ product, value, priceBasis, languages, categories, onApply }: Omit<Props, 'visible' | 'onClose'>) => {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   const set = <K extends keyof SearchFilters>(field: K, fieldValue: SearchFilters[K]) =>
@@ -67,6 +70,18 @@ const FiltersForm = ({ product, value, languages, onApply }: Omit<Props, 'visibl
             ))}
           </Group>
         )}
+        {!skipper && categories.length > 0 && (
+          <Group title={t('public.search.filters.boat-type')}>
+            {categories.map(category => (
+              <CheckboxField
+                key={category.value}
+                label={category.label}
+                checked={draft.categories.includes(category.value)}
+                onChange={() => set('categories', toggled(draft.categories, category.value))}
+              />
+            ))}
+          </Group>
+        )}
         {skipper && languages.length > 0 && (
           <Group title={t('public.search.filters.languages')}>
             {languages.map(language => (
@@ -79,13 +94,14 @@ const FiltersForm = ({ product, value, languages, onApply }: Omit<Props, 'visibl
             ))}
           </Group>
         )}
-        <Group title={t('public.search.filters.price')}>
+        <Group title={t(`public.search.filters.price.${priceBasis}`)}>
           <View style={styles.prices}>
             <View style={styles.price}>
               <TextField
                 label={t('SearchLayout.priceFrom')}
                 keyboardType="number-pad"
                 value={draft.priceFrom}
+                placeholder={t('public.search.filters.price.any')}
                 onChangeText={text => set('priceFrom', text)}
               />
             </View>
@@ -94,6 +110,7 @@ const FiltersForm = ({ product, value, languages, onApply }: Omit<Props, 'visibl
                 label={t('SearchLayout.priceTo')}
                 keyboardType="number-pad"
                 value={draft.priceTo}
+                placeholder={t('public.search.filters.price.any')}
                 onChangeText={text => set('priceTo', text)}
               />
             </View>

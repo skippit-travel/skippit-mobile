@@ -46,11 +46,14 @@ export const paths = {
 
   commons: '/api/commons',
   commonsLanguages: '/api/commons/languages',
+  yachtCategories: '/api/commons/yacht-categories',
 
   searchCrew: '/api/search/crew',
   searchYachts: '/api/search/yachts',
   productCrew: (id: string) => `/api/product/crew/${id}`,
   productYacht: (id: string) => `/api/product/yachts/${id}`,
+  productYachtCalendar: (id: string) => `/api/product/yachts/${id}/calendar`,
+  productYachtSkippers: (id: string) => `/api/product/yachts/${id}/skippers`,
   productCrewMeInfo: (id: string) => `/api/product/crew/${id}/me-info`,
   productCrewDepartures: (id: string) => `/api/product/crew/${id}/departures`,
   places: '/api/places',
@@ -59,6 +62,7 @@ export const paths = {
 
   bookings: '/api/bookings',
   bookingsOverview: '/api/bookings/overview',
+  bookingsTrips: '/api/bookings/trips',
   booking: (id: string) => `/api/bookings/${id}`,
   bookingApprove: (id: string) => `/api/bookings/${id}/approve`,
   bookingReject: (id: string) => `/api/bookings/${id}/reject`,
