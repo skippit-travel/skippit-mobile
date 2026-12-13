@@ -33,6 +33,7 @@ if [[ ! -d $worktree ]]; then
   git -C "$backend" worktree add -q --detach "$worktree" "origin/$ref"
 fi
 stack=$worktree/local-stack/stack
+export SKIPPIT_NAUSYS_BOOKINGS_ENABLED=true # off in production: here the yachts are booked at the backend's fake Nausys
 echo "launch: local-stack/stack up --app --stubs --name $VERIFY_RUN_ID (backend $(git -C "$worktree" rev-parse --short HEAD))"
 timeout -k 30 1800 "$stack" up --app --stubs --name "$VERIFY_RUN_ID" >> "$LOGS/stack-up.log" 2>&1 || # slow: a first start builds the backend image
   { tail -n 30 "$LOGS/stack-up.log" >&2; exit 1; }

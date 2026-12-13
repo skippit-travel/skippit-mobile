@@ -35,7 +35,7 @@ ui.sh tap 'desc=Log in'
 ui.sh type 'desc=Email' "$client"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
-ui.sh wait "text=Booking #$booking" "text=$s" 'text=Yacht' 'text=Sat, 10 Jul 2027' 'text=Tue, 13 Jul 2027' 'text=4' > /dev/null
+ui.sh wait "text=Booking #$booking" "text=$s" 'text=Yacht' 'text=Sat, 10 Jul 2027, 17:00' 'text=Tue, 13 Jul 2027, 09:00' 'text=4' > /dev/null
 ui.sh shot "$EVIDENCE/yacht-trip.png"
 ui.sh scroll "text=No refund after $partial" > /dev/null
 ui.sh wait 'text=High season' "text=Full refund before $full" "text=Partial refund after $full and before $partial" 'text=3 days trip' > /dev/null
