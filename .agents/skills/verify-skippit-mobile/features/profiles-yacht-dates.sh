@@ -6,6 +6,7 @@
 # expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
 # expects: a link whose return is before its arrival, or whose guests are not a positive whole number, asks for the details without them, so the yacht still shows (use-yacht-trip.ts: useYachtTrip) -> Add dates
 # expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
+# expects: a yacht that sails from two marinas offers a Departure choice listing both, and picking one shows it (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Two departures
 
 y=verify-profiles-yacht-dates
 export LC_ALL=C
@@ -64,3 +65,15 @@ ui.sh wait "text=$(range "$from" "$to")" > /dev/null
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' 'desc=Log in' > /dev/null
 ui.sh shot "$EVIDENCE/book.png"
+
+step "Two departures" "Open the Nausys stub yacht that sails from Alimos Marina and Kos Marina without dates; Departure lists both marinas, and picking Kos Marina shows it."
+drift=$(api.sh GET "/api/search/yachts?size=100" | jq -er 'first(.content[] | select(.name == "Stub Drift")) | .id')
+app.sh open "yachts/$drift"
+ui.sh wait 'text=Stub Drift' > /dev/null
+ui.sh scroll 'text=Departure' > /dev/null
+ui.sh tap 'text=Departure'
+ui.sh wait 'text=Alimos Marina' 'text=Kos Marina' > /dev/null
+ui.sh shot "$EVIDENCE/two-departures.png"
+ui.sh tap 'text=Kos Marina'
+ui.sh wait 'text=Kos Marina, Kos' > /dev/null
+ui.sh shot "$EVIDENCE/kos-chosen.png"
