@@ -45,7 +45,7 @@ export default function BookSuccessScreen() {
   const Icon = texts === 'BookSuccess.failed' ? CircleAlert : CircleCheck;
   return (
     <View style={styles.screen}>
-      <Icon size={48} color={colors.primary} />
+      <Icon size={48} color={texts === 'BookSuccess.failed' ? colors.danger : colors.primary} />
       <Heading>{t(`${texts}.title`)}</Heading>
       <Paragraph>{t(`${texts}.description`)}</Paragraph>
       <View style={styles.summary}>
