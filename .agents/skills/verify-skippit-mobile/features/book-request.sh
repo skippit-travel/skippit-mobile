@@ -77,7 +77,7 @@ test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
 step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, back leaves the payment step for Explore, and the Messages tab lists the conversation without a pull."
 ui.sh scroll "desc=$name" 8 up > /dev/null
-fault.sh start POST /api/bookings +4
+fault.sh start POST /api/bookings +12
 ui.sh tap 'desc=Request to book'
 ui.sh tap "desc=$name"
 adb shell input keyevent KEYCODE_BACK
