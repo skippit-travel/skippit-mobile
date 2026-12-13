@@ -15,7 +15,7 @@ import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
-import { formatLongDate } from '@/utils/date';
+import { formatLongDate, formatStayDay } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import { placeLabel } from '@/utils/place';
 import type BookingDef from '@/utils/shapes/booking-def';
@@ -51,7 +51,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
       <View style={styles.header}>
         {error && <RequestFailed onRetry={() => mutate()} />}
         <Heading>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
-        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
+        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
         {children?.(booking)}
         <ProductSummary product={booking.product} query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }} />
         {booking.conversation && (
@@ -65,8 +65,8 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
       <ProductSection title={t('BookingDetailsContent.trip')}>
         <FactList
           facts={[
-            { label: t('BookRequest.details.checkIn'), value: formatLongDate(booking.from) },
-            { label: t('BookRequest.details.checkOut'), value: formatLongDate(booking.to) },
+            { label: t('BookRequest.details.checkIn'), value: formatStayDay(booking.from, booking.checkInTime) },
+            { label: t('BookRequest.details.checkOut'), value: formatStayDay(booking.to, booking.checkOutTime) },
             { label: t('BookRequest.details.departure'), value: booking.departure && placeLabel(booking.departure) },
             { label: t('BookRequest.details.guests'), value: booking.guests },
             { label: t('BookingDetailsContent.booking.date'), value: formatLongDate(booking.insertedAt.slice(0, 10)) },
@@ -83,7 +83,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
       )}
       {offer && (
         <ProductSection title={t('OverviewOffer.offer')}>
-          <OfferBreakdown from={booking.from} to={booking.to} offer={offer} />
+          <OfferBreakdown from={booking.from} to={booking.to} offer={offer} breakdown={booking.breakdown} />
         </ProductSection>
       )}
     </ScrollView>

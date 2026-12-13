@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import type { BookStatus, PaymentStatus } from '@/utils/shapes/booking-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 type Tone = 'warning' | 'success' | 'error';
 
@@ -14,15 +15,27 @@ const tones: Record<BookStatus | PaymentStatus, Tone> = {
   PAYMENT_CONFIRMED: 'success',
 };
 
-type Props = { bookStatus: BookStatus; paymentStatus: PaymentStatus };
+const confirmationTones: Record<Api.BookingConfirmation, Tone> = {
+  PENDING: 'warning',
+  CONFIRMED: 'success',
+  FAILED: 'error',
+  CANCELED: 'error',
+};
 
-const BookingBadges = ({ bookStatus, paymentStatus }: Props) => {
+type Props = { bookStatus: BookStatus; paymentStatus: PaymentStatus; confirmation?: Api.BookingConfirmation };
+
+const BookingBadges = ({ bookStatus, paymentStatus, confirmation }: Props) => {
   const { t } = useI18n();
+  const badges = [
+    { key: bookStatus, tone: tones[bookStatus] },
+    { key: paymentStatus, tone: tones[paymentStatus] },
+    ...(confirmation ? [{ key: `BookingConfirmation.${confirmation}`, tone: confirmationTones[confirmation] }] : []),
+  ];
   return (
     <View style={styles.badges}>
-      {[bookStatus, paymentStatus].map(status => (
-        <Text key={status} style={[styles.badge, styles[tones[status]]]}>
-          {t(status)}
+      {badges.map(badge => (
+        <Text key={badge.key} style={[styles.badge, styles[badge.tone]]}>
+          {t(badge.key)}
         </Text>
       ))}
     </View>

@@ -36,7 +36,11 @@ export default function BookSuccessScreen() {
     );
   }
 
-  const texts = booking.bookStatus === 'APPROVED' ? 'BookSuccess.confirmed' : 'BookSuccess';
+  const successTexts = () => {
+    if (booking.bookStatus !== 'APPROVED') return 'BookSuccess';
+    return booking.confirmation === 'PENDING' ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
+  };
+  const texts = successTexts();
   return (
     <View style={styles.screen}>
       <CircleCheck size={48} color={colors.primary} />

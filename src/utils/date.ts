@@ -22,6 +22,9 @@ export const formatShortDate = (value: string) => formatDate(value, { day: 'nume
 export const formatLongDate = (value: string) =>
   formatDate(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, 'en-GB');
 
+export const formatStayDay = (date: string, time?: string) =>
+  time ? `${formatLongDate(date)}, ${time.slice(0, 5)}` : formatLongDate(date);
+
 export const formatDayMonth = (value: string) => formatDate(value, { day: 'numeric', month: 'long' }, 'en-GB');
 
 export const formatTripDates = (from: string, to: string) =>

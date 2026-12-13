@@ -21,8 +21,8 @@ import { refreshAvailability } from '@/hooks/use-check-availability';
 import { refreshConversations, refreshTrips } from '@/actions/refresh';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatLongDate } from '@/utils/date';
-import { offerInEuros } from '@/utils/money';
+import { formatStayDay } from '@/utils/date';
+import { formatCurrency, offerInEuros } from '@/utils/money';
 import { placeLabel } from '@/utils/place';
 import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booking-def';
 import type * as Api from '@/utils/shapes/api-types';
@@ -54,10 +54,19 @@ export default function BookScreen() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
+  const [changedFrom, setChangedFrom] = useState<number>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
   const texts = overview?.requireApproval === false ? 'BookInstant' : 'BookRequest';
+
+  function failureMessage(kind: 'failed' | 'unconfirmed' | 'changed') {
+    if (kind === 'failed') return t(`${texts}.failed`);
+    if (kind === 'unconfirmed') return t('app.book.unconfirmed');
+    if (changedFrom === undefined || !offer) return t('BookRequest.quoteChanged');
+    if (changedFrom === offer.total) return t('BookRequest.termsChanged');
+    return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom), after: formatCurrency(offer.total) });
+  }
 
   async function onRequest() {
     if (!overview?.offer || !from || !to) return;
@@ -83,6 +92,7 @@ export default function BookScreen() {
       refreshTrips();
       refreshConversations();
       refreshAvailability(id);
+      setChangedFrom(offer?.total);
       mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
       setSending(false);
@@ -114,8 +124,14 @@ export default function BookScreen() {
             <ProductSection title={t('BookRequest.details.title')}>
               <FactList
                 facts={[
-                  { label: t('BookRequest.details.checkIn'), value: formatLongDate(overview.requestParams.from) },
-                  { label: t('BookRequest.details.checkOut'), value: formatLongDate(overview.requestParams.to) },
+                  {
+                    label: t('BookRequest.details.checkIn'),
+                    value: formatStayDay(overview.requestParams.from, overview.quote?.checkInTime),
+                  },
+                  {
+                    label: t('BookRequest.details.checkOut'),
+                    value: formatStayDay(overview.requestParams.to, overview.quote?.checkOutTime),
+                  },
                   {
                     label: t('BookRequest.details.departure'),
                     value: overview.requestParams.departure && placeLabel(overview.requestParams.departure),
@@ -126,7 +142,14 @@ export default function BookScreen() {
             </ProductSection>
             <ProductSection title={t('OverviewOffer.offer')}>
               <ProductSummary product={overview.product} query={{ from, to, guests, departure }} disabled={sending} />
-              {offer && <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={offer} />}
+              {offer && (
+                <OfferBreakdown
+                  from={overview.requestParams.from}
+                  to={overview.requestParams.to}
+                  offer={offer}
+                  breakdown={overview.quote?.breakdown}
+                />
+              )}
             </ProductSection>
             {skipper && (
               <ProductSection>
@@ -154,7 +177,7 @@ export default function BookScreen() {
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failure ? [t({ failed: `${texts}.failed`, unconfirmed: 'app.book.unconfirmed', changed: 'BookRequest.quoteChanged' }[failure])] : []} />
+        <Alert tone="error" messages={failure ? [failureMessage(failure)] : []} />
         <Button
           label={t(`${texts}.submit`)}
           disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
