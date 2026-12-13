@@ -103,6 +103,11 @@ export default function BookScreen() {
     return t(changedFrom.terms ? 'BookRequest.termsChanged' : 'BookRequest.quoteChanged');
   }
 
+  function refreshDates() {
+    refreshAvailability(id);
+    if (crew) refreshAvailability(String(crew.id));
+  }
+
   async function onRequest() {
     if (!overview?.offer || !from || !to) return;
     setSending(true);
@@ -111,19 +116,19 @@ export default function BookScreen() {
       const next = await send(overview.requestParams.departure?.ref, overview.quote?.id);
       refreshTrips();
       refreshConversations();
-      refreshAvailability(id);
+      refreshDates();
       allowLeaving();
       router.replace(next);
     } catch (error) {
       refreshTrips();
       refreshConversations();
-      refreshAvailability(id);
+      refreshDates();
       const reason =
         error instanceof ApiError && typeof error.data === 'object' && error.data && 'message' in error.data
           ? error.data.message
           : undefined;
       setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
-      if (crew && error instanceof ApiError && error.status < 500) {
+      if (crew && error instanceof ApiError && error.status < 500 && error.status !== 409) {
         setCrew(undefined);
         crewOptions.retry();
       }

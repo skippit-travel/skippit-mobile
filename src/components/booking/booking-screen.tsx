@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { router } from 'expo-router';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
+import { paths } from '@/actions/paths';
 import { refreshBooking } from '@/actions/refresh';
 import BookingBadges from '@/components/booking/booking-badges';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
@@ -16,7 +17,6 @@ import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
-import { paths } from '@/actions/paths';
 import { formatLongDate, formatStayDay } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import { placeLabel } from '@/utils/place';

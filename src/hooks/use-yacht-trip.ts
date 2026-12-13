@@ -16,10 +16,14 @@ const uniquePoints = (yacht?: YachtDef) =>
   );
 
 export default function useYachtTrip({ id, from, to, guests, departure }: Params) {
-  const dated = !!from && !!to;
-  const details = useSWR<YachtDef, Error>([paths.productYacht(id), { ...(dated ? { from, to } : {}), ...(guests ? { guests } : {}) }], {
-    keepPreviousData: true,
-  });
+  const dated = !!from && !!to && from < to;
+  const guestCount = guests && /^[1-9]\d*$/.test(guests) ? guests : undefined;
+  const details = useSWR<YachtDef, Error>(
+    [paths.productYacht(id), { ...(dated ? { from, to } : {}), ...(guestCount ? { guests: guestCount } : {}) }],
+    {
+      keepPreviousData: true,
+    }
+  );
   const yacht = details.data;
   const points = uniquePoints(yacht);
   const point = points.find(item => item.ref === departure) ?? yacht?.trips?.[0]?.departure ?? points[0];

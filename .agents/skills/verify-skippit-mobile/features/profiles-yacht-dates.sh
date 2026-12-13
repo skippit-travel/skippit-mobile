@@ -4,6 +4,7 @@
 # expects: a departure without coordinates shows no Location section, only its name under the yacht's (yachts/[id].tsx: YachtProfileScreen) -> Add dates
 # expects: a failed price for new dates says something went wrong and keeps Request to book disabled, and Try again checks again (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Price check fails
 # expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
+# expects: a link whose return is before its arrival, or whose guests are not a positive whole number, asks for the details without them, so the yacht still shows (use-yacht-trip.ts: useYachtTrip) -> Add dates
 # expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
 
 y=verify-profiles-yacht-dates
@@ -37,9 +38,12 @@ ui.sh tap 'text=Try again'
 ui.sh wait "text=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")" > /dev/null
 fault.sh stop
 
-step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, without dates; there is no Location section, and the bar offers Add dates, which opens the calendar."
-app.sh open "yachts/$id"
+step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, from a link whose return is before its arrival and whose guests are abc; the details are asked without them, there is no Location section, and the bar offers Add dates, which opens the calendar."
+fault.sh start
+app.sh open "yachts/$id?from=$to&to=$from&guests=abc"
 ui.sh wait 'text=Add dates' > /dev/null
+fault.sh log | tee "$EVIDENCE/bad-link.log" | grep -q "GET /api/product/yachts/$id -> 200"
+test "$(grep -c "GET /api/product/yachts/$id?" "$EVIDENCE/bad-link.log" || true)" = 0
 ui.sh scroll 'text=Olympic Marina, Lavrio, Attica, Greece' 8 up > /dev/null
 ui.sh scroll 'text=Specifications' > /dev/null
 ui.sh gone 'text=Location' > /dev/null
