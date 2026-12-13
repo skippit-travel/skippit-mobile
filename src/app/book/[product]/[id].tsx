@@ -29,7 +29,7 @@ import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booki
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type * as Api from '@/utils/shapes/api-types';
 
-const isRefused = (error: Error) => error instanceof ApiError && error.status < 500;
+const isRefused = (error: Error) => error instanceof ApiError && [400, 404, 409].includes(error.status);
 
 type Params = { product: string; id: string; from?: string; to?: string; guests?: string; departure?: string };
 
@@ -213,7 +213,13 @@ export default function BookScreen() {
                   breakdown={quoted?.quote?.breakdown}
                 />
               )}
-              {crew && !crewOffer && <ActivityIndicator color={colors.primary} />}
+              {crew && !crewOffer && tripOverview.error && (
+                <View style={styles.failedLoad}>
+                  <Paragraph>{t('app.request.failed')}</Paragraph>
+                  <TextLink onPress={() => tripOverview.mutate()}>{t('app.retry')}</TextLink>
+                </View>
+              )}
+              {crew && !crewOffer && !tripOverview.error && <ActivityIndicator color={colors.primary} />}
               {crew && crewOffer && quotedTotal !== undefined && (
                 <>
                   <Text style={styles.crewName}>{crew.name}</Text>

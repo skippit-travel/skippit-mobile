@@ -4,7 +4,7 @@
 # expects: booking a yacht lists the skippers free on the dates at its departure, with No skipper chosen first (skipper-picker.tsx: SkipperPicker) -> Choose a skipper
 # expects: choosing a skipper adds the skipper's price, the trip total of both and the paired explanation (book/[product]/[id].tsx: BookScreen) -> Choose a skipper
 # expects: the trip's prices come from one server quote of the yacht and the chosen skipper (book/[product]/[id].tsx: BookScreen) -> Choose a skipper, Price changes
-# expects: a trip quote with no answer keeps the chosen skipper with Request to book off and fetches the quote again, so a retry cannot book the yacht alone (book/[product]/[id].tsx: BookScreen, isRefused) -> Choose a skipper
+# expects: a trip quote with no answer keeps the chosen skipper with Request to book off, says so and offers Try again, which fetches the quote again, so a retry cannot book the yacht alone (book/[product]/[id].tsx: BookScreen, isRefused) -> Choose a skipper
 # expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice) -> Price changes, Send the trip
 # expects: Request to book sends one trip request that stores both bookings, and opens the yacht's payment first (book/[product]/[id].tsx: send) -> Send the trip
 
@@ -33,7 +33,7 @@ skipper_total=$(jq -er '.content[0].offer.total' <<< "$crew")
 yacht_total=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina" | tee "$EVIDENCE/overview.json" | jq -er .offer.total)
 link="book/yachts/$yacht?from=$from&to=$to&guests=4&departure=${marina/:/%3A}"
 
-step "Choose a skipper" "Log in and open the yacht's booking step; the skipper free at Olympic Marina is listed after No skipper. Their first trip quote gets no answer (a 503): the skipper stays chosen with Request to book off, the quote is fetched again, and the page adds their price and the trip total of both."
+step "Choose a skipper" "Log in and open the yacht's booking step; the skipper free at Olympic Marina is listed after No skipper. Their first two trip quotes get no answer (a 503): the skipper stays chosen with Request to book off and the page says the request failed; Try again fetches the quote and the page adds their price and the trip total of both."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -47,10 +47,13 @@ ui.sh scroll 'text=Add a skipper' > /dev/null
 ui.sh scroll "desc=$skipper_name" > /dev/null
 ui.sh wait 'text=These skippers sail from Olympic Marina and are free on your dates.' 'desc=No skipper' > /dev/null
 test "$(ui.sh checked 'desc=No skipper')" = true
-fault.sh start GET /api/bookings/overview 503
+fault.sh start GET /api/bookings/overview 503 GET /api/bookings/overview 503
 ui.sh tap "desc=$skipper_name"
 test "$(ui.sh checked "desc=$skipper_name")" = true
 test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh scroll 'text=Something went wrong. Please try again.' 8 up > /dev/null
+ui.sh shot "$EVIDENCE/quote-failed.png"
+ui.sh tap 'text=Try again'
 ui.sh scroll 'text=Trip total' > /dev/null
 ui.sh wait "text=$(money $((yacht_total + skipper_total)))" 30 > /dev/null
 fault.sh log | tee "$EVIDENCE/quote-retry.log" | grep -q 'GET /api/bookings/overview.*skipper=.* -> 503'
