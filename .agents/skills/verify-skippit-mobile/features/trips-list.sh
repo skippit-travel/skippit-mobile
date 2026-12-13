@@ -2,7 +2,7 @@
 # touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/actions/refresh.ts src/app/payments/bank.tsx src/components/general/paged-list.tsx
 # covers: /trips
 # expects: a guest without bookings sees No trips yet (paged-list.tsx: PagedList) -> Empty
-# expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the booking and payment status (also Rejected and Cancelled), the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
+# expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the departure, the booking and payment status (also Rejected and Cancelled), the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (paged-list.tsx: PagedList) -> More trips
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
 
@@ -47,7 +47,7 @@ db.sh "update skp_booking set book_status = 'REJECTED' where id = ${ids[10]}" > 
 db.sh "update skp_booking set book_status = 'CANCELED' where id = ${ids[9]}" > /dev/null
 fault.sh start
 ui.sh swipe 'text=No trips yet. Your booking requests will show up here.' down
-ui.sh wait "desc=$name #${ids[11]}" "text=$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y') · 2 guests" 'text=Pending approval' 'text=Pending payment' "text=$total" "text=#${ids[11]}" > /dev/null
+ui.sh wait "desc=$name #${ids[11]}" "text=$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y') · 2 guests · $(jq -er .departure.name <<< "$newest")" 'text=Pending approval' 'text=Pending payment' "text=$total" "text=#${ids[11]}" > /dev/null
 ui.sh wait "desc=$name #${ids[10]}" 'text=Rejected' "desc=$name #${ids[9]}" 'text=Cancelled' > /dev/null
 ui.sh shot "$EVIDENCE/trips.png"
 order first > "$EVIDENCE/first-order.txt"

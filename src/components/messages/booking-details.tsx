@@ -27,7 +27,7 @@ const BookingDetails = ({ booking, me, onLeave }: Props) => {
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
         <ProductSummary
           product={booking.product}
-          query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }}
+          query={{ from: booking.from, to: booking.to, guests: String(booking.guests), departure: booking.departure?.ref }}
           onOpen={onLeave}
         />
         {!isClient && <BookingActions booking={booking} />}

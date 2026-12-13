@@ -11,12 +11,18 @@ import { formatCurrency, offerInEuros } from '@/utils/money';
 import type PlaceDef from '@/utils/shapes/place-def';
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 
+export const useEligibleSkippers = (yachtId?: string, departure?: PlaceDef, from?: string, to?: string, guests?: string) =>
+  useSearchResults<SkipperTeaserDef>(yachtId && departure && from && to && guests ? paths.productYachtSkippers(yachtId) : null, {
+    departure: departure?.ref,
+    from,
+    to,
+    guests,
+    size: 5,
+  });
+
 type Props = {
-  yachtId: string;
   departure: PlaceDef;
-  from: string;
-  to: string;
-  guests: string;
+  skippers: ReturnType<typeof useEligibleSkippers>;
   selected?: SkipperTeaserDef;
   disabled?: boolean;
   onSelect: (skipper?: SkipperTeaserDef) => void;
@@ -48,15 +54,9 @@ const Choice = ({
   </Pressable>
 );
 
-const SkipperPicker = ({ yachtId, departure, from, to, guests, selected, disabled, onSelect }: Props) => {
+const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Props) => {
   const { t } = useI18n();
-  const { items, error, retry, loadMore, loadingMore, hasMore } = useSearchResults<SkipperTeaserDef>(paths.productYachtSkippers(yachtId), {
-    departure: departure.ref,
-    from,
-    to,
-    guests,
-    size: 5,
-  });
+  const { items, error, retry, loadMore, loadingMore, hasMore } = skippers;
   return (
     <ProductSection title={t('SkipperPicker.title')}>
       {!items && !error && <ActivityIndicator color={colors.primary} />}

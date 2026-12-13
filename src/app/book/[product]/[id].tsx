@@ -9,7 +9,7 @@ import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
 import LogInPrompt from '@/components/auth/log-in-prompt';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
-import SkipperPicker from '@/components/booking/skipper-picker';
+import SkipperPicker, { useEligibleSkippers } from '@/components/booking/skipper-picker';
 import ProductSummary from '@/components/booking/product-summary';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
@@ -55,6 +55,13 @@ export default function BookScreen() {
   const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
   const [crew, setCrew] = useState<SkipperTeaserDef>();
+  const crewOptions = useEligibleSkippers(
+    !skipper && overview?.offer ? id : undefined,
+    overview?.requestParams.departure,
+    from,
+    to,
+    guests
+  );
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
   const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string; terms: boolean }>();
@@ -116,6 +123,10 @@ export default function BookScreen() {
           ? error.data.message
           : undefined;
       setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
+      if (crew) {
+        setCrew(undefined);
+        crewOptions.retry();
+      }
       setSending(false);
       await mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
@@ -186,11 +197,8 @@ export default function BookScreen() {
             </ProductSection>
             {!skipper && overview.offer && overview.requestParams.departure && from && to && guests && (
               <SkipperPicker
-                yachtId={id}
                 departure={overview.requestParams.departure}
-                from={from}
-                to={to}
-                guests={guests}
+                skippers={crewOptions}
                 selected={crew}
                 disabled={sending}
                 onSelect={setCrew}

@@ -2,7 +2,7 @@
 # touches: src/app/business/(tabs)/index.tsx src/components/business/business-booking-card.tsx src/components/general/paged-list.tsx src/components/booking/booking-badges.tsx src/utils/date.ts
 # covers: /business
 # expects: the dashboard opens on the bookings pending approval, and says Nothing to show when there are none (index.tsx: DashboardScreen) -> Empty
-# expects: pull to refresh loads new bookings; a card shows the client, the dates, the guests, the listing, the booking and payment status, the total and the booking number (business-booking-card.tsx: BusinessBookingCard, paged-list.tsx: PagedList) -> New booking
+# expects: pull to refresh loads new bookings; a card shows the client, the dates, the guests, the departure, the listing, the booking and payment status, the total and the booking number (business-booking-card.tsx: BusinessBookingCard, paged-list.tsx: PagedList) -> New booking
 # expects: Currently on trip, Upcoming and All show the bookings in that state (index.tsx: DashboardScreen) -> Filter bookings
 # expects: when the bookings fail to load, Try again loads them (paged-list.tsx: PagedList) -> Load fails
 # deadline: 240
@@ -36,7 +36,7 @@ for offset in 0 2 4; do ids+=("$(booking.sh create "$s" --offset "$offset" | jq 
 booking=$(api.sh --as "$owner" GET '/api/business/bookings?quickFilter=all' | jq -ec --argjson id "${ids[0]}" '.content[] | select(.id == $id)')
 echo "$booking" > "$EVIDENCE/booking.json"
 total=$(jq -er .offer.total <<< "$booking" | awk '{ printf "€%.2f", $1 / 100 }')
-dates="$(LC_ALL=C date -d "$(jq -r .from <<< "$booking")" '+%-d %b') – $(LC_ALL=C date -d "$(jq -r .to <<< "$booking")" '+%-d %b %Y') · 2 guests"
+dates="$(LC_ALL=C date -d "$(jq -r .from <<< "$booking")" '+%-d %b') – $(LC_ALL=C date -d "$(jq -r .to <<< "$booking")" '+%-d %b %Y') · 2 guests · $(jq -r .departure.name <<< "$booking")"
 ui.sh swipe 'text=Nothing to show' down
 ui.sh wait 'text=Verify C.' "text=$dates" "text=$(jq -r .product.name <<< "$booking")" 'text=Pending payment' "text=$total" "text=#${ids[0]}" "text=#${ids[1]}" "text=#${ids[2]}" > /dev/null
 ui.sh shot "$EVIDENCE/pending.png"

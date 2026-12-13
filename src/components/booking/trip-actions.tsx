@@ -16,6 +16,7 @@ const TripActions = ({ booking }: { booking: BookingDef }) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
   const id = String(booking.id);
+  const refreshTrip = () => Promise.all([refreshBooking(id), booking.companion && refreshBooking(String(booking.companion.id))]);
   const allows = (action: 'PAY' | 'CANCEL') => !!booking.actions?.includes(action);
   if (!allows('PAY') && !allows('CANCEL') && !error) return null;
 
@@ -45,7 +46,7 @@ const TripActions = ({ booking }: { booking: BookingDef }) => {
           disabled={saving}
           onPress={() =>
             confirm(cancelMessage(), t('CancelBooking.cancel'), () =>
-              save(() => api.put(paths.bookingCancel(id)).finally(() => refreshBooking(id)), 'CancelBooking.failed')
+              save(() => api.put(paths.bookingCancel(id)).finally(refreshTrip), 'CancelBooking.failed')
             )
           }
         />

@@ -99,7 +99,7 @@ ui.sh shot "$EVIDENCE/listing-booked.png"
 step "Single departure" "Open a skipper who departs only from Olympic Marina, with dates; Departure shows Olympic Marina, Lavrio and Request to book opens the booking step at once."
 one_id=$(skipper.sh create "$one" --from "$(date -d '+39 days' +%F)" --to "$(date -d '+45 days' +%F)" | jq -er .skipperId)
 app.sh open "profiles/$one_id?from=$from&to=$to&guests=2"
-ui.sh scroll 'text=Olympic Marina, Lavrio' > /dev/null
+ui.sh scroll 'text=Departure' > /dev/null
 ui.sh wait 'text=Departure' 'text=Olympic Marina, Lavrio' > /dev/null
 ui.sh shot "$EVIDENCE/single-departure.png"
 ui.sh tap 'desc=Request to book'

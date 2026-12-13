@@ -25,10 +25,15 @@ export default function useYachtTrip({ id, from, to, guests, departure }: Params
   const point = points.find(item => item.ref === departure) ?? yacht?.trips?.[0]?.departure ?? points[0];
   const [draft, setDraft] = useState<DateRange>([null, null]);
   const choosingReturn = !!draft[0] && !draft[1];
-  const { data: calendar } = useSWR<Api.YachtCalendarResponse>(
+  const {
+    data: calendar,
+    error: calendarError,
+    mutate: reloadCalendar,
+  } = useSWR<Api.YachtCalendarResponse>(
     point ? [paths.productYachtCalendar(id), { departure: point.ref, ...(choosingReturn ? { from: draft[0] } : {}) }] : null,
     { keepPreviousData: true }
   );
+  const schedules = yacht?.departures.filter(item => item.departure.ref === point?.ref) ?? [];
   const trip = yacht?.trips?.find(item => item.departure.ref === point?.ref);
   const checking = dated && details.isLoading;
 
@@ -45,14 +50,19 @@ export default function useYachtTrip({ id, from, to, guests, departure }: Params
     reload: () => details.mutate(),
     points,
     point,
-    schedule: yacht?.departures.find(item => item.departure.ref === point?.ref),
+    schedule:
+      schedules.find(item => !!from && (!item.validFrom || item.validFrom <= from) && (!item.validTo || from < item.validTo)) ??
+      schedules[0],
     availability: {
       isDayDisabled,
       onDraftChange: setDraft,
       offer: dated && yacht && !checking && !details.error ? offerInEuros(trip?.offer) : undefined,
       checking,
-      checkFailed: dated && !!details.error && !!yacht,
-      retryCheck: () => details.mutate(),
+      checkFailed: (dated && !!details.error && !!yacht) || !!calendarError,
+      retryCheck: () => {
+        details.mutate();
+        reloadCalendar();
+      },
     },
   };
 }
