@@ -234,7 +234,14 @@ export default function BookScreen() {
         <Alert tone="error" messages={failure ? [failureMessage(failure)] : []} />
         <Button
           label={t(`${texts}.submit`)}
-          disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}
+          disabled={
+            !overview?.offer ||
+            unavailable ||
+            (skipper && !overview.requestParams.departure) ||
+            (!!chosenCrew && !crewOptions.items) ||
+            !!meInfo?.isOwner ||
+            sending
+          }
           onPress={onRequest}
         />
       </SafeAreaView>
