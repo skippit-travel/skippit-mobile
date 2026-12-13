@@ -15,8 +15,10 @@ const uniquePoints = (yacht?: YachtDef) =>
     []
   );
 
+const isDay = (value?: string): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+
 export default function useYachtTrip({ id, from, to, guests, departure }: Params) {
-  const dated = !!from && !!to && from < to;
+  const dated = isDay(from) && isDay(to) && from <= to;
   const guestCount = guests && /^[1-9]\d*$/.test(guests) ? guests : undefined;
   const details = useSWR<YachtDef, Error>(
     [paths.productYacht(id), { ...(dated ? { from, to } : {}), ...(guestCount ? { guests: guestCount } : {}) }],

@@ -171,7 +171,7 @@ const ProductScreen = ({
           setSheet(null);
         }}
         onApply={([nextFrom, nextTo]) => {
-          router.setParams({ from: nextFrom ?? undefined, to: nextTo ?? undefined });
+          router.setParams({ from: nextFrom ?? undefined, to: nextTo ?? undefined, ...(departure ? { departure } : {}) });
           setSheet(null);
         }}
       />
