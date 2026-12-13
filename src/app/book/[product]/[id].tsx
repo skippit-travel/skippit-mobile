@@ -62,16 +62,29 @@ export default function BookScreen() {
     to,
     guests
   );
-  const crew = chosenCrew && crewOptions.items?.some(item => item.id === chosenCrew.id) ? chosenCrew : undefined;
+  const departureRef = overview?.requestParams.departure?.ref;
+  const tripOverview = useSWR<BookingOverviewDef, Error>(
+    chosenCrew && departureRef
+      ? [paths.bookingsOverview, { product: id, from, to, guests, departure: departureRef, skipper: chosenCrew.id }]
+      : null,
+    { onError: () => crewOptions.retry() }
+  );
+  const crew = tripOverview.error ? undefined : chosenCrew;
+  const quoted = crew ? tripOverview.data : overview;
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
-  const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string; terms: boolean }>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
-  const offer = offerInEuros(overview?.offer);
+  const offer = offerInEuros(quoted?.offer);
+  const crewOffer = crew ? offerInEuros(quoted?.skipperOffer) : undefined;
+  const quotedTotal = offer ? offer.total + (crewOffer?.total ?? 0) : undefined;
+  const quoteKey = String(crew?.id);
+  const [consented, setConsented] = useState<{ key: string; total?: number; quote?: string; terms: boolean }>();
+  if (quoted?.quote && consented?.key !== quoteKey) {
+    setConsented({ key: quoteKey, total: quotedTotal, quote: quoted.quote.id, terms: false });
+  }
   const texts = overview?.requireApproval === false && !crew ? 'BookInstant' : 'BookRequest';
   const explanation = crew ? 'BookTrip' : texts;
-  const crewOffer = offerInEuros(crew?.offer);
   const messageTitle = crew
     ? 'BookRequest.message.title.trip'
     : skipper
@@ -94,15 +107,21 @@ export default function BookScreen() {
       : { pathname: '/payments/bank' as const, params: { bookingId: yachtBooking, skipperBookingId: String(created.skipperBookingId) } };
   }
 
+  function changeNotice() {
+    if (consented?.key !== quoteKey || quotedTotal === undefined || quoted?.quote?.id === consented.quote) return undefined;
+    if (consented.total !== undefined && consented.total !== quotedTotal) {
+      return t('BookRequest.priceChanged', { before: formatCurrency(consented.total), after: formatCurrency(quotedTotal) });
+    }
+    return consented.terms ? t('BookRequest.termsChanged') : undefined;
+  }
+
   function failureMessage(kind: 'failed' | 'unconfirmed' | 'changed') {
     if (kind === 'failed') return t(`${texts}.failed`);
     if (kind === 'unconfirmed') return t('app.book.unconfirmed');
-    if (!changedFrom || !offer || overview?.quote?.id === changedFrom.quote) return t('BookRequest.quoteChanged');
-    if (changedFrom.total !== undefined && changedFrom.total !== offer.total) {
-      return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom.total), after: formatCurrency(offer.total) });
-    }
-    return t(changedFrom.terms ? 'BookRequest.termsChanged' : 'BookRequest.quoteChanged');
+    return changeNotice() ?? t('BookRequest.quoteChanged');
   }
+
+  const notice = failure ? failureMessage(failure) : changeNotice();
 
   function refreshDates() {
     refreshAvailability(id);
@@ -110,11 +129,12 @@ export default function BookScreen() {
   }
 
   async function onRequest() {
-    if (!overview?.offer || !from || !to) return;
+    if (!quoted?.offer || !from || !to) return;
     setSending(true);
     setFailure(undefined);
+    setConsented({ key: quoteKey, total: quotedTotal, quote: quoted.quote?.id, terms: false });
     try {
-      const next = await send(overview.requestParams.departure?.ref, overview.quote?.id);
+      const next = await send(departureRef, quoted.quote?.id);
       refreshTrips();
       refreshConversations();
       refreshDates();
@@ -128,10 +148,10 @@ export default function BookScreen() {
         error instanceof ApiError && typeof error.data === 'object' && error.data && 'message' in error.data
           ? error.data.message
           : undefined;
-      setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
-      if (crew && error instanceof ApiError && error.status < 500 && error.status !== 409) crewOptions.retry();
+      setConsented(agreed => agreed && { ...agreed, terms: reason === 'quote.changed' });
+      if (crew && error instanceof ApiError && error.status < 500) crewOptions.retry();
       setSending(false);
-      await mutate();
+      await (crew ? tripOverview.mutate() : mutate());
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
     }
   }
@@ -184,16 +204,17 @@ export default function BookScreen() {
                   from={overview.requestParams.from}
                   to={overview.requestParams.to}
                   offer={offer}
-                  breakdown={overview.quote?.breakdown}
+                  breakdown={quoted?.quote?.breakdown}
                 />
               )}
-              {crew && crewOffer && offer && (
+              {crew && !crewOffer && <ActivityIndicator color={colors.primary} />}
+              {crew && crewOffer && quotedTotal !== undefined && (
                 <>
                   <Text style={styles.crewName}>{crew.name}</Text>
                   <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={crewOffer} />
                   <View style={styles.total}>
                     <Text style={styles.totalText}>{t('BookTrip.total')}</Text>
-                    <Text style={styles.totalText}>{formatCurrency(offer.total + crewOffer.total)}</Text>
+                    <Text style={styles.totalText}>{formatCurrency(quotedTotal)}</Text>
                   </View>
                 </>
               )}
@@ -231,14 +252,14 @@ export default function BookScreen() {
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failure ? [failureMessage(failure)] : []} />
+        <Alert tone="error" messages={notice ? [notice] : []} />
         <Button
           label={t(`${texts}.submit`)}
           disabled={
-            !overview?.offer ||
+            !quoted?.offer ||
             unavailable ||
-            (skipper && !overview.requestParams.departure) ||
-            (!!chosenCrew && !crewOptions.items) ||
+            (skipper && !overview?.requestParams.departure) ||
+            (!!crew && !crewOffer) ||
             !!meInfo?.isOwner ||
             sending
           }

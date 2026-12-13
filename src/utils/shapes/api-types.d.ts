@@ -2062,6 +2062,7 @@ export interface paths {
                     to: string;
                     guests?: number;
                     departure?: string;
+                    skipper?: number;
                     locale?: string;
                 };
                 header?: never;
@@ -5850,6 +5851,7 @@ export interface components {
         /** @enum {string} */
         Action: "LINK" | "CREATE" | "EXCLUDE";
         AdminBookingResponse: {
+            actions: components["schemas"]["BookingAction"][];
             bookStatus?: components["schemas"]["BookStatus"];
             booksWithSupplier?: boolean;
             breakdown?: components["schemas"]["PriceBreakdown"];
@@ -6153,7 +6155,7 @@ export interface components {
         /** @enum {string} */
         BookStatus: "APPROVAL_PENDING" | "APPROVED" | "REJECTED" | "CANCELED";
         /** @enum {string} */
-        BookingAction: "PAY" | "APPROVE" | "REJECT" | "CANCEL" | "REVIEW";
+        BookingAction: "PAY" | "APPROVE" | "REJECT" | "CANCEL" | "REVIEW" | "SUPPLIER_CHECK" | "ACKNOWLEDGE_CANCELLATION";
         /** @enum {string} */
         BookingConfirmation: "PENDING" | "CONFIRMED" | "FAILED" | "CANCELED";
         BookingDetailsResponse: {
@@ -6202,6 +6204,7 @@ export interface components {
             quote?: components["schemas"]["QuoteResponse"];
             requestParams: components["schemas"]["OverviewParams"];
             requireApproval?: boolean;
+            skipperOffer?: components["schemas"]["OfferResponse"];
         };
         BookingRef: {
             /** Format: int64 */
@@ -6688,6 +6691,11 @@ export interface components {
         ImportScopeKind: "CATALOGUE" | "FLEET" | "OCCUPANCY";
         /** @enum {string} */
         ImportTrigger: "MANUAL" | "SCHEDULED" | "REPROCESS";
+        IndicativeStayResponse: {
+            /** Format: int64 */
+            nights: number;
+            offer: components["schemas"]["OfferResponse"];
+        };
         JWTToken: {
             access_token: string;
             id_token?: components["schemas"]["IdToken"];
@@ -6953,7 +6961,7 @@ export interface components {
             uploadType: components["schemas"]["UploadType"];
         };
         /** @enum {string} */
-        PriceBasis: "TRIP" | "FROM_PER_DAY" | "FROM_PER_WEEK";
+        PriceBasis: "TRIP" | "FROM_PER_DAY" | "FROM_PER_WEEK" | "FROM_PER_WEEK_EQUIVALENT";
         PriceBreakdown: {
             atBase: components["schemas"]["Extra"][];
             /** Format: int32 */
@@ -7563,6 +7571,7 @@ export interface components {
             name: string;
             offer: components["schemas"]["OfferResponse"];
             priceBasis: components["schemas"]["PriceBasis"];
+            stay?: components["schemas"]["IndicativeStayResponse"];
         };
         YachtTeaserResponse: {
             /** Format: int64 */
@@ -7679,6 +7688,7 @@ export type ImportOutcome = components['schemas']['ImportOutcome'];
 export type ImportRunResponse = components['schemas']['ImportRunResponse'];
 export type ImportScopeKind = components['schemas']['ImportScopeKind'];
 export type ImportTrigger = components['schemas']['ImportTrigger'];
+export type IndicativeStayResponse = components['schemas']['IndicativeStayResponse'];
 export type JwtToken = components['schemas']['JWTToken'];
 export type JwtRequestDto = components['schemas']['JwtRequestDto'];
 export type Language = components['schemas']['Language'];

@@ -57,6 +57,7 @@ const Choice = ({
 const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Props) => {
   const { t } = useI18n();
   const { items, error, retry, loadMore, loadingMore, hasMore } = skippers;
+  const rows = items && selected && !items.some(skipper => skipper.id === selected.id) ? [selected, ...items] : items;
   return (
     <ProductSection title={t('SkipperPicker.title')}>
       {!items && !error && <ActivityIndicator color={colors.primary} />}
@@ -71,7 +72,7 @@ const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Pr
           <Choice label={t('SkipperPicker.without')} checked={!selected} disabled={disabled} onPress={() => onSelect(undefined)}>
             <Text style={styles.name}>{t('SkipperPicker.without')}</Text>
           </Choice>
-          {items.map(skipper => {
+          {rows?.map(skipper => {
             const offer = offerInEuros(skipper.offer);
             return (
               <Choice

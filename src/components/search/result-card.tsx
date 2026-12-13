@@ -14,10 +14,11 @@ type Props = {
   details?: string;
   offer?: OfferDef | null;
   priceBasis?: Api.PriceBasis;
+  stay?: { nights: number; offer: OfferDef | null };
   onPress: () => void;
 };
 
-const ResultCard = ({ product, photo, name, details, offer, priceBasis = 'TRIP', onPress }: Props) => {
+const ResultCard = ({ product, photo, name, details, offer, priceBasis = 'TRIP', stay, onPress }: Props) => {
   const { t } = useI18n();
   const Placeholder = product === 'SKIPPER' ? CircleUser : Sailboat;
   return (
@@ -46,6 +47,11 @@ const ResultCard = ({ product, photo, name, details, offer, priceBasis = 'TRIP',
             {priceBasis !== 'TRIP' && <Text style={styles.details}>{t('public.search.tile.from')}</Text>}
             <Text style={styles.total}>{formatCurrency(offer.total)}</Text>
             <Text style={styles.details}>{t(`public.search.tile.basis.${priceBasis}`)}</Text>
+            {stay?.offer && (
+              <Text style={styles.details}>
+                {t('public.search.tile.stay', { smart_count: stay.nights, total: formatCurrency(stay.offer.total) })}
+              </Text>
+            )}
           </View>
         )}
       </View>

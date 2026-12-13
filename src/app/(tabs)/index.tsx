@@ -32,6 +32,7 @@ type Card = {
   details?: string;
   offer: OfferDef | null;
   priceBasis?: Api.PriceBasis;
+  stay?: { nights: number; offer: OfferDef | null };
   onPress: () => void;
 };
 
@@ -102,6 +103,7 @@ export default function ExploreScreen() {
           .join(' · '),
         offer: offerInEuros(item.offer),
         priceBasis: item.priceBasis,
+        stay: item.stay && { nights: item.stay.nights, offer: offerInEuros(item.stay.offer) },
         onPress: () =>
           router.push({
             pathname: '/yachts/[id]',
