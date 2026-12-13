@@ -85,9 +85,10 @@ export default function BookScreen() {
   const crewOffer = crew ? offerInEuros(quoted?.skipperOffer) : undefined;
   const quotedTotal = offer ? offer.total + (crewOffer?.total ?? 0) : undefined;
   const quoteKey = String(crew?.id);
-  const [consented, setConsented] = useState<{ key: string; total?: number; quote?: string; terms: boolean }>();
-  if (quoted?.quote && consented?.key !== quoteKey) {
-    setConsented({ key: quoteKey, total: quotedTotal, quote: quoted.quote.id, terms: false });
+  const [consents, setConsents] = useState<Record<string, { total?: number; quote?: string; terms: boolean }>>({});
+  const consented = consents[quoteKey];
+  if (quoted?.quote && !consented) {
+    setConsents({ ...consents, [quoteKey]: { total: quotedTotal, quote: quoted.quote.id, terms: false } });
   }
   const texts = overview?.requireApproval === false && !crew ? 'BookInstant' : 'BookRequest';
   const explanation = crew ? 'BookTrip' : texts;
@@ -114,7 +115,7 @@ export default function BookScreen() {
   }
 
   function changeNotice() {
-    if (consented?.key !== quoteKey || quotedTotal === undefined || quoted?.quote?.id === consented.quote) return undefined;
+    if (!consented || quotedTotal === undefined || quoted?.quote?.id === consented.quote) return undefined;
     if (consented.total !== undefined && consented.total !== quotedTotal) {
       return t('BookRequest.priceChanged', { before: formatCurrency(consented.total), after: formatCurrency(quotedTotal) });
     }
@@ -138,7 +139,7 @@ export default function BookScreen() {
     if (!quoted?.offer || !from || !to) return;
     setSending(true);
     setFailure(undefined);
-    setConsented({ key: quoteKey, total: quotedTotal, quote: quoted.quote?.id, terms: false });
+    setConsents({ ...consents, [quoteKey]: { total: quotedTotal, quote: quoted.quote?.id, terms: false } });
     try {
       const next = await send(departureRef, quoted.quote?.id);
       refreshTrips();
@@ -154,7 +155,7 @@ export default function BookScreen() {
         error instanceof ApiError && typeof error.data === 'object' && error.data && 'message' in error.data
           ? error.data.message
           : undefined;
-      setConsented(agreed => agreed && { ...agreed, terms: reason === 'quote.changed' });
+      setConsents(all => (all[quoteKey] ? { ...all, [quoteKey]: { ...all[quoteKey], terms: reason === 'quote.changed' } } : all));
       if (crew && error instanceof ApiError && error.status < 500) crewOptions.retry();
       setSending(false);
       await (crew ? tripOverview.mutate() : mutate());
