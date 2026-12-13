@@ -136,12 +136,13 @@ def type_text(selector, text, timeout=20.0, one_by_one=False):
     time.sleep(0.5)
     until = time.time() + 5
     deleted, unchanged = None, 0
+    # Android 13 and older report an empty field's placeholder as its text and give no hint attribute,
+    # so there text that two delete rounds a second apart leave as it was is taken for the placeholder
+    shows_placeholder_as_text = int(adb('shell', 'getprop', 'ro.build.version.sdk').strip()) <= 33
     while True:
         left = node.get('text', '')
         unchanged = unchanged + 1 if left == deleted else 0
-        # Android 13 and older report an empty field's placeholder as its text and give no hint attribute,
-        # so text that two delete rounds a second apart leave as it was is the placeholder
-        if left in ('', node.get('hint', '')) or unchanged == 2:
+        if left in ('', node.get('hint', '')) or (shows_placeholder_as_text and unchanged == 2):
             break
         if time.time() >= until:
             raise SystemExit(f'ui: {selector} still holds {left!r} after clearing it (screen tree: {STATE_DIR}/ui-last.xml)')
