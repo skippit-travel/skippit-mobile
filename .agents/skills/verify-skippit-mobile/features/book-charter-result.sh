@@ -11,7 +11,6 @@ admin=verify-fixture-admin@example.com
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
 export LC_ALL=C
 
-money() { python3 -I -c 'import sys; print(f"€{int(sys.argv[1]) / 100:,.2f}")' "$1"; }
 overview() { api.sh --as "$client" GET "/api/bookings/overview?product=$breeze&from=2027-06-05&to=2027-06-12&guests=4"; }
 
 cleanup() {
@@ -31,7 +30,6 @@ if [[ -z $breeze ]]; then
 fi
 test -n "$breeze"
 overview > "$EVIDENCE/overview.json"
-link="book/yachts/$breeze?from=2027-06-05&to=2027-06-12&guests=4"
 
 booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$breeze" --arg q "$(jq -er .quote.id "$EVIDENCE/overview.json")" '{product: $p, from: "2027-06-05", to: "2027-06-12", guests: 4, quote: $q}')" | jq -er .bookingId)
 

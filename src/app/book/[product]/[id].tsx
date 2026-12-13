@@ -99,9 +99,9 @@ export default function BookScreen() {
           ? error.data.message
           : undefined;
       setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
+      setSending(false);
       await mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
-      setSending(false);
     }
   }
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # seed.sh: give the run its baseline reference data, which a fresh backend lacks and the company form, the listing wizard
 # and search need: the admin account verify-fixture-admin@example.com and high-season dates in the admin settings,
-# without which POST /api/bookings answers 500. The Nausys import resolves the stub's Alimos Marina to the seeded one by name. The backend's migrations seed Greece (market open) with its regions,
-# destinations and marinas, among them Attica > Lavrio > Olympic Marina, which the helpers use. Idempotent: rows that
+# without which POST /api/bookings answers 500. The backend's migrations seed Greece (market open) with its regions,
+# destinations and marinas, among them Attica > Lavrio > Olympic Marina, which the helpers use, and Alimos Marina, to
+# which the Nausys import resolves the stub's marina by name. Idempotent: rows that
 # exist are kept. Copied from skippit-web's verify skill. launch.sh runs it on every up; recipes may read these rows but never change or delete them.
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"

@@ -36,16 +36,17 @@ export default function BookSuccessScreen() {
     );
   }
 
+  const failed = booking.confirmation === 'FAILED' || booking.confirmation === 'CANCELED';
   const successTexts = () => {
-    if (booking.confirmation === 'FAILED' || booking.confirmation === 'CANCELED') return 'BookSuccess.failed';
+    if (failed) return 'BookSuccess.failed';
     if (booking.bookStatus !== 'APPROVED') return 'BookSuccess';
     return booking.confirmation === 'PENDING' ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
   };
   const texts = successTexts();
-  const Icon = texts === 'BookSuccess.failed' ? CircleAlert : CircleCheck;
+  const Icon = failed ? CircleAlert : CircleCheck;
   return (
     <View style={styles.screen}>
-      <Icon size={48} color={texts === 'BookSuccess.failed' ? colors.danger : colors.primary} />
+      <Icon size={48} color={failed ? colors.danger : colors.primary} />
       <Heading>{t(`${texts}.title`)}</Heading>
       <Paragraph>{t(`${texts}.description`)}</Paragraph>
       <View style={styles.summary}>
