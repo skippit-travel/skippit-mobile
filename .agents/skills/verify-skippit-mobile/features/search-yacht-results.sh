@@ -80,7 +80,7 @@ ui.sh tap 'desc=Fewer guests'
 ui.sh wait 'desc=2 guests' > /dev/null
 fault.sh start GET "/api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=1" 500
 ui.sh fling 8
-ui.sh scroll 'text=Something went wrong. Please try again.' 6 > /dev/null
+ui.sh scroll 'text=Something went wrong. Please try again.' 14 > /dev/null
 ui.sh scroll 'text=Try again' 4 > /dev/null
 ui.sh tap 'text=Try again'
 ui.sh scroll "desc=$last" 10 > /dev/null

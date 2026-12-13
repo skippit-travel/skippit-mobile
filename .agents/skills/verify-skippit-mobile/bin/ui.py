@@ -135,14 +135,18 @@ def type_text(selector, text, timeout=20.0, one_by_one=False):
         time.sleep(0.2)
     time.sleep(0.5)
     until = time.time() + 5
-    deleted = None
+    deleted, unchanged = None, 0
     while True:
         left = node.get('text', '')
-        # Android 13 and older report an empty field's placeholder as its text and give no hint attribute
-        if left in ('', node.get('hint', ''), deleted):
+        unchanged = unchanged + 1 if left == deleted else 0
+        # Android 13 and older report an empty field's placeholder as its text and give no hint attribute,
+        # so text that two delete rounds a second apart leave as it was is the placeholder
+        if left in ('', node.get('hint', '')) or unchanged == 2:
             break
         if time.time() >= until:
             raise SystemExit(f'ui: {selector} still holds {left!r} after clearing it (screen tree: {STATE_DIR}/ui-last.xml)')
+        if unchanged:
+            time.sleep(1)
         adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', *(['KEYCODE_DEL'] * len(left)))
         deleted = left
         node = wait(selector, timeout)
