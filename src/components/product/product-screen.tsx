@@ -184,9 +184,8 @@ const ProductScreen = ({
           selected={departure}
           onClose={() => setSheet(null)}
           onChange={value => {
-            if (value && value !== departure) {
-              router.setParams(skipper ? { departure: value } : { departure: value, from: undefined, to: undefined });
-            }
+            if (skipper) router.setParams({ departure: value ?? undefined });
+            else if (value && value !== departure) router.setParams({ departure: value, from: undefined, to: undefined });
             setSheet(null);
           }}
         />

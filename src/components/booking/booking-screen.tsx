@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
-import { refreshBooking } from '@/actions/refresh';
+import { refreshBooking, refreshTrip } from '@/actions/refresh';
 import BookingBadges from '@/components/booking/booking-badges';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
 import CompanionBooking from '@/components/booking/companion-booking';
@@ -32,7 +32,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
   async function onRefresh() {
     setRefreshing(true);
     try {
-      await refreshBooking(id);
+      await (booking ? refreshTrip(booking) : refreshBooking(id));
     } finally {
       setRefreshing(false);
     }
