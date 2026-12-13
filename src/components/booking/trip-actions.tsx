@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
-import { refreshBooking } from '@/actions/refresh';
+import { refreshTrip } from '@/actions/refresh';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import useSaving from '@/hooks/use-saving';
@@ -16,7 +16,6 @@ const TripActions = ({ booking }: { booking: BookingDef }) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
   const id = String(booking.id);
-  const refreshTrip = () => Promise.all([refreshBooking(id), booking.companion && refreshBooking(String(booking.companion.id))]);
   const allows = (action: 'PAY' | 'CANCEL') => !!booking.actions?.includes(action);
   if (!allows('PAY') && !allows('CANCEL') && !error) return null;
 
@@ -46,7 +45,7 @@ const TripActions = ({ booking }: { booking: BookingDef }) => {
           disabled={saving}
           onPress={() =>
             confirm(cancelMessage(), t('CancelBooking.cancel'), () =>
-              save(() => api.put(paths.bookingCancel(id)).finally(refreshTrip), 'CancelBooking.failed')
+              save(() => api.put(paths.bookingCancel(id)).finally(() => refreshTrip(booking)), 'CancelBooking.failed')
             )
           }
         />
