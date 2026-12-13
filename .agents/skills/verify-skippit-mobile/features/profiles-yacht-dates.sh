@@ -1,0 +1,57 @@
+# A yacht's profile without coordinates or dates, a failed price for new dates, and the way to booking.
+# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
+# covers: /yachts/[id], /book/[product]/[id]
+# expects: a departure without coordinates shows no Location section, only its name under the yacht's (yachts/[id].tsx: YachtProfileScreen) -> Add dates
+# expects: a failed price for new dates says something went wrong and keeps Request to book disabled, and Try again checks again (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Price check fails
+# expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
+# expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
+
+y=verify-profiles-yacht-dates
+export LC_ALL=C
+from=$(date -d '+42 days' +%F)
+to=$(date -d '+45 days' +%F)
+range() { echo "$(date -d "$1" '+%-d %b') – $(date -d "$2" '+%-d %b')"; }
+
+cleanup() {
+  fault.sh stop
+  yacht.sh delete "$y" > /dev/null || true
+}
+
+id=$(yacht.sh create "$y" --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" | jq -er .yachtId)
+api.sh GET "/api/product/yachts/$id" | tee "$EVIDENCE/yacht.json" | jq -e '.departures[0].departure | .name == "Olympic Marina" and .latitude == null' > /dev/null
+
+step "Price check fails" "Open the yacht with dates, then pick other dates while their price fails once; Something went wrong shows, Request to book stays disabled, and Try again shows the price."
+app.sh reset
+app.sh open "yachts/$id?from=$from&to=$to"
+ui.sh wait "text=$(range "$from" "$to")" > /dev/null
+fault.sh start GET "/api/product/yachts/$id?from=$(date -d '+50 days' +%F)" 500
+ui.sh scroll 'desc=Check-in' > /dev/null
+ui.sh tap 'desc=Check-in'
+ui.sh wait 'text=Choose your dates' > /dev/null
+dates.sh "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)"
+ui.sh tap 'desc=Done'
+ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh shot "$EVIDENCE/check-failed.png"
+ui.sh tap 'text=Try again'
+ui.sh wait "text=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")" > /dev/null
+fault.sh stop
+
+step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, without dates; there is no Location section, and the bar offers Add dates, which opens the calendar."
+app.sh open "yachts/$id"
+ui.sh wait 'text=Add dates' > /dev/null
+ui.sh scroll 'text=Olympic Marina, Lavrio, Attica, Greece' 8 up > /dev/null
+ui.sh scroll 'text=Specifications' > /dev/null
+ui.sh gone 'text=Location' > /dev/null
+ui.sh scroll 'text=Add dates' 8 up > /dev/null
+test "$(ui.sh enabled 'desc=Request to book')" = false
+ui.sh tap 'text=Add dates'
+ui.sh wait 'text=Choose your dates' > /dev/null
+ui.sh tap 'desc=Close'
+
+step "Request to book" "Open the yacht with dates and two guests and tap Request to book; the booking step asks to log in."
+app.sh open "yachts/$id?from=$from&to=$to&guests=2"
+ui.sh wait "text=$(range "$from" "$to")" > /dev/null
+ui.sh tap 'desc=Request to book'
+ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' 'desc=Log in' > /dev/null
+ui.sh shot "$EVIDENCE/book.png"

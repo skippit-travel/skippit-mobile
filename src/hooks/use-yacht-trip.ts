@@ -49,7 +49,7 @@ export default function useYachtTrip({ id, from, to, guests, departure }: Params
     availability: {
       isDayDisabled,
       onDraftChange: setDraft,
-      offer: dated && yacht && !checking ? offerInEuros(trip?.offer) : undefined,
+      offer: dated && yacht && !checking && !details.error ? offerInEuros(trip?.offer) : undefined,
       checking,
       checkFailed: dated && !!details.error && !!yacht,
       retryCheck: () => details.mutate(),
