@@ -28,7 +28,7 @@ const BusinessBookingCard = ({ booking }: { booking: BookingDef }) => {
           <Text numberOfLines={1} style={styles.details}>
             {booking.product.name}
           </Text>
-          <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
+          <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
         </View>
         <View style={styles.side}>
           <Text style={styles.total}>{formatCurrency(booking.offer.total / 100)}</Text>

@@ -30,7 +30,7 @@ const TripCard = ({ booking }: { booking: BookingDef }) => {
         <Text
           style={styles.details}
         >{`${formatTripDates(booking.from, booking.to)} · ${t('BusinessBookingTeaser.guests', { smart_count: booking.guests })}`}</Text>
-        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
+        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
       </View>
       <View style={styles.side}>
         <Text style={styles.total}>{formatCurrency(booking.offer.total / 100)}</Text>

@@ -74,7 +74,7 @@ ui.sh wait 'text=Your trip' 'text=1 day trip' > /dev/null
 
 step "Review yacht" "Open the yacht's booking step for three guests; it shows the trip from the yacht's marina, Olympic Marina, Lavrio, the yacht as Yacht and no message field."
 app.sh open "book/yachts/$yacht?from=2027-07-05&to=2027-07-08&guests=3"
-ui.sh wait 'text=Mon, 5 Jul 2027' 'text=Thu, 8 Jul 2027' 'text=3' 'text=Departure' 'text=Olympic Marina, Lavrio' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
+ui.sh wait 'text=Mon, 5 Jul 2027, 17:00' 'text=Thu, 8 Jul 2027, 09:00' 'text=3' 'text=Departure' 'text=Olympic Marina, Lavrio' "text=$s-yacht" 'text=Yacht' 'text=3 days trip' > /dev/null
 ui.sh gone 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/yacht.png"
 

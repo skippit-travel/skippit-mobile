@@ -50,7 +50,7 @@ ui.sh tap 'desc=Currently on trip'
 ui.sh wait "text=#${ids[2]}" > /dev/null
 test "$(ui.sh has "text=#${ids[1]}" && echo shown || echo absent)" = absent
 ui.sh shot "$EVIDENCE/on-trip.png"
-ui.sh swipe 'desc=Upcoming' left
+ui.sh swipe 'desc=Currently on trip' left
 ui.sh tap 'desc=All'
 ui.sh wait "text=#${ids[0]}" "text=#${ids[1]}" "text=#${ids[2]}" > /dev/null
 ui.sh shot "$EVIDENCE/all.png"

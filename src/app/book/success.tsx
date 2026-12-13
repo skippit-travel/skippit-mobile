@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CircleCheck } from 'lucide-react-native';
+import { CircleAlert, CircleCheck } from 'lucide-react-native';
 import useSWR from 'swr';
 import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
@@ -36,10 +36,17 @@ export default function BookSuccessScreen() {
     );
   }
 
-  const texts = booking.bookStatus === 'APPROVED' ? 'BookSuccess.confirmed' : 'BookSuccess';
+  const failed = booking.confirmation === 'FAILED' || booking.confirmation === 'CANCELED';
+  const successTexts = () => {
+    if (failed) return 'BookSuccess.failed';
+    if (booking.bookStatus !== 'APPROVED') return 'BookSuccess';
+    return booking.confirmation === 'PENDING' ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
+  };
+  const texts = successTexts();
+  const Icon = failed ? CircleAlert : CircleCheck;
   return (
     <View style={styles.screen}>
-      <CircleCheck size={48} color={colors.primary} />
+      <Icon size={48} color={failed ? colors.danger : colors.primary} />
       <Heading>{t(`${texts}.title`)}</Heading>
       <Paragraph>{t(`${texts}.description`)}</Paragraph>
       <View style={styles.summary}>
