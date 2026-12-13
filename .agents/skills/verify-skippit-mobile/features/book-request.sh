@@ -81,7 +81,7 @@ fault.sh start POST /api/bookings +12
 ui.sh tap 'desc=Request to book'
 ui.sh tap "desc=$name"
 adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Your trip' > /dev/null
+ui.sh scroll 'text=Your trip' 4 up > /dev/null
 ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
 ui.sh shot "$EVIDENCE/payment.png"
 booking=$(db.sh "select date_from::date || ' ' || date_to::date || ' ' || guests || ' ' || departure_fk || ' ' || book_status || ' ' || payment_status || ' ' || conversation_fk from skp_booking where product_fk = $id" | tee "$EVIDENCE/booking.txt")
