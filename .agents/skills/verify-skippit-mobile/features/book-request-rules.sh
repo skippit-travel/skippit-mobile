@@ -8,7 +8,7 @@
 # expects: a skipper booking link without a departure shows the price but keeps Request to book disabled (book/[product]/[id].tsx: BookScreen) -> Not available
 # expects: a price that fails to load says something went wrong, and Try again loads it (book/[product]/[id].tsx: BookScreen) -> Price fails
 # expects: a yacht request shows the yacht's departure marina, has no message field, and names the listing a Yacht (book/[product]/[id].tsx: BookScreen, product-summary.tsx: ProductSummary) -> Review yacht
-# expects: a yacht request with an expired price quote says the terms of the trip were updated (the total is unchanged), books nothing and loads a fresh quote (book/[product]/[id].tsx: onRequest) -> Quote changed
+# expects: a yacht request with an expired price quote says the trip's price or availability changed, books nothing and loads a fresh quote (book/[product]/[id].tsx: onRequest) -> Quote changed
 # expects: when payment is skipped, Request to book opens Request sent directly, and a yacht request sends no message but the overview's price quote (book/[product]/[id].tsx: onRequest) -> Skip payment
 # expects: a login link whose redirect is not an app path logs in and stays in the app (login.tsx: LoginScreen) -> Outside redirect
 
@@ -78,10 +78,10 @@ ui.sh wait 'text=Mon, 5 Jul 2027, 17:00' 'text=Thu, 8 Jul 2027, 09:00' 'text=3' 
 ui.sh gone 'desc=Message your skipper' > /dev/null
 ui.sh shot "$EVIDENCE/yacht.png"
 
-step "Quote changed" "The yacht's price quote expires while its booking step is open. Request to book says the terms of this trip were updated, books nothing and loads a fresh quote."
+step "Quote changed" "The yacht's price quote expires while its booking step is open. Request to book says the price or availability of this trip changed, books nothing and loads a fresh quote."
 db.sh "update skp_quote set expires_at = now() - interval '1 minute' where product_fk = $yacht" > /dev/null
 ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=The terms of this trip were updated. Check the details and book again to accept them.' > /dev/null
+ui.sh wait 'text=The price or availability of this trip changed. Check the updated details and try again.' > /dev/null
 ui.sh shot "$EVIDENCE/quote-changed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $yacht")" = 0
 wait_for 20 sh -c "test \"\$(db.sh \"select count(*) from skp_quote where product_fk = $yacht and expires_at > now()\")\" -gt 0"

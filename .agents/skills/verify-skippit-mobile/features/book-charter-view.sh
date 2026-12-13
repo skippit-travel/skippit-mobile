@@ -5,7 +5,7 @@
 # expects: the booking step of a supplier yacht shows check-in and check-out with the times of the quote (book/[product]/[id].tsx: BookScreen, date.ts: formatStayDay) -> Charter breakdown
 # expects: the price lists the trip's list price, the pay-now extras, the Skippit fees, the VAT and the total, then Included and Paid at the marina with the base extras and the refundable deposit (offer-breakdown.tsx: OfferBreakdown) -> Charter breakdown
 # expects: a supplier discount shows as a negative Discount row after the list price (offer-breakdown.tsx: OfferBreakdown) -> Discount row
-# expects: when the server answers 409 and the total is the same, the alert says the terms of this trip were updated (book/[product]/[id].tsx: failureMessage) -> Terms changed
+# expects: when the server answers 409 quote.changed and the total is the same, the alert says the terms of this trip were updated (book/[product]/[id].tsx: failureMessage, onRequest) -> Terms changed
 
 s=verify-book-charter-view
 client=$s-client@example.com
@@ -60,21 +60,13 @@ ui.sh wait 'text=7 days trip' 'text=Discount' "text=-$(money "$(jq .quote.breakd
 ui.sh shot "$EVIDENCE/discount.png"
 nausys-stub.sh post discount/0 > /dev/null
 
-step "Terms changed" "Send the request while the server answers 409 and the total stays the same; the alert says the terms of this trip were updated, and no booking is stored."
+step "Terms changed" "The yacht's terms change after the booking step loaded, at the same price. Request to book answers 409 quote.changed; the alert says the terms of this trip were updated, the total stays the same, and no booking is stored."
 app.sh restart
 app.sh open "$link"
 ui.sh wait 'text=7 days trip' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
-fault.sh start POST /api/bookings 409
+db.sh "update skp_yacht set terms_version = terms_version + 1 where id = $breeze" > /dev/null
 ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=The terms of this trip were updated. Check the details and book again to accept them.' > /dev/null
-test "$(db.sh "select count(*) from skp_booking where id in ($mine)")" = 0
-
-step "Terms changed" "Send the request while the server answers 409 and the total stays the same; the alert says the terms of this trip were updated, and no booking is stored."
-app.sh restart
-app.sh open "$link"
-ui.sh wait 'text=7 days trip' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
-fault.sh start POST /api/bookings 409
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=The terms of this trip were updated. Check the details and book again to accept them.' > /dev/null
+ui.sh wait 'text=The terms of this trip were updated. Check the details and book again to accept them.' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
+ui.sh shot "$EVIDENCE/terms-changed.png"
 test "$(db.sh "select count(*) from skp_booking where id in ($mine)")" = 0
 

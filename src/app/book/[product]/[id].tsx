@@ -54,7 +54,7 @@ export default function BookScreen() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
-  const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string }>();
+  const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string; terms: boolean }>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
@@ -64,8 +64,10 @@ export default function BookScreen() {
     if (kind === 'failed') return t(`${texts}.failed`);
     if (kind === 'unconfirmed') return t('app.book.unconfirmed');
     if (!changedFrom || !offer || overview?.quote?.id === changedFrom.quote) return t('BookRequest.quoteChanged');
-    if (changedFrom.total === undefined || changedFrom.total === offer.total) return t('BookRequest.termsChanged');
-    return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom.total), after: formatCurrency(offer.total) });
+    if (changedFrom.total !== undefined && changedFrom.total !== offer.total) {
+      return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom.total), after: formatCurrency(offer.total) });
+    }
+    return t(changedFrom.terms ? 'BookRequest.termsChanged' : 'BookRequest.quoteChanged');
   }
 
   async function onRequest() {
@@ -92,8 +94,12 @@ export default function BookScreen() {
       refreshTrips();
       refreshConversations();
       refreshAvailability(id);
-      setChangedFrom({ total: offer?.total, quote: overview.quote?.id });
-      mutate();
+      const reason =
+        error instanceof ApiError && typeof error.data === 'object' && error.data && 'message' in error.data
+          ? error.data.message
+          : undefined;
+      setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
+      await mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
       setSending(false);
     }

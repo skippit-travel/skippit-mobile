@@ -26,10 +26,13 @@ type Props = { bookStatus: BookStatus; paymentStatus: PaymentStatus; confirmatio
 
 const BookingBadges = ({ bookStatus, paymentStatus, confirmation }: Props) => {
   const { t } = useI18n();
+  const waitsOnClosedBooking = confirmation === 'PENDING' && (bookStatus === 'CANCELED' || bookStatus === 'REJECTED');
   const badges = [
     { key: bookStatus, tone: tones[bookStatus] },
     { key: paymentStatus, tone: tones[paymentStatus] },
-    ...(confirmation ? [{ key: `BookingConfirmation.${confirmation}`, tone: confirmationTones[confirmation] }] : []),
+    ...(confirmation && !waitsOnClosedBooking
+      ? [{ key: `BookingConfirmation.${confirmation}`, tone: confirmationTones[confirmation] }]
+      : []),
   ];
   return (
     <View style={styles.badges}>
