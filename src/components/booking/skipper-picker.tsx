@@ -73,7 +73,7 @@ const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Pr
             <Text style={styles.name}>{t('SkipperPicker.without')}</Text>
           </Choice>
           {rows?.map(skipper => {
-            const offer = offerInEuros(skipper.offer);
+            const offer = offerInEuros((selected?.id === skipper.id ? selected : skipper).offer);
             return (
               <Choice
                 key={skipper.id}

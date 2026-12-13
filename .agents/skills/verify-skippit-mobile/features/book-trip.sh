@@ -5,7 +5,7 @@
 # expects: choosing a skipper adds the skipper's price, the trip total of both and the paired explanation (book/[product]/[id].tsx: BookScreen) -> Choose a skipper
 # expects: the trip's prices come from one server quote of the yacht and the chosen skipper (book/[product]/[id].tsx: BookScreen) -> Choose a skipper, Price changes
 # expects: a trip quote with no answer keeps the chosen skipper with Request to book off, says so and offers Try again, which fetches the quote again, so a retry cannot book the yacht alone (book/[product]/[id].tsx: BookScreen, isRefused) -> Choose a skipper
-# expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice) -> Price changes, Send the trip
+# expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, also in the chosen skipper's row, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice; skipper-picker.tsx: SkipperPicker) -> Price changes, Send the trip
 # expects: Request to book sends one trip request that stores both bookings, and opens the yacht's payment first (book/[product]/[id].tsx: send) -> Send the trip
 
 s=verify-book-trip
@@ -14,6 +14,7 @@ from=2027-07-10
 to=2027-07-13
 export LC_ALL=C
 money() { python3 -I -c 'import sys; print(f"€{int(sys.argv[1]) / 100:,.2f}")' "$1"; }
+row_texts() { ui.sh dump "$EVIDENCE/$1.xml" > /dev/null; python3 -I -c 'import sys, xml.etree.ElementTree as E; [print(t.get("text")) for n in E.parse(sys.argv[1]).iter("node") if n.get("content-desc") == sys.argv[2] for t in n.iter("node") if t.get("text")]' "$EVIDENCE/$1.xml" "$2"; }
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
 
 cleanup() {
@@ -62,7 +63,7 @@ test "$(ui.sh checked "desc=$skipper_name")" = true
 ui.sh shot "$EVIDENCE/trip-total.png"
 ui.sh scroll 'text=Your trip is confirmed once the charter company and the skipper both accept, within 24 hours.' > /dev/null
 
-step "Price changes" "The skipper raises their days by 20 €. Choosing No skipper and the skipper again fetches the trip's quote again, and the page shows the trip total going up before any request. The skipper raises them again: Request to book is refused, nothing is booked, and the page shows the next total."
+step "Price changes" "The skipper raises their days by 20 €. Choosing No skipper and the skipper again fetches the trip's quote again, and the page shows the trip total going up before any request, with the skipper's new price in their row. The skipper raises them again: Request to book is refused, nothing is booked, and the page shows the next total."
 raise() { db.sh "update skp_availability_date set amount = amount + 2000 where date between '$from' and '2027-07-12' and availability_fk = (select id from skp_availability where product_fk = $skipper)" > /dev/null; }
 quoted() { api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina&skipper=$skipper" | jq -er '.offer.total + .skipperOffer.total'; }
 first=$((yacht_total + skipper_total))
@@ -75,6 +76,8 @@ ui.sh tap 'desc=No skipper'
 ui.sh tap "desc=$skipper_name"
 ui.sh wait "text=The price changed from $(money "$first") to $(money "$second"). Check the updated details and book again to accept them." 30 > /dev/null
 ui.sh shot "$EVIDENCE/price-refreshed.png"
+skipper_quoted=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina&skipper=$skipper" | jq -er '.skipperOffer.total')
+row_texts picker-refreshed "$skipper_name" | grep -qxF "$(money "$skipper_quoted")"
 raise
 third=$(quoted)
 fault.sh start

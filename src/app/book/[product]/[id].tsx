@@ -236,7 +236,7 @@ export default function BookScreen() {
               <SkipperPicker
                 departure={overview.requestParams.departure}
                 skippers={crewOptions}
-                selected={crew}
+                selected={crew && quoted?.skipperOffer ? { ...crew, offer: quoted.skipperOffer } : crew}
                 disabled={sending}
                 onSelect={setCrew}
               />
