@@ -38,12 +38,17 @@ ui.sh tap 'text=Try again'
 ui.sh wait "text=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")" > /dev/null
 fault.sh stop
 
-step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, from a link whose return is before its arrival and whose guests are abc; the details are asked without them, there is no Location section, and the bar offers Add dates, which opens the calendar."
+step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, from a link whose return is before its arrival and whose guests are abc, then from one whose arrival is a day that does not exist; the details are asked without them, there is no Location section, and the bar offers Add dates, which opens the calendar."
 fault.sh start
 app.sh open "yachts/$id?from=$to&to=$from&guests=abc"
 ui.sh wait 'text=Add dates' > /dev/null
 fault.sh log | tee "$EVIDENCE/bad-link.log" | grep -q "GET /api/product/yachts/$id -> 200"
 test "$(grep -c "GET /api/product/yachts/$id?" "$EVIDENCE/bad-link.log" || true)" = 0
+fault.sh start
+app.sh open "yachts/$id?from=2027-02-31&to=2027-03-02"
+ui.sh wait 'text=Add dates' > /dev/null
+fault.sh log > "$EVIDENCE/no-such-day.log"
+test "$(grep -c "2027-02-31" "$EVIDENCE/no-such-day.log" || true)" = 0
 ui.sh scroll 'text=Olympic Marina, Lavrio, Attica, Greece' 8 up > /dev/null
 ui.sh scroll 'text=Specifications' > /dev/null
 ui.sh gone 'text=Location' > /dev/null

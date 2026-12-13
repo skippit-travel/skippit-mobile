@@ -105,6 +105,11 @@ function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentPar
       <View style={styles.header}>
         <Heading>{t(skipperBookingId ? 'BankPage.title.yacht' : yachtBookingId ? 'BankPage.title.skipper' : 'BankPage.title')}</Heading>
         <Alert tone="error" messages={failure ? [t(`BankPage.${failure}`)] : []} />
+        {failure === 'notPayable' && (
+          <TextLink onPress={() => router.replace({ pathname: '/trips/[id]', params: { id: yachtBookingId ?? bookingId } })}>
+            {t('BookSuccess.view')}
+          </TextLink>
+        )}
       </View>
       {unavailable && (
         <View style={styles.unavailable}>

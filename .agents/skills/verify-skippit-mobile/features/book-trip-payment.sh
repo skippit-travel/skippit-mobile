@@ -3,6 +3,7 @@
 # covers: /payments/bank, /book/success
 # expects: paying the yacht of a trip opens the skipper's payment, each titled with its place in the two (bank.tsx: PaymentForm, PaymentScreen) -> Pay the yacht
 # expects: paying the skipper shows Request sent with both bookings, the paired reply text and no single amount, and both payments are authorized (bank.tsx: PaymentForm, success.tsx: BookSuccessScreen) -> Pay the skipper
+# expects: a payment that can no longer be made offers View your trip, which opens the yacht's trip (bank.tsx: PaymentForm) -> Pay again
 
 s=verify-book-trip-payment
 export LC_ALL=C
@@ -56,3 +57,13 @@ ui.sh shot "$EVIDENCE/trip-sent.png"
 for id in "$yacht_booking" "$skipper_booking"; do
   api.sh --as "$client" GET "/api/bookings/$id" | tee "$EVIDENCE/booking-$id.json" | jq -e '.bookStatus == "APPROVAL_PENDING" and (.actions | index("PAY") | not)' > /dev/null
 done
+
+step "Pay again" "Open the skipper's payment again once it is paid and pay; the screen says the booking can no longer be paid, and View your trip opens the yacht's booking."
+app.sh open "payments/bank?bookingId=$skipper_booking&yachtBookingId=$yacht_booking"
+ui.sh wait 'text=Payment 2 of 2: the skipper' > /dev/null
+card.sh 4111111111111111
+ui.sh tap 'desc=Pay now'
+ui.sh wait 'text=This booking already has a payment or can no longer be paid. Check it in your trips.' 30 > /dev/null
+ui.sh tap 'text=View your trip'
+ui.sh wait "text=Booking #$yacht_booking" > /dev/null
+ui.sh shot "$EVIDENCE/not-payable-trip.png"

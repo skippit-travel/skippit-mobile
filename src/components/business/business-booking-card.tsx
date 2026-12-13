@@ -41,7 +41,7 @@ const BusinessBookingCard = ({ booking }: { booking: BookingDef }) => {
           <Text style={styles.details}>{`#${booking.id}`}</Text>
         </View>
       </Pressable>
-      {booking.actions?.includes('APPROVE') && <BookingActions booking={booking} />}
+      {(booking.actions?.includes('APPROVE') || booking.actions?.includes('REJECT')) && <BookingActions booking={booking} />}
     </View>
   );
 };

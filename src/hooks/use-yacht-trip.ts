@@ -15,7 +15,8 @@ const uniquePoints = (yacht?: YachtDef) =>
     []
   );
 
-const isDay = (value?: string): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const isDay = (value?: string): value is string =>
+  !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
 export default function useYachtTrip({ id, from, to, guests, departure }: Params) {
   const dated = isDay(from) && isDay(to) && from <= to;
