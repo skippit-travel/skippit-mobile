@@ -30,8 +30,7 @@ export default function useYachtTrip({ id, from, to, guests, departure }: Params
     error: calendarError,
     mutate: reloadCalendar,
   } = useSWR<Api.YachtCalendarResponse>(
-    point ? [paths.productYachtCalendar(id), { departure: point.ref, ...(choosingReturn ? { from: draft[0] } : {}) }] : null,
-    { keepPreviousData: true }
+    point ? [paths.productYachtCalendar(id), { departure: point.ref, ...(choosingReturn ? { from: draft[0] } : {}) }] : null
   );
   const schedules = yacht?.departures.filter(item => item.departure.ref === point?.ref) ?? [];
   const trip = yacht?.trips?.find(item => item.departure.ref === point?.ref);
