@@ -29,6 +29,8 @@ import type { BookingOverviewDef, CreatedBookingDef } from '@/utils/shapes/booki
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type * as Api from '@/utils/shapes/api-types';
 
+const isRefused = (error: Error) => error instanceof ApiError && error.status < 500;
+
 type Params = { product: string; id: string; from?: string; to?: string; guests?: string; departure?: string };
 
 function screenHref({ product, id, ...query }: Params) {
@@ -54,7 +56,7 @@ export default function BookScreen() {
   );
   const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
-  const [chosenCrew, setCrew] = useState<SkipperTeaserDef>();
+  const [crew, setCrew] = useState<SkipperTeaserDef>();
   const crewOptions = useEligibleSkippers(
     !skipper && overview?.offer ? id : undefined,
     overview?.requestParams.departure,
@@ -64,12 +66,16 @@ export default function BookScreen() {
   );
   const departureRef = overview?.requestParams.departure?.ref;
   const tripOverview = useSWR<BookingOverviewDef, Error>(
-    chosenCrew && departureRef
-      ? [paths.bookingsOverview, { product: id, from, to, guests, departure: departureRef, skipper: chosenCrew.id }]
-      : null,
-    { onError: () => crewOptions.retry() }
+    crew && departureRef ? [paths.bookingsOverview, { product: id, from, to, guests, departure: departureRef, skipper: crew.id }] : null,
+    {
+      shouldRetryOnError: error => !isRefused(error),
+      onError: error => {
+        if (!isRefused(error)) return;
+        setCrew(undefined);
+        crewOptions.retry();
+      },
+    }
   );
-  const crew = tripOverview.error ? undefined : chosenCrew;
   const quoted = crew ? tripOverview.data : overview;
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
