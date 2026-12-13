@@ -2,6 +2,7 @@
 # touches: src/components/search/filters-sheet.tsx src/hooks/use-search-options.ts src/utils/search.ts src/app/(tabs)/index.tsx
 # covers: /
 # expects: a ticked boat type is sent as its category id with the guests, and counts on the badge (search.ts: searchQuery, activeFilterCount) -> Boat type
+# expects: a minimum of 0 is no filter: it is not sent and not counted (search.ts: minimumOf) -> Boat type
 # expects: choosing dates turns the price into the trip total and clears a price set per week, keeping the other filters (index.tsx: chooseDates, search.ts: priceBasisOf) -> Price basis
 
 prefix=verify-search-filters-yacht
@@ -16,13 +17,14 @@ cleanup() {
 yacht.sh create "$prefix" > /dev/null
 sailing=$(api.sh GET /api/commons/yacht-categories | jq -er '.[] | select(.name == "Sailing yacht") | .id')
 
-step "Boat type" "Open Yachts and its Filters, tick Sailing yacht and set Max (€) to 500; the search sends one guest, the category and the maximum, and the badge counts 2."
+step "Boat type" "Open Yachts and its Filters, tick Sailing yacht, set Min (€) to 0 and Max (€) to 500; the search sends one guest, the category and the maximum but no minimum, and the badge counts 2."
 app.sh reset
 ui.sh tap 'desc=Yachts'
 fault.sh start
 ui.sh tap 'desc=Filters'
 ui.sh tap 'desc=Sailing yacht'
 ui.sh scroll 'desc=Max (€)' > /dev/null
+ui.sh type 'desc=Min (€)' 0
 ui.sh type 'desc=Max (€)' 500
 ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&categories=$sailing&priceTo=50000&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null

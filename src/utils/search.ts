@@ -46,6 +46,8 @@ const centsOf = (text: string) => {
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : undefined;
 };
 
+const minimumOf = (text: string) => centsOf(text) || undefined;
+
 export function searchQuery({ product, place, from, to, guests, filters }: SearchCriteria): Query {
   const skipper = product === 'SKIPPER';
   const dated = isDated(from, to);
@@ -59,7 +61,7 @@ export function searchQuery({ product, place, from, to, guests, filters }: Searc
     languages: skipper ? filters.languages : undefined,
     guests: skipper ? undefined : guests,
     categories: skipper ? undefined : filters.categories,
-    priceFrom: centsOf(filters.priceFrom),
+    priceFrom: minimumOf(filters.priceFrom),
     priceTo: centsOf(filters.priceTo),
   };
 }
@@ -69,7 +71,7 @@ export function activeFilterCount(filters: SearchFilters, product: Product) {
   return (
     Number(filters.sort !== SORT_DEFAULT) +
     productOnly +
-    Number(centsOf(filters.priceFrom) !== undefined) +
+    Number(minimumOf(filters.priceFrom) !== undefined) +
     Number(centsOf(filters.priceTo) !== undefined)
   );
 }

@@ -123,7 +123,7 @@ export default function BookScreen() {
           ? error.data.message
           : undefined;
       setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
-      if (crew) {
+      if (crew && error instanceof ApiError && error.status < 500) {
         setCrew(undefined);
         crewOptions.retry();
       }

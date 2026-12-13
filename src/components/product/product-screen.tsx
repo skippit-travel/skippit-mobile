@@ -166,7 +166,10 @@ const ProductScreen = ({
         value={[from ?? null, to ?? null]}
         isDayDisabled={isDayDisabled}
         onDraftChange={onDraftChange}
-        onClose={() => setSheet(null)}
+        onClose={() => {
+          onDraftChange?.([from ?? null, to ?? null]);
+          setSheet(null);
+        }}
         onApply={([nextFrom, nextTo]) => {
           router.setParams({ from: nextFrom ?? undefined, to: nextTo ?? undefined });
           setSheet(null);

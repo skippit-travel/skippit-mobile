@@ -103,7 +103,8 @@ const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Pr
             );
           })}
           {loadingMore && <ActivityIndicator color={colors.primary} />}
-          {hasMore && !loadingMore && <TextLink onPress={loadMore}>{t('SkipperPicker.more')}</TextLink>}
+          {error && <TextLink onPress={retry}>{t('app.retry')}</TextLink>}
+          {hasMore && !loadingMore && !error && <TextLink onPress={loadMore}>{t('SkipperPicker.more')}</TextLink>}
         </View>
       )}
     </ProductSection>
