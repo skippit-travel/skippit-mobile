@@ -3,6 +3,8 @@
 # covers: /book/[product]/[id], /payments/bank
 # expects: booking a yacht lists the skippers free on the dates at its departure, with No skipper chosen first (skipper-picker.tsx: SkipperPicker) -> Choose a skipper
 # expects: choosing a skipper adds the skipper's price, the trip total of both and the paired explanation (book/[product]/[id].tsx: BookScreen) -> Choose a skipper
+# expects: the trip's prices come from one server quote of the yacht and the chosen skipper (book/[product]/[id].tsx: BookScreen) -> Choose a skipper, Price changes
+# expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice) -> Price changes, Send the trip
 # expects: Request to book sends one trip request that stores both bookings, and opens the yacht's payment first (book/[product]/[id].tsx: send) -> Send the trip
 
 s=verify-book-trip
@@ -51,11 +53,34 @@ ui.sh wait "text=$(money $((yacht_total + skipper_total)))" > /dev/null
 ui.sh shot "$EVIDENCE/trip-total.png"
 ui.sh scroll 'text=Your trip is confirmed once the charter company and the skipper both accept, within 24 hours.' > /dev/null
 
-step "Send the trip" "Tap Request to book; one trip request stores the yacht and skipper bookings for the same dates, and the yacht's payment opens first."
+step "Price changes" "The skipper raises their days by 20 €. Choosing No skipper and the skipper again fetches the trip's quote again, and the page shows the trip total going up before any request. The skipper raises them again: Request to book is refused, nothing is booked, and the page shows the next total."
+raise() { db.sh "update skp_availability_date set amount = amount + 2000 where date between '$from' and '2027-07-12' and availability_fk = (select id from skp_availability where product_fk = $skipper)" > /dev/null; }
+quoted() { api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina&skipper=$skipper" | jq -er '.offer.total + .skipperOffer.total'; }
+first=$((yacht_total + skipper_total))
+test "$(quoted)" = "$first"
+raise
+second=$(quoted)
+test "$second" -gt "$first"
+ui.sh scroll 'desc=No skipper' 8 up > /dev/null
+ui.sh tap 'desc=No skipper'
+ui.sh tap "desc=$skipper_name"
+ui.sh wait "text=The price changed from $(money "$first") to $(money "$second"). Check the updated details and book again to accept them." 30 > /dev/null
+ui.sh shot "$EVIDENCE/price-refreshed.png"
+raise
+third=$(quoted)
+fault.sh start
+ui.sh tap 'desc=Request to book'
+ui.sh wait "text=The price changed from $(money "$second") to $(money "$third"). Check the updated details and book again to accept them." 30 > /dev/null
+fault.sh log | grep -q 'POST /api/bookings/trips -> 409'
+test "$(db.sh "select count(*) from skp_booking where id in ($mine)")" = 0
+ui.sh shot "$EVIDENCE/price-changed.png"
+
+step "Send the trip" "Tap Request to book again; one trip request stores, at the new total, the yacht and skipper bookings for the same dates, and the yacht's payment opens first."
 fault.sh start
 ui.sh tap 'desc=Request to book'
 ui.sh wait 'text=Payment 1 of 2: the yacht' 30 > /dev/null
 test "$(fault.sh log | grep -c 'POST /api/bookings/trips -> 201')" = 1
+test "$(db.sh "select sum(total) from skp_booking where id in ($mine)")" = "$third"
 test "$(fault.sh log | grep -c 'POST /api/bookings -> ' || true)" = 0
 yacht_booking=$(db.sh "$mine and b.product_fk = $yacht")
 skipper_booking=$(db.sh "$mine and b.product_fk = $skipper")

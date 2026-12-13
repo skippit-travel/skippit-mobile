@@ -23,7 +23,7 @@ skipper=$(skipper.sh create "$s" --from 2027-07-01 --to 2027-07-20 --amount 150 
 account.sh create "$client" user Verify Tripper > /dev/null
 marina=$(place.sh ref 'Olympic Marina')
 skipper_name=$(api.sh --as "$client" GET "/api/product/yachts/$yacht/skippers?departure=$marina&from=$from&to=$to&guests=4" | jq -er '.content[0].name')
-quote=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina" | jq -er .quote.id)
+quote=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina&skipper=$skipper" | jq -er .quote.id)
 created=$(api.sh --as "$client" POST /api/bookings/trips "$(jq -nc --argjson y "$yacht" --argjson k "$skipper" --arg d "$marina" --arg q "$quote" '{yacht: $y, skipper: $k, from: "2027-07-10", to: "2027-07-13", guests: 4, departure: $d, quote: $q}')" | tee "$EVIDENCE/trip.json")
 yacht_booking=$(jq -er .yachtBookingId <<< "$created")
 skipper_booking=$(jq -er .skipperBookingId <<< "$created")
