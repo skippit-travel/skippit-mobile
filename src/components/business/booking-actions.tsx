@@ -17,6 +17,7 @@ const BookingActions = ({ booking }: { booking: BookingDef }) => {
   const { t } = useI18n();
   const { saving, error, save } = useSaving();
   const id = String(booking.id);
+  const refresh = () => Promise.all([refreshBooking(id), booking.companion && refreshBooking(String(booking.companion.id))]);
 
   const button = (action: keyof typeof requests, variant: 'primary' | 'outline' | 'danger') => (
     <View style={styles.button}>
@@ -26,7 +27,7 @@ const BookingActions = ({ booking }: { booking: BookingDef }) => {
         disabled={saving}
         onPress={() =>
           confirm(t(`BusinessBookingActions.${action}.confirm`), t(`BusinessBookingActions.${action}`), () =>
-            save(() => api.put(requests[action](id)).finally(() => refreshBooking(id)), `BusinessBookingActions.${action}.failed`)
+            save(() => api.put(requests[action](id)).finally(refresh), `BusinessBookingActions.${action}.failed`)
           )
         }
       />

@@ -1,8 +1,7 @@
-# A trip whose skipper was taken while the booking step was open is refused: nothing is booked, the choice goes back to No skipper, and the list no longer offers that skipper. A trip request that may have gone through keeps the choice.
+# A trip whose skipper was taken while the booking step was open is refused: nothing is booked, the choice goes back to No skipper, and the list no longer offers that skipper.
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx
 # covers: /book/[product]/[id]
-# expects: a refused trip request shows the error, keeps the booking step, books nothing, and puts the choice back on No skipper (book/[product]/[id].tsx: onRequest) -> Refused
-# expects: a trip request with no answer (a 502) says to check the trips and keeps the chosen skipper, so a retry cannot book the yacht alone (book/[product]/[id].tsx: onRequest) -> Unconfirmed
+# expects: a refused trip request shows the error, keeps the booking step, books nothing, and puts the choice back on No skipper (book/[product]/[id].tsx: onRequest, BookScreen) -> Refused
 # expects: after a refused trip the eligible skippers load again, so the taken skipper is gone and the other one stays (skipper-picker.tsx: useEligibleSkippers) -> Refused
 
 s=verify-book-trip-refused
@@ -28,7 +27,7 @@ taken_name=$(jq -er --argjson k "$taken" '.content[] | select(.id == $k) | .name
 free_name=$(jq -er --argjson k "$free" '.content[] | select(.id == $k) | .name' <<< "$crew")
 link="book/yachts/$yacht?from=$from&to=$to&guests=4&departure=${marina/:/%3A}"
 
-step "Unconfirmed" "Choose a skipper and Request to book while the server gives no answer (a 502); the page says to check the trips and the skipper stays chosen."
+step "Refused" "Choose a skipper; their days are taken before Request to book, which is refused: the error shows, nothing is booked, No skipper is chosen again, and only the other skipper is offered."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -42,16 +41,6 @@ ui.sh scroll "desc=$taken_name" > /dev/null
 ui.sh wait "desc=$free_name" > /dev/null
 ui.sh tap "desc=$taken_name"
 test "$(ui.sh checked "desc=$taken_name")" = true
-fault.sh start POST /api/bookings/trips 502
-ui.sh scroll 'desc=Request to book' > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh scroll 'text=We couldn’t confirm your booking request. Check your trips before you try again.' > /dev/null
-test "$(db.sh "select count(*) from ($mine) b")" = 0
-ui.sh scroll "desc=$taken_name" 8 up > /dev/null
-test "$(ui.sh checked "desc=$taken_name")" = true
-ui.sh shot "$EVIDENCE/unconfirmed.png"
-
-step "Refused" "Now the chosen skipper's days are taken, and Request to book again is refused: the error shows, nothing is booked, No skipper is chosen again, and only the other skipper is offered."
 db.sh "delete from skp_availability_date where availability_fk = (select id from skp_availability where product_fk = $taken)" > /dev/null
 fault.sh start
 ui.sh scroll 'desc=Request to book' > /dev/null

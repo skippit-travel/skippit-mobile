@@ -54,7 +54,7 @@ export default function BookScreen() {
   );
   const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
-  const [crew, setCrew] = useState<SkipperTeaserDef>();
+  const [chosenCrew, setCrew] = useState<SkipperTeaserDef>();
   const crewOptions = useEligibleSkippers(
     !skipper && overview?.offer ? id : undefined,
     overview?.requestParams.departure,
@@ -62,6 +62,7 @@ export default function BookScreen() {
     to,
     guests
   );
+  const crew = chosenCrew && crewOptions.items?.some(item => item.id === chosenCrew.id) ? chosenCrew : undefined;
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
   const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string; terms: boolean }>();
@@ -128,10 +129,7 @@ export default function BookScreen() {
           ? error.data.message
           : undefined;
       setChangedFrom({ total: offer?.total, quote: overview.quote?.id, terms: reason === 'quote.changed' });
-      if (crew && error instanceof ApiError && error.status < 500 && error.status !== 409) {
-        setCrew(undefined);
-        crewOptions.retry();
-      }
+      if (crew && error instanceof ApiError && error.status < 500 && error.status !== 409) crewOptions.retry();
       setSending(false);
       await mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
