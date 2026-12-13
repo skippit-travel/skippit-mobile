@@ -9,7 +9,7 @@ import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
-import { formatStayDay } from '@/utils/date';
+import { formatLongDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import type BookingDef from '@/utils/shapes/booking-def';
 
@@ -23,7 +23,7 @@ const BookingDetails = ({ booking, me, onLeave }: Props) => {
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.header}>
         <Heading style={styles.title}>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
-        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
+        <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} />
         <ProductSummary
           product={booking.product}
           query={{ from: booking.from, to: booking.to, guests: String(booking.guests) }}
@@ -34,15 +34,15 @@ const BookingDetails = ({ booking, me, onLeave }: Props) => {
       <ProductSection>
         <FactList
           facts={[
-            { label: t('BookRequest.details.checkIn'), value: formatStayDay(booking.from, booking.checkInTime) },
-            { label: t('BookRequest.details.checkOut'), value: formatStayDay(booking.to, booking.checkOutTime) },
+            { label: t('BookRequest.details.checkIn'), value: formatLongDate(booking.from) },
+            { label: t('BookRequest.details.checkOut'), value: formatLongDate(booking.to) },
             { label: t('BookRequest.details.guests'), value: booking.guests },
           ]}
         />
       </ProductSection>
       {offer && (
         <ProductSection title={t('OverviewOffer.offer')}>
-          <OfferBreakdown from={booking.from} to={booking.to} offer={offer} breakdown={booking.breakdown} />
+          <OfferBreakdown from={booking.from} to={booking.to} offer={offer} />
         </ProductSection>
       )}
       <TextLink
