@@ -54,7 +54,7 @@ export default function BookScreen() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
-  const [changedFrom, setChangedFrom] = useState<number>();
+  const [changedFrom, setChangedFrom] = useState<{ total?: number; quote?: string }>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
@@ -63,9 +63,9 @@ export default function BookScreen() {
   function failureMessage(kind: 'failed' | 'unconfirmed' | 'changed') {
     if (kind === 'failed') return t(`${texts}.failed`);
     if (kind === 'unconfirmed') return t('app.book.unconfirmed');
-    if (changedFrom === undefined || !offer) return t('BookRequest.quoteChanged');
-    if (changedFrom === offer.total) return t('BookRequest.termsChanged');
-    return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom), after: formatCurrency(offer.total) });
+    if (!changedFrom || !offer || overview?.quote?.id === changedFrom.quote) return t('BookRequest.quoteChanged');
+    if (changedFrom.total === undefined || changedFrom.total === offer.total) return t('BookRequest.termsChanged');
+    return t('BookRequest.priceChanged', { before: formatCurrency(changedFrom.total), after: formatCurrency(offer.total) });
   }
 
   async function onRequest() {
@@ -92,7 +92,7 @@ export default function BookScreen() {
       refreshTrips();
       refreshConversations();
       refreshAvailability(id);
-      setChangedFrom(offer?.total);
+      setChangedFrom({ total: offer?.total, quote: overview.quote?.id });
       mutate();
       setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
       setSending(false);

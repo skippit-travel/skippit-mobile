@@ -273,6 +273,9 @@ const en = {
   'BookSuccess.pending.title': 'Payment received',
   'BookSuccess.pending.description':
     'The charter company is confirming the yacht. We’ll email you as soon as it is confirmed; until then your dates stay reserved.',
+  'BookSuccess.failed.title': 'Booking not confirmed',
+  'BookSuccess.failed.description':
+    'The charter company could not confirm this yacht, so the booking is canceled and any payment is returned. Your trips show the details.',
   'BookSuccess.booking': 'Booking',
   'BookSuccess.amount': 'Amount',
   'BookSuccess.view': 'View your trip',

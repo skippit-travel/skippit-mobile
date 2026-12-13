@@ -13,8 +13,8 @@ type Row = { label: string; amount?: number };
 const euros = (cents?: number) => (cents === undefined ? undefined : cents / 100);
 
 const Rows = ({ rows }: { rows: Row[] }) =>
-  rows.map(row => (
-    <View key={row.label} style={styles.row}>
+  rows.map((row, index) => (
+    <View key={`${index}-${row.label}`} style={styles.row}>
       <Text style={styles.text}>{row.label}</Text>
       <Text style={styles.text}>{row.amount === undefined ? '' : formatCurrency(row.amount)}</Text>
     </View>
