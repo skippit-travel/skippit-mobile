@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import useSWR from 'swr';
+import { paths } from '@/actions/paths';
+import type { DateRange } from '@/components/general/date-range-calendar';
+import { offerInEuros } from '@/utils/money';
+import type PlaceDef from '@/utils/shapes/place-def';
+import type YachtDef from '@/utils/shapes/yacht-def';
+import type * as Api from '@/utils/shapes/api-types';
+
+type Params = { id: string; from?: string; to?: string; guests?: string; departure?: string };
+
+const uniquePoints = (yacht?: YachtDef) =>
+  (yacht?.departures ?? []).reduce<PlaceDef[]>(
+    (points, schedule) => (points.some(point => point.ref === schedule.departure.ref) ? points : [...points, schedule.departure]),
+    []
+  );
+
+export default function useYachtTrip({ id, from, to, guests, departure }: Params) {
+  const dated = !!from && !!to;
+  const details = useSWR<YachtDef, Error>([paths.productYacht(id), { ...(dated ? { from, to } : {}), ...(guests ? { guests } : {}) }], {
+    keepPreviousData: true,
+  });
+  const yacht = details.data;
+  const points = uniquePoints(yacht);
+  const point = points.find(item => item.ref === departure) ?? yacht?.trips?.[0]?.departure ?? points[0];
+  const [draft, setDraft] = useState<DateRange>([null, null]);
+  const choosingReturn = !!draft[0] && !draft[1];
+  const { data: calendar } = useSWR<Api.YachtCalendarResponse>(
+    point ? [paths.productYachtCalendar(id), { departure: point.ref, ...(choosingReturn ? { from: draft[0] } : {}) }] : null,
+    { keepPreviousData: true }
+  );
+  const trip = yacht?.trips?.find(item => item.departure.ref === point?.ref);
+  const checking = dated && details.isLoading;
+
+  function isDayDisabled(day: string) {
+    if (!calendar) return true;
+    const [draftFrom] = draft;
+    if (choosingReturn && draftFrom) return !(calendar.returns.includes(day) || (day < draftFrom && calendar.arrivals.includes(day)));
+    return !calendar.arrivals.includes(day);
+  }
+
+  return {
+    yacht,
+    error: details.error,
+    reload: () => details.mutate(),
+    points,
+    point,
+    schedule: yacht?.departures.find(item => item.departure.ref === point?.ref),
+    availability: {
+      isDayDisabled,
+      onDraftChange: setDraft,
+      offer: dated && yacht && !checking ? offerInEuros(trip?.offer) : undefined,
+      checking,
+      checkFailed: dated && !!details.error && !!yacht,
+      retryCheck: () => details.mutate(),
+    },
+  };
+}

@@ -13,12 +13,17 @@ type Props = {
   onClose: () => void;
   onApply: (range: DateRange) => void;
   isDayDisabled?: (day: string) => boolean;
+  onDraftChange?: (range: DateRange) => void;
 };
 
-const DatesPicker = ({ value, onApply, isDayDisabled }: Omit<Props, 'visible' | 'onClose'>) => {
+const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Props, 'visible' | 'onClose'>) => {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   const [from, to] = draft;
+  function change(range: DateRange) {
+    setDraft(range);
+    onDraftChange?.(range);
+  }
   const ends = [
     { label: t('public.search.filters.check-in'), date: from },
     { label: t('public.search.filters.check-out'), date: to },
@@ -36,11 +41,11 @@ const DatesPicker = ({ value, onApply, isDayDisabled }: Omit<Props, 'visible' | 
             </View>
           ))}
         </View>
-        <DateRangeCalendar value={draft} onChange={setDraft} isDayDisabled={isDayDisabled} />
+        <DateRangeCalendar value={draft} onChange={change} isDayDisabled={isDayDisabled} />
       </ScrollView>
       <SheetFooter>
         <View style={styles.action}>
-          <Button variant="outline" label={t('app.dates.clear')} onPress={() => setDraft([null, null])} />
+          <Button variant="outline" label={t('app.dates.clear')} onPress={() => change([null, null])} />
         </View>
         <View style={styles.action}>
           <Button label={t('app.dates.done')} disabled={!from !== !to} onPress={() => onApply(draft)} />

@@ -36,10 +36,11 @@ export default function BookSuccessScreen() {
     );
   }
 
+  const undecidedTrip = booking.companion?.endsWithThisBooking;
   const failed = booking.confirmation === 'FAILED' || booking.confirmation === 'CANCELED';
   const successTexts = () => {
     if (failed) return 'BookSuccess.failed';
-    if (booking.bookStatus !== 'APPROVED') return 'BookSuccess';
+    if (booking.bookStatus !== 'APPROVED' || undecidedTrip) return 'BookSuccess';
     return booking.confirmation === 'PENDING' ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
   };
   const texts = successTexts();
@@ -48,16 +49,18 @@ export default function BookSuccessScreen() {
     <View style={styles.screen}>
       <Icon size={48} color={failed ? colors.danger : colors.primary} />
       <Heading>{t(`${texts}.title`)}</Heading>
-      <Paragraph>{t(`${texts}.description`)}</Paragraph>
+      <Paragraph>{t(undecidedTrip && texts === 'BookSuccess' ? 'BookSuccess.trip.description' : `${texts}.description`)}</Paragraph>
       <View style={styles.summary}>
         <View style={styles.row}>
           <Text style={styles.label}>{t('BookSuccess.booking')}</Text>
-          <Text style={styles.value}>{`#${booking.id}`}</Text>
+          <Text style={styles.value}>{undecidedTrip ? `#${booking.id}, #${booking.companion?.id}` : `#${booking.id}`}</Text>
         </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('BookSuccess.amount')}</Text>
-          <Text style={styles.value}>{formatCurrency(booking.offer.total / 100)}</Text>
-        </View>
+        {!undecidedTrip && (
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('BookSuccess.amount')}</Text>
+            <Text style={styles.value}>{formatCurrency(booking.offer.total / 100)}</Text>
+          </View>
+        )}
       </View>
       <Button label={t('BookSuccess.view')} onPress={onView} />
     </View>

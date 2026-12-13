@@ -32,6 +32,7 @@ export default function useSearchResults<T>(path: string | null, query: Query) {
     error,
     isLoading,
     loadingMore,
+    hasMore,
     refreshing,
     refresh,
     retry: () => mutate(),

@@ -27,9 +27,15 @@ const TripCard = ({ booking }: { booking: BookingDef }) => {
         <Text numberOfLines={1} style={styles.name}>
           {booking.product.name}
         </Text>
-        <Text
-          style={styles.details}
-        >{`${formatTripDates(booking.from, booking.to)} · ${t('BusinessBookingTeaser.guests', { smart_count: booking.guests })}`}</Text>
+        <Text style={styles.details}>
+          {[
+            formatTripDates(booking.from, booking.to),
+            t('BusinessBookingTeaser.guests', { smart_count: booking.guests }),
+            booking.departure?.name,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
       </View>
       <View style={styles.side}>

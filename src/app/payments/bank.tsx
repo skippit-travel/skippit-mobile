@@ -18,6 +18,7 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 
 type Failure = 'declined' | 'notPayable' | 'unconfirmed';
+type PaymentParams = { bookingId: string; skipperBookingId?: string; yachtBookingId?: string };
 
 const cachePerVisit = { provider: () => new Map() };
 
@@ -30,19 +31,22 @@ function failureOf(error: unknown): Failure {
 
 export default function PaymentScreen() {
   const { t } = useI18n();
-  const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
+  const { bookingId, skipperBookingId, yachtBookingId } = useLocalSearchParams<PaymentParams>();
   const { initialized, isAuthenticated } = useAuthenticated();
 
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  if (!isAuthenticated) return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
+  if (!isAuthenticated) {
+    const redirect = `/payments/bank?bookingId=${bookingId}${skipperBookingId ? `&skipperBookingId=${skipperBookingId}` : ''}${yachtBookingId ? `&yachtBookingId=${yachtBookingId}` : ''}`;
+    return <LogInPrompt text={t('app.payment.signed.out')} redirect={redirect} />;
+  }
   return (
     <SWRConfig value={cachePerVisit}>
-      <PaymentForm bookingId={bookingId} />
+      <PaymentForm key={bookingId} bookingId={bookingId} skipperBookingId={skipperBookingId} yachtBookingId={yachtBookingId} />
     </SWRConfig>
   );
 }
 
-function PaymentForm({ bookingId }: { bookingId: string }) {
+function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentParams) {
   const { t } = useI18n();
   const webView = useRef<DropInHandle>(null);
   const {
@@ -83,7 +87,11 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
       await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
       refreshTrips();
       allowLeaving();
-      router.replace({ pathname: '/book/success', params: { bookingId } });
+      router.replace(
+        skipperBookingId
+          ? { pathname: '/payments/bank', params: { bookingId: skipperBookingId, yachtBookingId: bookingId } }
+          : { pathname: '/book/success', params: { bookingId: yachtBookingId ?? bookingId } }
+      );
     } catch (error) {
       refreshTrips();
       setFailure(failureOf(error));
@@ -95,7 +103,7 @@ function PaymentForm({ bookingId }: { bookingId: string }) {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <View style={styles.header}>
-        <Heading>{t('BankPage.title')}</Heading>
+        <Heading>{t(skipperBookingId ? 'BankPage.title.yacht' : yachtBookingId ? 'BankPage.title.skipper' : 'BankPage.title')}</Heading>
         <Alert tone="error" messages={failure ? [t(`BankPage.${failure}`)] : []} />
       </View>
       {unavailable && (

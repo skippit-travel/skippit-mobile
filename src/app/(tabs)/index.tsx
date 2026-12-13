@@ -17,18 +17,27 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatMonthYear, formatShortDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
-import { activeFilterCount, defaultFilters, searchQuery, type Product } from '@/utils/search';
+import { activeFilterCount, defaultFilters, isDated, priceBasisOf, searchQuery, type Product } from '@/utils/search';
+import type * as Api from '@/utils/shapes/api-types';
 import type PlaceDef from '@/utils/shapes/place-def';
 import type OfferDef from '@/utils/shapes/offer-def';
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type { YachtTeaserDef } from '@/utils/shapes/yacht-def';
 
 type Sheet = 'where' | 'dates' | 'filters';
-type Card = { id: number; photo?: string; name: string; details?: string; offer: OfferDef | null; onPress: () => void };
+type Card = {
+  id: number;
+  photo?: string;
+  name: string;
+  details?: string;
+  offer: OfferDef | null;
+  priceBasis?: Api.PriceBasis;
+  onPress: () => void;
+};
 
 export default function ExploreScreen() {
   const { t } = useI18n();
-  const { languages, reload: reloadOptions } = useSearchOptions();
+  const { languages, categories, reload: reloadOptions } = useSearchOptions();
   const [product, setProduct] = useState<Product>('SKIPPER');
   const [place, setPlace] = useState<PlaceDef | null>(null);
   const [[from, to], setDates] = useState<DateRange>([null, null]);
@@ -36,11 +45,24 @@ export default function ExploreScreen() {
   const [filters, setFilters] = useState(defaultFilters);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const skipper = product === 'SKIPPER';
-  const query = searchQuery({ product, place, from, to, filters });
+  const query = searchQuery({ product, place, from, to, guests, filters });
   const crew = useSearchResults<SkipperTeaserDef>(skipper ? paths.searchCrew : null, query);
   const yachts = useSearchResults<YachtTeaserDef>(skipper ? null : paths.searchYachts, query);
   const results = skipper ? crew : yachts;
   const filterCount = activeFilterCount(filters, product);
+  const priceBasis = priceBasisOf(product, isDated(from, to));
+  const withoutPrice = (current: typeof filters) => ({ ...current, priceFrom: '', priceTo: '' });
+
+  function chooseProduct(next: Product) {
+    if (priceBasisOf(next, isDated(from, to)) !== priceBasis) setFilters(withoutPrice);
+    setProduct(next);
+  }
+
+  function chooseDates(range: DateRange) {
+    if (priceBasisOf(product, isDated(...range)) !== priceBasis) setFilters(withoutPrice);
+    setDates(range);
+  }
+
   function openOptionsSheet(next: Sheet) {
     reloadOptions();
     setSheet(next);
@@ -60,6 +82,7 @@ export default function ExploreScreen() {
           t('public.search.tile.member.since', { date: formatMonthYear(item.insertedAt) }),
         ].join(' · '),
         offer: offerInEuros(item.offer),
+        priceBasis: item.priceBasis,
         onPress: () =>
           router.push({
             pathname: '/profiles/[id]',
@@ -70,8 +93,20 @@ export default function ExploreScreen() {
         id: item.id,
         photo: item.image?.medium,
         name: item.name,
+        details: [
+          item.category?.name,
+          item.maxPersons && t('yacht.capacity.guests', { smart_count: item.maxPersons }),
+          item.departures?.map(departure => departure.name).join(', '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
         offer: offerInEuros(item.offer),
-        onPress: () => router.push({ pathname: '/yachts/[id]', params: { id: item.id, ...tripParams } }),
+        priceBasis: item.priceBasis,
+        onPress: () =>
+          router.push({
+            pathname: '/yachts/[id]',
+            params: { id: item.id, ...tripParams, ...(item.departures?.length === 1 ? { departure: item.departures[0].ref } : {}) },
+          }),
       }));
 
   const products: { value: Product; label: string }[] = [
@@ -88,7 +123,7 @@ export default function ExploreScreen() {
             accessibilityRole="button"
             accessibilityLabel={item.label}
             accessibilityState={{ selected: product === item.value }}
-            onPress={() => setProduct(item.value)}
+            onPress={() => chooseProduct(item.value)}
             style={[styles.productButton, product === item.value && styles.productChosen]}
           >
             <Text style={[styles.productLabel, product === item.value && styles.productLabelChosen]}>{item.label}</Text>
@@ -186,7 +221,7 @@ export default function ExploreScreen() {
         value={[from, to]}
         onClose={() => setSheet(null)}
         onApply={range => {
-          setDates(range);
+          chooseDates(range);
           setSheet(null);
         }}
       />
@@ -194,7 +229,9 @@ export default function ExploreScreen() {
         visible={sheet === 'filters'}
         product={product}
         value={filters}
+        priceBasis={priceBasis}
         languages={languages}
+        categories={categories}
         onClose={() => setSheet(null)}
         onApply={next => {
           setFilters(next);

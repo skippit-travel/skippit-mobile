@@ -9,6 +9,7 @@ import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { confirm } from '@/utils/confirm';
 import type BookingDef from '@/utils/shapes/booking-def';
+import type * as Api from '@/utils/shapes/api-types';
 
 const requests = { approve: paths.bookingApprove, reject: paths.bookingReject, cancel: paths.bookingCancel };
 
@@ -32,18 +33,19 @@ const BookingActions = ({ booking }: { booking: BookingDef }) => {
     </View>
   );
 
-  const pending = booking.bookStatus === 'APPROVAL_PENDING';
-  const approved = booking.bookStatus === 'APPROVED';
-  if (!pending && !approved && !error) return null;
+  const allows = (action: Api.BookingAction) => !!booking.actions?.includes(action);
+  const decides = allows('APPROVE') || allows('REJECT');
+  const cancels = allows('CANCEL') && !allows('REJECT');
+  if (!decides && !cancels && !error) return null;
   return (
     <View style={styles.block}>
-      {pending && (
+      {decides && (
         <View style={styles.row}>
-          {button('approve', 'primary')}
-          {button('reject', 'outline')}
+          {allows('APPROVE') && button('approve', 'primary')}
+          {allows('REJECT') && button('reject', 'outline')}
         </View>
       )}
-      {approved && <View style={styles.row}>{button('cancel', 'danger')}</View>}
+      {cancels && <View style={styles.row}>{button('cancel', 'danger')}</View>}
       <Alert tone="error" messages={error ? [t(error)] : []} />
     </View>
   );

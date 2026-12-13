@@ -5,10 +5,19 @@ import { colors, fonts, radius, space } from '@/styles/theme';
 import { formatCurrency } from '@/utils/money';
 import type OfferDef from '@/utils/shapes/offer-def';
 import type { Product } from '@/utils/search';
+import type * as Api from '@/utils/shapes/api-types';
 
-type Props = { product: Product; photo?: string; name: string; details?: string; offer?: OfferDef | null; onPress: () => void };
+type Props = {
+  product: Product;
+  photo?: string;
+  name: string;
+  details?: string;
+  offer?: OfferDef | null;
+  priceBasis?: Api.PriceBasis;
+  onPress: () => void;
+};
 
-const ResultCard = ({ product, photo, name, details, offer, onPress }: Props) => {
+const ResultCard = ({ product, photo, name, details, offer, priceBasis = 'TRIP', onPress }: Props) => {
   const { t } = useI18n();
   const Placeholder = product === 'SKIPPER' ? CircleUser : Sailboat;
   return (
@@ -34,8 +43,9 @@ const ResultCard = ({ product, photo, name, details, offer, onPress }: Props) =>
         </View>
         {offer && (
           <View style={styles.offer}>
+            {priceBasis !== 'TRIP' && <Text style={styles.details}>{t('public.search.tile.from')}</Text>}
             <Text style={styles.total}>{formatCurrency(offer.total)}</Text>
-            <Text style={styles.details}>{t('public.search.tile.total')}</Text>
+            <Text style={styles.details}>{t(`public.search.tile.basis.${priceBasis}`)}</Text>
           </View>
         )}
       </View>

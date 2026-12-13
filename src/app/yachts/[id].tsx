@@ -1,8 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
-import useSWR from 'swr';
-import { paths } from '@/actions/paths';
 import { Heading } from '@/components/general/typography';
 import ChipList from '@/components/product/chip-list';
 import FactList from '@/components/product/fact-list';
@@ -10,24 +8,20 @@ import Gallery from '@/components/product/gallery';
 import LocationMap from '@/components/product/location-map';
 import ProductScreen, { ProductLoading, type TripParams } from '@/components/product/product-screen';
 import ProductSection from '@/components/product/product-section';
+import useYachtTrip from '@/hooks/use-yacht-trip';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
 import { formatTime } from '@/utils/date';
-import type YachtDef from '@/utils/shapes/yacht-def';
 
 export default function YachtProfileScreen() {
   const { t } = useI18n();
   const params = useLocalSearchParams<TripParams>();
-  const {
-    data: yacht,
-    error,
-    mutate,
-  } = useSWR<YachtDef, Error>([paths.productYacht(params.id), { from: params.from, to: params.to }], {
-    keepPreviousData: true,
-  });
-  if (!yacht) return <ProductLoading error={error} onRetry={() => mutate()} />;
+  const { yacht, error, reload, points, point, schedule, availability } = useYachtTrip(params);
+  if (!yacht || !point) return <ProductLoading error={error} onRetry={reload} />;
 
   const capacity = [
+    yacht.category?.name,
+    t(`yacht.charter.${yacht.charterType}`),
     yacht.maxPersons && t('yacht.capacity.guests', { smart_count: yacht.maxPersons }),
     yacht.cabins && t('yacht.capacity.cabins', { smart_count: yacht.cabins }),
     yacht.berths && t('yacht.capacity.berths', { smart_count: yacht.berths }),
@@ -40,15 +34,20 @@ export default function YachtProfileScreen() {
   }, {});
 
   return (
-    <ProductScreen product="YACHT" {...params} header={<Gallery images={yacht.images ?? []} />}>
+    <ProductScreen
+      product="YACHT"
+      {...params}
+      availability={availability}
+      points={points}
+      point={point}
+      header={<Gallery images={yacht.images ?? []} />}
+    >
       <View style={styles.intro}>
         <Heading>{yacht.name}</Heading>
-        {yacht.departure && (
-          <View style={styles.place}>
-            <MapPin size={16} color={colors.muted} />
-            <Text style={styles.muted}>{[yacht.departure.name, ...yacht.departure.ancestors].join(', ')}</Text>
-          </View>
-        )}
+        <View style={styles.place}>
+          <MapPin size={16} color={colors.muted} />
+          <Text style={styles.muted}>{[point.name, ...point.ancestors].join(', ')}</Text>
+        </View>
         {capacity.length > 0 && <Text style={styles.body}>{capacity.join(' · ')}</Text>}
       </View>
       {Object.keys(equipment).length > 0 && (
@@ -61,16 +60,22 @@ export default function YachtProfileScreen() {
       <ProductSection title={t('yacht.check.title')}>
         <FactList
           facts={[
-            { label: t('yacht.check.in.time'), value: yacht.checkInTime && formatTime(yacht.checkInTime) },
-            { label: t('yacht.check.out.time'), value: yacht.checkOutTime && formatTime(yacht.checkOutTime) },
-            { label: t('yacht.check.in.days'), value: yacht.checkInDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
-            { label: t('yacht.check.out.days'), value: yacht.checkOutDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
+            { label: t('yacht.check.in.time'), value: schedule?.checkInTime && formatTime(schedule.checkInTime) },
+            { label: t('yacht.check.out.time'), value: schedule?.checkOutTime && formatTime(schedule.checkOutTime) },
+            { label: t('yacht.check.in.days'), value: schedule?.checkInDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
+            { label: t('yacht.check.out.days'), value: schedule?.checkOutDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
+            {
+              label: t('yacht.check.return'),
+              value: schedule?.returnPoint && schedule.returnPoint.ref !== point.ref ? schedule.returnPoint.name : undefined,
+            },
+            { label: t('yacht.check.min-nights'), value: schedule?.minNights },
+            { label: t('yacht.check.weekly'), value: schedule?.weeklyRates ? t('yacht.check.weekly.yes') : undefined },
           ]}
         />
       </ProductSection>
-      {yacht.departure && (
+      {point.latitude !== undefined && point.longitude !== undefined && (
         <ProductSection title={t('yacht.location')}>
-          <LocationMap name={yacht.departure.name} latitude={yacht.departure.latitude} longitude={yacht.departure.longitude} />
+          <LocationMap name={point.name} latitude={point.latitude} longitude={point.longitude} />
         </ProductSection>
       )}
       <ProductSection title={t('yacht.specifications')}>

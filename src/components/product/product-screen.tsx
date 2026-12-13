@@ -19,10 +19,29 @@ import { formatDate, formatShortDate } from '@/utils/date';
 import { formatCurrency } from '@/utils/money';
 import { placeLabel, placeOption } from '@/utils/place';
 import type { Product } from '@/utils/search';
+import type { DateRange } from '@/components/general/date-range-calendar';
+import type OfferDef from '@/utils/shapes/offer-def';
+import type PlaceDef from '@/utils/shapes/place-def';
 
 export type TripParams = { id: string; from?: string; to?: string; guests?: string; departure?: string; place?: string };
 
-type Props = TripParams & { product: Product; header?: ReactNode; children: ReactNode };
+export type Availability = {
+  isDayDisabled: (day: string) => boolean;
+  onDraftChange?: (range: DateRange) => void;
+  offer: OfferDef | null | undefined;
+  checking: boolean;
+  checkFailed: boolean;
+  retryCheck: () => void;
+};
+
+type Props = TripParams & {
+  product: Product;
+  header?: ReactNode;
+  children: ReactNode;
+  availability?: Availability;
+  points?: PlaceDef[];
+  point?: PlaceDef;
+};
 
 const shortDay = (day: string) => formatDate(day, { day: 'numeric', month: 'short' }, 'en-GB');
 
@@ -38,15 +57,35 @@ export const ProductLoading = ({ error, onRetry }: { error?: Error; onRetry: () 
   );
 };
 
-const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place, header, children }: Props) => {
+const ProductScreen = ({
+  product,
+  id,
+  from,
+  to,
+  guests,
+  departure: wanted,
+  place,
+  header,
+  children,
+  availability,
+  points = [],
+  point,
+}: Props) => {
   const { t } = useI18n();
   const skipper = product === 'SKIPPER';
   const { departures, isLoading: loadingDepartures, reload: reloadDepartures } = useDepartures(skipper ? id : null, place);
-  const { isDayDisabled, offer, checking, checkFailed, retryCheck } = useCheckAvailability(id, from, to);
+  const crewAvailability: Availability = useCheckAvailability(skipper ? id : null, from, to);
+  const { isDayDisabled, onDraftChange, offer, checking, checkFailed, retryCheck } = availability ?? crewAvailability;
   const [sheet, setSheet] = useState<'dates' | 'departure' | null>(null);
   const guestCount = Number(guests) || 1;
-  const chosen = departures.find(point => point.ref === wanted) ?? (departures.length === 1 ? departures[0] : undefined);
+  const chosen = skipper ? (departures.find(item => item.ref === wanted) ?? (departures.length === 1 ? departures[0] : undefined)) : point;
   const departure = chosen?.ref;
+  const choosesDeparture = skipper || points.length > 1;
+
+  function openDates() {
+    onDraftChange?.([from ?? null, to ?? null]);
+    setSheet('dates');
+  }
 
   function openDeparture() {
     reloadDepartures();
@@ -77,17 +116,17 @@ const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place
                   label={t('BusinessProfileCheckAvailability.check-in')}
                   value={from && formatShortDate(from)}
                   placeholder={t('public.search.filters.add-date')}
-                  onPress={() => setSheet('dates')}
+                  onPress={openDates}
                   style={styles.dividedRight}
                 />
                 <FieldButton
                   label={t('BusinessProfileCheckAvailability.check-out')}
                   value={to && formatShortDate(to)}
                   placeholder={t('public.search.filters.add-date')}
-                  onPress={() => setSheet('dates')}
+                  onPress={openDates}
                 />
               </View>
-              {skipper && (
+              {choosesDeparture && (
                 <FieldButton
                   label={t('BusinessProfileCheckAvailability.departure')}
                   value={chosen && placeLabel(chosen)}
@@ -110,7 +149,7 @@ const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place
           {checking && <ActivityIndicator color={colors.primary} />}
           {checkFailed && <TextLink onPress={retryCheck}>{t('app.retry')}</TextLink>}
           {offer === undefined && !checking && !checkFailed && (
-            <TextLink onPress={() => setSheet('dates')}>{t('BusinessProfileCheckAvailabilityMobile.add-dates')}</TextLink>
+            <TextLink onPress={openDates}>{t('BusinessProfileCheckAvailabilityMobile.add-dates')}</TextLink>
           )}
           {offer === null && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailabilityMobile.not-available')}</Text>}
           {offer && (
@@ -126,22 +165,25 @@ const ProductScreen = ({ product, id, from, to, guests, departure: wanted, place
         visible={sheet === 'dates'}
         value={[from ?? null, to ?? null]}
         isDayDisabled={isDayDisabled}
+        onDraftChange={onDraftChange}
         onClose={() => setSheet(null)}
         onApply={([nextFrom, nextTo]) => {
           router.setParams({ from: nextFrom ?? undefined, to: nextTo ?? undefined });
           setSheet(null);
         }}
       />
-      {skipper && (
+      {choosesDeparture && (
         <PlaceSheet
           visible={sheet === 'departure'}
           title={t('BusinessProfileCheckAvailability.departure')}
-          options={departures.map(placeOption)}
-          loading={loadingDepartures}
+          options={(skipper ? departures : points).map(placeOption)}
+          loading={skipper && loadingDepartures}
           selected={departure}
           onClose={() => setSheet(null)}
           onChange={value => {
-            router.setParams({ departure: value ?? undefined });
+            if (value && value !== departure) {
+              router.setParams(skipper ? { departure: value } : { departure: value, from: undefined, to: undefined });
+            }
             setSheet(null);
           }}
         />

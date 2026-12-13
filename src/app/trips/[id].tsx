@@ -4,6 +4,7 @@ import { paths } from '@/actions/paths';
 import { useAuthenticated } from '@/auth/auth-store';
 import LogInPrompt from '@/components/auth/log-in-prompt';
 import BookingScreen from '@/components/booking/booking-screen';
+import TripActions from '@/components/booking/trip-actions';
 import { Paragraph } from '@/components/general/typography';
 import useI18n from '@/i18n/use-i18n';
 import { colors, space } from '@/styles/theme';
@@ -27,7 +28,9 @@ export default function TripScreen() {
           <Paragraph style={styles.message}>{t('app.trip.not.found')}</Paragraph>
         )
       }
-    />
+    >
+      {booking => <TripActions booking={booking} />}
+    </BookingScreen>
   );
 }
 
