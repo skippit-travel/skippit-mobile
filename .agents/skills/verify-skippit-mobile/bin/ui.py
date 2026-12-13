@@ -135,13 +135,16 @@ def type_text(selector, text, timeout=20.0, one_by_one=False):
         time.sleep(0.2)
     time.sleep(0.5)
     until = time.time() + 5
+    deleted = None
     while True:
         left = node.get('text', '')
-        if left in ('', node.get('hint', '')):
+        # Android 13 and older report an empty field's placeholder as its text and give no hint attribute
+        if left in ('', node.get('hint', ''), deleted):
             break
         if time.time() >= until:
             raise SystemExit(f'ui: {selector} still holds {left!r} after clearing it (screen tree: {STATE_DIR}/ui-last.xml)')
         adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', *(['KEYCODE_DEL'] * len(left)))
+        deleted = left
         node = wait(selector, timeout)
     for chunk in (list(text) if one_by_one else [text] if text else []):
         quoted = "'" + chunk.replace("'", "'\\''").replace(' ', '%s') + "'"
