@@ -34,7 +34,7 @@ ui.sh gone 'text=You won’t be charged until then.' > /dev/null
 ui.sh shot "$EVIDENCE/book-now.png"
 
 step "Refused" "Tap Book now while the backend refuses once; it says the booking could not be made."
-fault.sh start POST /api/bookings 409
+fault.sh start POST /api/bookings 400
 ui.sh tap 'desc=Book now'
 ui.sh wait 'text=We could not make your booking. Please try again.' > /dev/null
 

@@ -53,8 +53,8 @@ ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text=8 guest
 ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
 ui.sh shot "$EVIDENCE/yacht-top.png"
 ui.sh scroll 'text=Check-in days' > /dev/null
-ui.sh wait 'text=5:00 pm' 'text=9:00 am' 'text=Saturday' > /dev/null
-ui.sh scroll 'text=Specifications' > /dev/null
+ui.sh wait 'text=5:00 pm' 'text=9:00 am' 'text=Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday' > /dev/null
+ui.sh scroll 'text=Location' > /dev/null
 ui.sh wait 'text=Location' 'text=Olympic Marina' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
 ui.sh scroll 'text=Beam' > /dev/null

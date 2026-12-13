@@ -53,7 +53,7 @@ export default function BookScreen() {
   const { data: meInfo } = useSWR<Api.UserInfoDto>(isAuthenticated && skipper ? paths.productCrewMeInfo(id) : null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [failure, setFailure] = useState<'failed' | 'unconfirmed'>();
+  const [failure, setFailure] = useState<'failed' | 'unconfirmed' | 'changed'>();
   const allowLeaving = usePreventRemove(sending);
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(overview?.offer);
@@ -70,6 +70,7 @@ export default function BookScreen() {
         to,
         guests: Number(guests),
         departure: overview.requestParams.departure?.ref,
+        quote: overview.quote?.id,
         message: skipper ? message : undefined,
       });
       refreshTrips();
@@ -83,7 +84,7 @@ export default function BookScreen() {
       refreshConversations();
       refreshAvailability(id);
       mutate();
-      setFailure(error instanceof ApiError && error.status < 500 ? 'failed' : 'unconfirmed');
+      setFailure(!(error instanceof ApiError) || error.status >= 500 ? 'unconfirmed' : error.status === 409 ? 'changed' : 'failed');
       setSending(false);
     }
   }
@@ -153,7 +154,7 @@ export default function BookScreen() {
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
-        <Alert tone="error" messages={failure ? [t(failure === 'failed' ? `${texts}.failed` : 'app.book.unconfirmed')] : []} />
+        <Alert tone="error" messages={failure ? [t({ failed: `${texts}.failed`, unconfirmed: 'app.book.unconfirmed', changed: 'BookRequest.quoteChanged' }[failure])] : []} />
         <Button
           label={t(`${texts}.submit`)}
           disabled={!overview?.offer || unavailable || (skipper && !overview.requestParams.departure) || !!meInfo?.isOwner || sending}

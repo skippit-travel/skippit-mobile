@@ -11,14 +11,14 @@ other=$s-other@example.com
 export LC_ALL=C
 
 cleanup() {
-  db.sh "delete from skp_booking where product_fk = (select id from skp_yacht where name = '$s')" > /dev/null || true
+  db.sh "delete from skp_booking where product_fk = (select y.id from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name = '$s' and y.is_current)" > /dev/null || true
   yacht.sh delete "$s" > /dev/null || true
 }
 
 yacht=$(yacht.sh create "$s" --from 2027-07-01 --to 2027-07-20 | jq -er .yachtId)
 account.sh create "$client" user Verify Client > /dev/null
 account.sh create "$other" user Verify Other > /dev/null
-book() { api.sh --as "$1" POST /api/bookings "$(jq -nc --argjson p "$yacht" --arg f "$2" --arg t "$3" '{product: $p, from: $f, to: $t, guests: 4}')" | jq -er .bookingId; }
+book() { api.sh --as "$1" POST /api/bookings "$(jq -nc --argjson p "$yacht" --arg f "$2" --arg t "$3" --arg q "$(yacht.sh quote "$1" "$yacht" "$2" "$3" 4)" '{product: $p, from: $f, to: $t, guests: 4, quote: $q}')" | jq -er .bookingId; }
 booking=$(book "$client" 2027-07-10 2027-07-13)
 foreign=$(book "$other" 2027-07-14 2027-07-16)
 trip=$(api.sh --as "$client" GET "/api/bookings/$booking" | tee "$EVIDENCE/booking.json")

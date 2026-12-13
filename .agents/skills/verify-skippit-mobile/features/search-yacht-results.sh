@@ -29,7 +29,7 @@ cleanup() {
 
 yacht.sh create "$a" --images 1 --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" > /dev/null
 for name in "${names[@]:1}"; do yacht.sh create "$name" --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 days' +%F)" > /dev/null; done
-id_a=$(db.sh "select id from skp_yacht where name = '$a'")
+id_a=$(yacht.sh id "$a")
 db.sh "update skp_yacht set main_image = '$(api.sh GET "/api/product/yachts/$id_a" | jq -er '.images[0].medium')' where id = $id_a" > /dev/null
 search=$(api.sh GET "/api/search/yachts?from=$from&to=$to&page=0")
 echo "$search" > "$EVIDENCE/yacht-search.json"
@@ -80,7 +80,7 @@ ui.sh tap 'desc=Fewer guests'
 ui.sh wait 'desc=2 guests' > /dev/null
 fault.sh start GET "/api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&page=1" 500
 ui.sh fling 8
-ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
+ui.sh scroll 'text=Something went wrong. Please try again.' 14 > /dev/null
 ui.sh scroll 'text=Try again' 4 > /dev/null
 ui.sh tap 'text=Try again'
 ui.sh scroll "desc=$last" 10 > /dev/null
