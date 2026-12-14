@@ -112,7 +112,7 @@ ui.sh type 'desc=Price per night (EUR)' '250'
 ui.sh hide-keyboard
 ui.sh tap 'desc=Set rate'
 ui.sh scroll 'text=5 Jun 2027 – 26 Jun 2027: €250.00' > /dev/null
-yacht | jq -e '.rates == [{"from":"2027-06-05","to":"2027-06-26","amount":250}]' > /dev/null
+yacht | jq -e '.rates == [{"from":"2027-06-05","to":"2027-06-26","amount":25000}]' > /dev/null
 ui.sh scroll 'desc=Next month' '' up > /dev/null
 dates.sh 2027-06-12 2027-06-19
 ui.sh scroll 'desc=Block dates' > /dev/null

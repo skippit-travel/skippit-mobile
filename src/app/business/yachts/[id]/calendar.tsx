@@ -48,7 +48,7 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
   const amountInvalid = notWhole(amount);
   const limitsInvalid = notWhole(minDays) || notWhole(maxDays);
   const end = to ?? from;
-  const rates = new Map(yacht.rates.flatMap(rate => datesFrom(rate.from, rate.to).map(day => [day, formatCurrency(rate.amount)] as const)));
+  const rates = new Map(yacht.rates.flatMap(rate => datesFrom(rate.from, rate.to).map(day => [day, formatCurrency(rate.amount / 100)] as const)));
 
   const change = (request: () => Promise<unknown>) =>
     run(async () => {
@@ -58,7 +58,7 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
 
   async function onRate() {
     if (!from || !end || !amount.trim() || amountInvalid) return;
-    if (await change(() => api.put(paths.ownerYachtRates(id), { from, to: end, amount: Number(amount.trim()) }))) {
+    if (await change(() => api.put(paths.ownerYachtRates(id), { from, to: end, amount: Number(amount.trim()) * 100 }))) {
       setDays(noDays);
       setAmount('');
     }
@@ -115,7 +115,7 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
             label: t('yachts.rates.row', {
               from: formatShortDate(rate.from),
               to: formatShortDate(rate.to),
-              amount: formatCurrency(rate.amount),
+              amount: formatCurrency(rate.amount / 100),
             }),
             removeLabel: t('yachts.rates.clear', { from: formatShortDate(rate.from), to: formatShortDate(rate.to) }),
             onRemove: () => change(() => api.del(paths.ownerYachtRates(id), { from: rate.from, to: rate.to })),
