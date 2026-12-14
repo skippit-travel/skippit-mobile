@@ -9,7 +9,12 @@ import type PageDef from '@/utils/shapes/page-def';
 
 type ItemsProps<T> = { path: string; query?: Query; page: number; renderItem: (item: T) => ReactElement };
 
-type Props<T> = Omit<ItemsProps<T>, 'page'> & { empty: ReactNode; listStyle?: StyleProp<ViewStyle> };
+type Props<T> = Omit<ItemsProps<T>, 'page'> & {
+  empty: ReactNode;
+  header?: ReactNode;
+  onRefresh?: () => Promise<unknown>;
+  listStyle?: StyleProp<ViewStyle>;
+};
 
 const usePage = <T,>(path: string, page: number, query?: Query) => useSWR<PageDef<T>, Error>([path, { ...query, page }]);
 
@@ -20,7 +25,7 @@ const PageItems = <T,>({ path, query, page, renderItem }: ItemsProps<T>) => {
   return <RequestFailed onRetry={() => mutate()} style={styles.more} />;
 };
 
-const PagedList = <T,>({ path, query, renderItem, empty, listStyle }: Props<T>) => {
+const PagedList = <T,>({ path, query, renderItem, empty, header, onRefresh: refreshMore, listStyle }: Props<T>) => {
   const [pages, setPages] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
   const { data: first, error, mutate } = usePage<T>(path, 0, query);
@@ -30,7 +35,7 @@ const PagedList = <T,>({ path, query, renderItem, empty, listStyle }: Props<T>) 
   async function onRefresh() {
     setRefreshing(true);
     try {
-      await refreshPages(path);
+      await Promise.all([refreshPages(path), refreshMore?.()]);
     } finally {
       setRefreshing(false);
     }
@@ -46,6 +51,7 @@ const PagedList = <T,>({ path, query, renderItem, empty, listStyle }: Props<T>) 
     return (
       <ScrollView contentContainerStyle={styles.message} refreshControl={refreshControl}>
         {refreshFailed}
+        {header}
         {empty}
       </ScrollView>
     );
@@ -60,7 +66,12 @@ const PagedList = <T,>({ path, query, renderItem, empty, listStyle }: Props<T>) 
       }}
       onEndReachedThreshold={0.5}
       refreshControl={refreshControl}
-      ListHeaderComponent={refreshFailed}
+      ListHeaderComponent={
+        <>
+          {refreshFailed}
+          {header}
+        </>
+      }
       contentContainerStyle={listStyle ?? styles.list}
     />
   );

@@ -10,6 +10,7 @@ import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import LegalLinks from '@/components/settings/legal-links';
 import useCreateListing from '@/hooks/use-create-listing';
+import useCreateYacht from '@/hooks/use-create-yacht';
 import useUserPhoto from '@/hooks/use-user-photo';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
@@ -19,6 +20,7 @@ export default function ProfileScreen() {
   const { t } = useI18n();
   const { initialized, isAuthenticated, authorities } = useAuthenticated();
   const { create, creating, error: createError } = useCreateListing();
+  const { create: createYacht, creating: creatingYacht, errors: yachtErrors } = useCreateYacht();
   const { data: settings, error, mutate } = useSWR<SettingsDef, Error>(isAuthenticated ? paths.settingsPersonal : null);
   const { photo } = useUserPhoto();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -76,6 +78,8 @@ export default function ProfileScreen() {
           <>
             <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating} />
             <Alert tone="error" messages={createError ? [t(createError)] : []} />
+            <Button variant="outline" label={t('header.list.yacht')} onPress={createYacht} disabled={creatingYacht} />
+            <Alert tone="error" messages={yachtErrors} />
           </>
         )}
         <Button variant="outline" label={t('settings.personal.security.title')} onPress={() => router.push('/settings/personal')} />

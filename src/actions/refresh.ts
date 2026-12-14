@@ -24,3 +24,12 @@ export const refreshConversations = () => refreshPages(paths.conversations);
 export const refreshListings = () => refreshPages(paths.businessSkippers);
 
 export const refreshCompanies = () => mutate(key => typeof key === 'string' && key.startsWith(paths.companies));
+
+const ownerPaths = [paths.ownerYachts, paths.ownerReviews, paths.ownerConnections];
+const pathOf = (key: unknown) => (Array.isArray(key) ? key[0] : key);
+
+export const refreshYachts = () =>
+  mutate(key => {
+    const path = pathOf(key);
+    return typeof path === 'string' && ownerPaths.some(owner => path.startsWith(owner));
+  });
