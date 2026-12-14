@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import useSWR from 'swr';
 import { router } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { paths } from '@/actions/paths';
@@ -15,7 +16,7 @@ import useSearchOptions from '@/hooks/use-search-options';
 import useSearchResults from '@/hooks/use-search-results';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatMonthYear, formatShortDate } from '@/utils/date';
+import { formatLongDate, formatMonthYear, formatShortDate } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import { activeFilterCount, defaultFilters, isDated, priceBasisOf, searchQuery, type Product } from '@/utils/search';
 import type * as Api from '@/utils/shapes/api-types';
@@ -50,6 +51,10 @@ export default function ExploreScreen() {
   const crew = useSearchResults<SkipperTeaserDef>(skipper ? paths.searchCrew : null, query);
   const yachts = useSearchResults<YachtTeaserDef>(skipper ? null : paths.searchYachts, query);
   const results = skipper ? crew : yachts;
+  const datedYacht = !skipper && isDated(from, to);
+  const { data: nearby } = useSWR<Api.YachtDatesResponse[]>(
+    datedYacht && !results.error && results.items?.length === 0 ? [paths.nearbyYachtDates, query] : null
+  );
   const filterCount = activeFilterCount(filters, product);
   const priceBasis = priceBasisOf(product, isDated(from, to));
   const withoutPrice = (current: typeof filters) => ({ ...current, priceFrom: '', priceTo: '' });
@@ -178,8 +183,33 @@ export default function ExploreScreen() {
     <ActivityIndicator color={colors.primary} style={styles.loading} />
   ) : (
     <View style={styles.empty}>
-      <Text style={styles.emptyText}>{results.error ? t('app.request.failed') : t('public.search.no.result')}</Text>
-      {results.error && <TextLink onPress={results.retry}>{t('app.retry')}</TextLink>}
+      {results.error ? (
+        <>
+          <Text style={styles.emptyText}>{t('app.request.failed')}</Text>
+          <TextLink onPress={results.retry}>{t('app.retry')}</TextLink>
+        </>
+      ) : (
+        <>
+          <Text style={styles.emptyText}>
+            {t(skipper ? 'public.search.no.result' : datedYacht ? 'public.search.yachts.unavailable' : 'public.search.yachts.none')}
+          </Text>
+          {!!nearby?.length && (
+            <>
+              <Text style={styles.nearby}>{t('public.search.yachts.nearby')}</Text>
+              {nearby.map(dates => (
+                <TextLink key={dates.from} style={styles.dates} onPress={() => chooseDates([dates.from, dates.to])}>
+                  {formatLongDate(dates.from)} – {formatLongDate(dates.to)}
+                </TextLink>
+              ))}
+            </>
+          )}
+          {datedYacht && (
+            <TextLink style={styles.browse} onPress={() => chooseDates([null, null])}>
+              {t(filters.priceFrom || filters.priceTo ? 'public.search.yachts.browse.no.price' : 'public.search.yachts.browse')}
+            </TextLink>
+          )}
+        </>
+      )}
     </View>
   );
 
@@ -287,5 +317,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.panel,
     backgroundColor: colors.tint,
   },
+  nearby: { textAlign: 'center', fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink, marginTop: space(2) },
+  dates: { textAlign: 'center', backgroundColor: colors.white, borderRadius: radius.control, padding: space(3) },
+  browse: { textAlign: 'center', paddingVertical: space(3), textDecorationLine: 'underline' },
   emptyText: { textAlign: 'center', fontFamily: fonts.sans, fontSize: 17, lineHeight: 24, color: colors.muted },
 });
