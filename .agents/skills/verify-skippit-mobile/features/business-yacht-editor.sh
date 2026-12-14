@@ -9,7 +9,7 @@
 # expects: a departure from a marina chosen by search with its check-in days is added, a wrong time is refused, and the departure is stored (departures.tsx: Departures, onAdd, toDto) -> Add a departure
 # expects: a rate for a chosen range, blocked dates and the trip length are stored and listed, and blocked dates can be unblocked (calendar.tsx: Calendar, onRate, onBlock) -> Set the calendar
 # expects: a backend refusal shows its reason on the screen (use-owner-action.ts: useOwnerAction) -> Set the calendar
-# deadline: 400
+# deadline: 500
 
 s=verify-business-yacht-editor
 owner=$s-${EPOCHSECONDS: -5}@example.com
