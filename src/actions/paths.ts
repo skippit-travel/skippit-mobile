@@ -1,4 +1,7 @@
 const skipper = (id: string) => `/api/business/listings/skippers/${id}`;
+const ownerYacht = (id: string) => `/api/business/listings/yachts/${id}`;
+const ownerReview = (id: number) => `/api/business/yacht-reviews/${id}`;
+const ownerConnection = (id: string) => `/api/business/yacht-connections/${id}`;
 
 export const paths = {
   authToken: '/authentication/token',
@@ -41,6 +44,32 @@ export const paths = {
   businessSkipperQualification: (id: string, qualificationId: number) => `${skipper(id)}/qualifications/${qualificationId}`,
   businessSkipperAvailability: (id: string) => `${skipper(id)}/availability`,
   businessSkipperAvailabilityDates: (id: string) => `${skipper(id)}/availability/dates`,
+  ownerYachts: '/api/business/listings/yachts',
+  ownerYachtOptions: '/api/business/listings/yachts/options',
+  ownerYacht,
+  ownerYachtSchedules: (id: string) => `${ownerYacht(id)}/schedules`,
+  ownerYachtRates: (id: string) => `${ownerYacht(id)}/rates`,
+  ownerYachtLimits: (id: string) => `${ownerYacht(id)}/limits`,
+  ownerYachtBlocks: (id: string) => `${ownerYacht(id)}/blocks`,
+  ownerYachtBlock: (id: string, blockId: number) => `${ownerYacht(id)}/blocks/${blockId}`,
+  ownerYachtPhotos: (id: string) => `${ownerYacht(id)}/photos`,
+  ownerYachtPhoto: (id: string, photoId: number) => `${ownerYacht(id)}/photos/${photoId}`,
+  ownerYachtRemotePhotos: (id: string) => `${ownerYacht(id)}/remote-photos`,
+  ownerYachtStatus: (id: string) => `${ownerYacht(id)}/status`,
+  ownerYachtPreview: (id: string) => `${ownerYacht(id)}/preview`,
+  ownerYachtIdentity: (id: string) => `${ownerYacht(id)}/identity`,
+  ownerReviews: '/api/business/yacht-reviews',
+  ownerReview,
+  ownerReviewProofs: (id: number) => `${ownerReview(id)}/proofs`,
+  ownerReviewProof: (id: number, fileId: number) => `${ownerReview(id)}/proofs/${fileId}`,
+  ownerReviewSubmit: (id: number) => `${ownerReview(id)}/submit`,
+  ownerReviewWithdraw: (id: number) => `${ownerReview(id)}/withdraw`,
+  ownerConnections: '/api/business/yacht-connections',
+  ownerConnectionProviders: '/api/business/yacht-connections/providers',
+  ownerConnectionConsent: (id: string) => `${ownerConnection(id)}/consent`,
+  ownerConnectionDisconnect: (id: string) => `${ownerConnection(id)}/disconnect`,
+  ownerConnectionPreview: (id: string) => `${ownerConnection(id)}/preview`,
+  ownerConnectionImports: (id: string) => `${ownerConnection(id)}/imports`,
   businessBookings: '/api/business/bookings',
   businessBooking: (id: string) => `/api/business/bookings/${id}`,
 

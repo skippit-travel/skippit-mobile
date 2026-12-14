@@ -1,7 +1,7 @@
 # A yacht's profile without coordinates or dates, a failed price for new dates, and the way to booking.
-# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
+# touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
 # covers: /yachts/[id], /book/[product]/[id]
-# expects: a departure without coordinates shows no Location section, only its name under the yacht's (yachts/[id].tsx: YachtProfileScreen) -> Add dates
+# expects: a departure without coordinates shows no Location section, only its name under the yacht's (yacht-profile.tsx: YachtProfile) -> Add dates
 # expects: a failed price for new dates says something went wrong and keeps Request to book disabled, and Try again checks again (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Price check fails
 # expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
 # expects: a link whose return is before its arrival, or whose guests are not a positive whole number, asks for the details without them, so the yacht still shows (use-yacht-trip.ts: useYachtTrip) -> Add dates

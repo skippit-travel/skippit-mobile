@@ -1773,6 +1773,401 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/yacht-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminGrantResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-grants/catalogue/{connectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    connectionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogueBoatResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminGrantDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminGrantResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-grants/{grantId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GrantReasonDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminGrantResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-grants/{grantId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GrantReasonDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminGrantResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    decided?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReviewTeaserResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReviewResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-reviews/{reviewId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReviewApproveDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-reviews/{reviewId}/proofs/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                    fileId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/yacht-reviews/{reviewId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReviewRejectDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/yachts": {
         parameters: {
             query?: never;
@@ -3155,6 +3550,1180 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtTeaserResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListingRefResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtOptionsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerYachtDetailsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerBlockDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/blocks/{blockId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                    blockId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerIdentityDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewSummaryResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerLimitsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerPhotoOrderDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                    photoId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YachtDetailsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerRatesDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/remote-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query: {
+                    src: string;
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerScheduleDto"][];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/listings/yachts/{yachtId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path: {
+                    yachtId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerStatusDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerYachtResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerGrantResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerGrantRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerGrantResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerProviderResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections/{grantId}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerGrantResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections/{grantId}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerGrantResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections/{grantId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerImportDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerImportResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-connections/{grantId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerImportPreviewResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews/{reviewId}/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews/{reviewId}/proofs/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                    fileId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                    fileId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews/{reviewId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReviewSubmitDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/business/yacht-reviews/{reviewId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reviewId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerReviewResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5943,6 +7512,46 @@ export interface components {
             nameTranslations: components["schemas"]["Translation"];
             status: components["schemas"]["Status"];
         };
+        AdminGrantDto: {
+            calendar?: boolean;
+            canBook?: boolean;
+            canImport?: boolean;
+            canSync?: boolean;
+            /** Format: int64 */
+            connection: number;
+            presentation?: boolean;
+            vessels: components["schemas"]["GrantVesselDto"][];
+        };
+        AdminGrantResponse: {
+            account: string;
+            calendar: boolean;
+            canBook: boolean;
+            canImport: boolean;
+            canSync: boolean;
+            /** Format: int64 */
+            connection?: number;
+            connectionName?: string;
+            /** Format: date-time */
+            consentedAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decidedBy?: string;
+            /** Format: int64 */
+            id: number;
+            note?: string;
+            ownerEmail?: string;
+            /** Format: int64 */
+            ownerId: number;
+            ownerName: string;
+            presentation: boolean;
+            provider: components["schemas"]["ProviderType"];
+            reason?: string;
+            /** Format: date-time */
+            requestedAt: string;
+            state: components["schemas"]["GrantState"];
+            usable: boolean;
+            vessels: components["schemas"]["GrantVesselDto"][];
+        };
         AdminLanguageResponse: {
             code?: string;
             description?: string;
@@ -6038,6 +7647,41 @@ export interface components {
             status: components["schemas"]["Status"];
             title: string;
             type: components["schemas"]["QualificationType"];
+        };
+        AdminReviewResponse: {
+            claim?: components["schemas"]["ReviewClaim"];
+            conflicts: string[];
+            listing: components["schemas"]["OwnerYachtResponse"];
+            listingStatus: components["schemas"]["Status"];
+            manager: components["schemas"]["ListingManager"];
+            /** Format: int64 */
+            managerId?: number;
+            managerName?: string;
+            matches: components["schemas"]["ReviewMatch"][];
+            ownerEmail?: string;
+            /** Format: int64 */
+            ownerId: number;
+            ownerName: string;
+            review: components["schemas"]["OwnerReviewResponse"];
+            /** Format: int32 */
+            revision: number;
+            stale: boolean;
+            /** Format: int32 */
+            submittedRevision?: number;
+        };
+        AdminReviewTeaserResponse: {
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ReviewKind"];
+            /** Format: int64 */
+            listing: number;
+            listingName?: string;
+            owner: string;
+            state: components["schemas"]["ReviewState"];
+            /** Format: date-time */
+            submittedAt?: string;
         };
         AdminTagDto: {
             status?: components["schemas"]["Status"];
@@ -6253,6 +7897,15 @@ export interface components {
             kind: string;
             name: string;
             ref: string;
+        };
+        CatalogueBoatResponse: {
+            key: string;
+            /** Format: int64 */
+            listing?: number;
+            model?: string;
+            name?: string;
+            operator?: string;
+            scope: string;
         };
         ChangePasswordDto: {
             passwordNew: string;
@@ -6567,6 +8220,12 @@ export interface components {
             id?: number;
             name?: string;
         };
+        EquipmentOption: {
+            category?: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
         EquipmentResponse: {
             equipmentCategory?: components["schemas"]["EquipmentCategoryResponse"];
             /** Format: int64 */
@@ -6613,6 +8272,15 @@ export interface components {
             authenticationCode?: string;
             roles?: string[];
         };
+        GrantReasonDto: {
+            reason: string;
+        };
+        /** @enum {string} */
+        GrantState: "REQUESTED" | "GRANTED" | "REJECTED" | "REVOKED";
+        GrantVesselDto: {
+            key: string;
+            scope: string;
+        };
         IFileDto: components["schemas"]["ImageDto"] | components["schemas"]["DocDto"] | components["schemas"]["FileDto"];
         IdToken: {
             accountComplete?: boolean;
@@ -6650,6 +8318,13 @@ export interface components {
             thumbnail: string;
             uploadType: components["schemas"]["UploadType"];
         };
+        ImportBoatDto: {
+            expected: components["schemas"]["PreviewOutcome"];
+            key: string;
+            /** Format: int64 */
+            listing?: number;
+            scope: string;
+        };
         ImportDto: {
             manager: components["schemas"]["ListingManager"];
             mode: components["schemas"]["ImportMode"];
@@ -6661,6 +8336,18 @@ export interface components {
         ImportMode: "ONCE" | "SYNC";
         /** @enum {string} */
         ImportOutcome: "COMPLETE" | "FAILED";
+        ImportResult: {
+            detail?: string;
+            key: string;
+            /** Format: int64 */
+            listing?: number;
+            outcome: components["schemas"]["ImportResultOutcome"];
+            /** Format: int64 */
+            review?: number;
+            scope: string;
+        };
+        /** @enum {string} */
+        ImportResultOutcome: "IMPORTED" | "CLAIM_DRAFTED" | "CONNECTED" | "REFUSED";
         ImportRunResponse: {
             /** Format: int32 */
             created?: number;
@@ -6690,7 +8377,7 @@ export interface components {
         /** @enum {string} */
         ImportScopeKind: "CATALOGUE" | "FLEET" | "OCCUPANCY";
         /** @enum {string} */
-        ImportTrigger: "MANUAL" | "SCHEDULED" | "REPROCESS";
+        ImportTrigger: "MANUAL" | "SCHEDULED" | "REPROCESS" | "OWNER";
         IndicativeStayResponse: {
             /** Format: int64 */
             nights: number;
@@ -6739,9 +8426,19 @@ export interface components {
         /** @enum {string} */
         ListingManager: "SKIPPIT" | "OWNER";
         /** @enum {string} */
-        ListingPause: "SOURCE_SWITCH" | "WITHDRAWN_BY_SOURCE";
+        ListingPause: "SOURCE_SWITCH" | "WITHDRAWN_BY_SOURCE" | "ACCESS_LOST";
+        ListingRefResponse: {
+            /** Format: int64 */
+            id: number;
+        };
         /** @enum {string} */
         ListingReview: "SUSPECTED_DUPLICATE";
+        ListingSourceResponse: {
+            connection?: string;
+            editable: boolean;
+            group: components["schemas"]["SourceGroup"];
+            provider?: components["schemas"]["ProviderType"];
+        };
         LocalYachtDto: {
             /** Format: int32 */
             berths?: number;
@@ -6855,6 +8552,287 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        OwnerBlockDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        OwnerEquipmentDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        OwnerGrantRequestDto: {
+            account: string;
+            note?: string;
+            provider: components["schemas"]["ProviderType"];
+        };
+        OwnerGrantResponse: {
+            account: string;
+            calendar: boolean;
+            canBook: boolean;
+            canImport: boolean;
+            canSync: boolean;
+            /** Format: date-time */
+            consentedAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: int64 */
+            id: number;
+            note?: string;
+            presentation: boolean;
+            provider: components["schemas"]["ProviderType"];
+            reason?: string;
+            state: components["schemas"]["GrantState"];
+            usable: boolean;
+            /** Format: int32 */
+            vessels: number;
+        };
+        OwnerIdentityDto: {
+            builder: string;
+            /** Format: int64 */
+            category: number;
+            model: string;
+            name: string;
+        };
+        OwnerImportDto: {
+            boats: components["schemas"]["ImportBoatDto"][];
+            calendar?: boolean;
+            mode: components["schemas"]["ImportMode"];
+            presentation?: boolean;
+        };
+        OwnerImportPreviewResponse: {
+            boats: components["schemas"]["PreviewBoat"][];
+            booking: boolean;
+            calendar: boolean;
+            /** Format: int64 */
+            grant: number;
+            once: boolean;
+            presentation: boolean;
+            provider: components["schemas"]["ProviderType"];
+            sync: boolean;
+        };
+        OwnerImportResponse: {
+            results: components["schemas"]["ImportResult"][];
+        };
+        OwnerLimitsDto: {
+            /** Format: int32 */
+            maxDays?: number;
+            /** Format: int32 */
+            minDays?: number;
+        };
+        OwnerPhotoOrderDto: {
+            photos: number[];
+        };
+        OwnerProviderResponse: {
+            provider: components["schemas"]["ProviderType"];
+        };
+        OwnerRatesDto: {
+            /** Format: int32 */
+            amount: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        OwnerReviewResponse: {
+            /** Format: date-time */
+            decidedAt?: string;
+            events: components["schemas"]["ReviewEventResponse"][];
+            externalKey?: string;
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ReviewKind"];
+            /** Format: int64 */
+            listing: number;
+            listingName?: string;
+            note?: string;
+            proofs: components["schemas"]["ProofResponse"][];
+            proposal?: components["schemas"]["ReviewProposal"];
+            provider?: components["schemas"]["ProviderType"];
+            reason?: string;
+            state: components["schemas"]["ReviewState"];
+            /** Format: date-time */
+            submittedAt?: string;
+        };
+        OwnerReviewSummaryResponse: {
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ReviewKind"];
+            /** Format: int32 */
+            proofs: number;
+            proposal?: components["schemas"]["ReviewProposal"];
+            reason?: string;
+            state: components["schemas"]["ReviewState"];
+            /** Format: date-time */
+            submittedAt?: string;
+        };
+        OwnerScheduleDto: {
+            checkInDays: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkInTime: string;
+            checkOutDays: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkOutTime: string;
+            departure: string;
+            /** Format: int32 */
+            minNights?: number;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
+            weeklyRates?: boolean;
+        };
+        OwnerStatusDto: {
+            status: components["schemas"]["Status"];
+        };
+        OwnerYachtBlock: {
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            to: string;
+        };
+        OwnerYachtDetailsDto: {
+            /** Format: int32 */
+            berths?: number;
+            builder?: string;
+            /** Format: int32 */
+            cabins?: number;
+            /** Format: int64 */
+            category?: number;
+            charterType: components["schemas"]["CharterType"];
+            descriptionEl?: string;
+            descriptionEn?: string;
+            /** Format: float */
+            draught?: number;
+            /** Format: float */
+            enginePower?: number;
+            equipment?: components["schemas"]["OwnerEquipmentDto"][];
+            /** Format: int32 */
+            fuelTank?: number;
+            /** Format: int32 */
+            maxPersons?: number;
+            model?: string;
+            name: string;
+            /** Format: int64 */
+            sailType?: number;
+            /** Format: int64 */
+            steeringType?: number;
+            /** Format: int32 */
+            waterTank?: number;
+            /** Format: int32 */
+            wc?: number;
+        };
+        OwnerYachtEquipment: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        OwnerYachtOptionsResponse: {
+            categories: components["schemas"]["YachtOption"][];
+            equipment: components["schemas"]["EquipmentOption"][];
+            sailTypes: components["schemas"]["YachtOption"][];
+            steeringTypes: components["schemas"]["YachtOption"][];
+        };
+        OwnerYachtPhoto: {
+            /** Format: int64 */
+            id?: number;
+            image: components["schemas"]["ImageResponse"];
+            remote: boolean;
+        };
+        OwnerYachtRate: {
+            /** Format: int32 */
+            amount: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        OwnerYachtResponse: {
+            /** Format: int32 */
+            berths?: number;
+            blocks: components["schemas"]["OwnerYachtBlock"][];
+            builder?: string;
+            /** Format: int32 */
+            cabins?: number;
+            /** Format: int64 */
+            category?: number;
+            charterType: components["schemas"]["CharterType"];
+            descriptionEl?: string;
+            descriptionEn?: string;
+            /** Format: float */
+            draught?: number;
+            /** Format: float */
+            enginePower?: number;
+            equipment: components["schemas"]["OwnerYachtEquipment"][];
+            flag?: components["schemas"]["ListingReview"];
+            /** Format: int32 */
+            fuelTank?: number;
+            /** Format: int64 */
+            id: number;
+            identityEditable: boolean;
+            identityReview?: components["schemas"]["OwnerReviewSummaryResponse"];
+            /** Format: int32 */
+            maxDays?: number;
+            /** Format: int32 */
+            maxPersons?: number;
+            /** Format: int32 */
+            minDays?: number;
+            missing: string[];
+            model?: string;
+            name?: string;
+            paused?: components["schemas"]["ListingPause"];
+            photos: components["schemas"]["OwnerYachtPhoto"][];
+            rates: components["schemas"]["OwnerYachtRate"][];
+            review?: components["schemas"]["OwnerReviewSummaryResponse"];
+            /** Format: int32 */
+            revision: number;
+            /** Format: int64 */
+            sailType?: number;
+            schedules: components["schemas"]["OwnerYachtSchedule"][];
+            sellable: boolean;
+            sources: components["schemas"]["ListingSourceResponse"][];
+            status: components["schemas"]["Status"];
+            /** Format: int64 */
+            steeringType?: number;
+            /** Format: int32 */
+            waterTank?: number;
+            /** Format: int32 */
+            wc?: number;
+        };
+        OwnerYachtSchedule: {
+            checkInDays: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkInTime?: string;
+            checkOutDays: components["schemas"]["DayOfWeek"][];
+            /** Format: time-local */
+            checkOutTime?: string;
+            departure: components["schemas"]["PlaceResponse"];
+            /** Format: int32 */
+            minNights?: number;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
+            weeklyRates: boolean;
+        };
+        OwnerYachtTeaserResponse: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            paused?: components["schemas"]["ListingPause"];
+            photo?: components["schemas"]["ImageResponse"];
+            review?: components["schemas"]["ReviewState"];
+            sellable: boolean;
+            status: components["schemas"]["Status"];
+        };
         PageMetadata: {
             /** Format: int64 */
             number: number;
@@ -6960,6 +8938,23 @@ export interface components {
             id: number;
             uploadType: components["schemas"]["UploadType"];
         };
+        PreviewBoat: {
+            /** Format: int32 */
+            departures: number;
+            detail?: string;
+            key: string;
+            /** Format: int64 */
+            listing?: number;
+            listingName?: string;
+            mainPhoto?: string;
+            model?: string;
+            name?: string;
+            operator?: string;
+            outcome: components["schemas"]["PreviewOutcome"];
+            scope: string;
+        };
+        /** @enum {string} */
+        PreviewOutcome: "NEW" | "KNOWN" | "POSSIBLE_MATCH" | "MINE" | "CONFLICTED" | "UNAVAILABLE";
         /** @enum {string} */
         PriceBasis: "TRIP" | "FROM_PER_DAY" | "FROM_PER_WEEK" | "FROM_PER_WEEK_EQUIVALENT";
         PriceBreakdown: {
@@ -6979,6 +8974,12 @@ export interface components {
         ProductTeaserResponse: components["schemas"]["SkipperTeaserResponse"] | components["schemas"]["YachtTeaserResponse"];
         /** @enum {string} */
         ProductType: "CREW" | "YACHT" | "SKIPPER";
+        ProofResponse: {
+            contentType: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
         /** @enum {string} */
         ProviderType: "NAUSYS" | "LOCAL";
         PushDeviceDto: {
@@ -7054,12 +9055,63 @@ export interface components {
             commitmentsReconciled: boolean;
             oldChannel: components["schemas"]["OldChannel"];
         };
+        /** @enum {string} */
+        ReviewAction: "SUBMITTED" | "WITHDRAWN" | "APPROVED" | "REJECTED";
+        ReviewApproveDto: {
+            /** Format: int32 */
+            revision: number;
+        };
+        ReviewClaim: {
+            connection: string;
+            /** Format: int64 */
+            grant: number;
+            key: string;
+            knownToListing: boolean;
+            provider: components["schemas"]["ProviderType"];
+            scope: string;
+            suppliedModel?: string;
+            suppliedName?: string;
+        };
         ReviewDto: {
             booking: components["schemas"]["BookingRef"];
             crew?: components["schemas"]["SkipperRef"];
             description: string;
             /** Format: int32 */
             rating: number;
+        };
+        ReviewEventResponse: {
+            action: components["schemas"]["ReviewAction"];
+            actor: string;
+            /** Format: date-time */
+            at: string;
+            reason?: string;
+        };
+        /** @enum {string} */
+        ReviewKind: "LISTING" | "IDENTITY" | "CLAIM";
+        ReviewMatch: {
+            /** Format: int64 */
+            listing: number;
+            manager: components["schemas"]["ListingManager"];
+            managerName?: string;
+            model?: string;
+            name: string;
+            reason: string;
+            /** Format: int32 */
+            references: number;
+            status: components["schemas"]["Status"];
+        };
+        ReviewProposal: {
+            builder?: string;
+            calendar?: boolean;
+            /** Format: int64 */
+            category?: number;
+            mode?: components["schemas"]["ImportMode"];
+            model?: string;
+            name?: string;
+            presentation?: boolean;
+        };
+        ReviewRejectDto: {
+            reason: string;
         };
         ReviewResponse: {
             description?: string;
@@ -7070,6 +9122,11 @@ export interface components {
             /** Format: int32 */
             rating: number;
             user: components["schemas"]["ReviewerResponse"];
+        };
+        /** @enum {string} */
+        ReviewState: "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+        ReviewSubmitDto: {
+            note?: string;
         };
         ReviewerResponse: {
             firstName?: string;
@@ -7370,6 +9427,8 @@ export interface components {
             unsorted?: boolean;
         };
         /** @enum {string} */
+        SourceGroup: "SPECS" | "PRESENTATION" | "BOOKING";
+        /** @enum {string} */
         Status: "ACTIVE" | "HIDDEN" | "DISABLED" | "DELETED" | "DRAFT" | "PENDING" | "CONFIRMED" | "COMPLETED" | "AVAILABLE" | "BOOKED" | "REJECTED";
         SteeringTypeResponse: {
             /** Format: int64 */
@@ -7433,7 +9492,7 @@ export interface components {
             tokenSecret?: string;
         };
         /** @enum {string} */
-        UploadType: "CV" | "USER" | "GALLERY" | "COMPANY_LOGO" | "QUALIFICATION" | "IDENTITY_CARD";
+        UploadType: "CV" | "USER" | "GALLERY" | "COMPANY_LOGO" | "QUALIFICATION" | "IDENTITY_CARD" | "OWNERSHIP_PROOF";
         UserIdPhotoResponse: {
             /** Format: int64 */
             id: number;
@@ -7507,6 +9566,7 @@ export interface components {
             category?: components["schemas"]["YachtCategoryResponse"];
             charterType: components["schemas"]["CharterType"];
             departures: components["schemas"]["YachtDepartureResponse"][];
+            description?: string;
             /** Format: float */
             draught?: number;
             /** Format: float */
@@ -7554,6 +9614,11 @@ export interface components {
             waterTank?: number;
             /** Format: int32 */
             wc?: number;
+        };
+        YachtOption: {
+            /** Format: int64 */
+            id: number;
+            name: string;
         };
         YachtSearchResultResponse: {
             /** Format: int32 */
@@ -7605,6 +9670,8 @@ export type AdminConnectionDto = components['schemas']['AdminConnectionDto'];
 export type AdminConnectionResponse = components['schemas']['AdminConnectionResponse'];
 export type AdminCountryDto = components['schemas']['AdminCountryDto'];
 export type AdminCountryResponse = components['schemas']['AdminCountryResponse'];
+export type AdminGrantDto = components['schemas']['AdminGrantDto'];
+export type AdminGrantResponse = components['schemas']['AdminGrantResponse'];
 export type AdminLanguageResponse = components['schemas']['AdminLanguageResponse'];
 export type AdminPayoutResponse = components['schemas']['AdminPayoutResponse'];
 export type AdminPlaceDto = components['schemas']['AdminPlaceDto'];
@@ -7612,6 +9679,8 @@ export type AdminPlaceResponse = components['schemas']['AdminPlaceResponse'];
 export type AdminPlaceReviewResponse = components['schemas']['AdminPlaceReviewResponse'];
 export type AdminQualificationDto = components['schemas']['AdminQualificationDto'];
 export type AdminQualificationResponse = components['schemas']['AdminQualificationResponse'];
+export type AdminReviewResponse = components['schemas']['AdminReviewResponse'];
+export type AdminReviewTeaserResponse = components['schemas']['AdminReviewTeaserResponse'];
 export type AdminTagDto = components['schemas']['AdminTagDto'];
 export type AdminTagResponse = components['schemas']['AdminTagResponse'];
 export type AdminYachtDto = components['schemas']['AdminYachtDto'];
@@ -7634,6 +9703,7 @@ export type BookingRef = components['schemas']['BookingRef'];
 export type BookingResponse = components['schemas']['BookingResponse'];
 export type CancellationResponse = components['schemas']['CancellationResponse'];
 export type Candidate = components['schemas']['Candidate'];
+export type CatalogueBoatResponse = components['schemas']['CatalogueBoatResponse'];
 export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];
 export type CharterType = components['schemas']['CharterType'];
 export type CommissionType = components['schemas']['CommissionType'];
@@ -7668,6 +9738,7 @@ export type EmailTranslationResponse = components['schemas']['EmailTranslationRe
 export type EntityRef = components['schemas']['EntityRef'];
 export type Equipment = components['schemas']['Equipment'];
 export type EquipmentCategoryResponse = components['schemas']['EquipmentCategoryResponse'];
+export type EquipmentOption = components['schemas']['EquipmentOption'];
 export type EquipmentResponse = components['schemas']['EquipmentResponse'];
 export type ErrorDto = components['schemas']['ErrorDto'];
 export type ExternalRefKind = components['schemas']['ExternalRefKind'];
@@ -7677,14 +9748,20 @@ export type FileDto = components['schemas']['FileDto'];
 export type FileResponse = components['schemas']['FileResponse'];
 export type GeoImpact = components['schemas']['GeoImpact'];
 export type GoogleDto = components['schemas']['GoogleDto'];
+export type GrantReasonDto = components['schemas']['GrantReasonDto'];
+export type GrantState = components['schemas']['GrantState'];
+export type GrantVesselDto = components['schemas']['GrantVesselDto'];
 export type IFileDto = components['schemas']['IFileDto'];
 export type IdToken = components['schemas']['IdToken'];
 export type IdTokenDto = components['schemas']['IdTokenDto'];
 export type ImageDto = components['schemas']['ImageDto'];
 export type ImageResponse = components['schemas']['ImageResponse'];
+export type ImportBoatDto = components['schemas']['ImportBoatDto'];
 export type ImportDto = components['schemas']['ImportDto'];
 export type ImportMode = components['schemas']['ImportMode'];
 export type ImportOutcome = components['schemas']['ImportOutcome'];
+export type ImportResult = components['schemas']['ImportResult'];
+export type ImportResultOutcome = components['schemas']['ImportResultOutcome'];
 export type ImportRunResponse = components['schemas']['ImportRunResponse'];
 export type ImportScopeKind = components['schemas']['ImportScopeKind'];
 export type ImportTrigger = components['schemas']['ImportTrigger'];
@@ -7698,7 +9775,9 @@ export type LaunchNewsletterDto = components['schemas']['LaunchNewsletterDto'];
 export type LicenceType = components['schemas']['LicenceType'];
 export type ListingManager = components['schemas']['ListingManager'];
 export type ListingPause = components['schemas']['ListingPause'];
+export type ListingRefResponse = components['schemas']['ListingRefResponse'];
 export type ListingReview = components['schemas']['ListingReview'];
+export type ListingSourceResponse = components['schemas']['ListingSourceResponse'];
 export type LocalYachtDto = components['schemas']['LocalYachtDto'];
 export type LocaleDto = components['schemas']['LocaleDto'];
 export type MessageResponse = components['schemas']['MessageResponse'];
@@ -7711,6 +9790,31 @@ export type OldChannel = components['schemas']['OldChannel'];
 export type Operator = components['schemas']['Operator'];
 export type OperatorResponse = components['schemas']['OperatorResponse'];
 export type OverviewParams = components['schemas']['OverviewParams'];
+export type OwnerBlockDto = components['schemas']['OwnerBlockDto'];
+export type OwnerEquipmentDto = components['schemas']['OwnerEquipmentDto'];
+export type OwnerGrantRequestDto = components['schemas']['OwnerGrantRequestDto'];
+export type OwnerGrantResponse = components['schemas']['OwnerGrantResponse'];
+export type OwnerIdentityDto = components['schemas']['OwnerIdentityDto'];
+export type OwnerImportDto = components['schemas']['OwnerImportDto'];
+export type OwnerImportPreviewResponse = components['schemas']['OwnerImportPreviewResponse'];
+export type OwnerImportResponse = components['schemas']['OwnerImportResponse'];
+export type OwnerLimitsDto = components['schemas']['OwnerLimitsDto'];
+export type OwnerPhotoOrderDto = components['schemas']['OwnerPhotoOrderDto'];
+export type OwnerProviderResponse = components['schemas']['OwnerProviderResponse'];
+export type OwnerRatesDto = components['schemas']['OwnerRatesDto'];
+export type OwnerReviewResponse = components['schemas']['OwnerReviewResponse'];
+export type OwnerReviewSummaryResponse = components['schemas']['OwnerReviewSummaryResponse'];
+export type OwnerScheduleDto = components['schemas']['OwnerScheduleDto'];
+export type OwnerStatusDto = components['schemas']['OwnerStatusDto'];
+export type OwnerYachtBlock = components['schemas']['OwnerYachtBlock'];
+export type OwnerYachtDetailsDto = components['schemas']['OwnerYachtDetailsDto'];
+export type OwnerYachtEquipment = components['schemas']['OwnerYachtEquipment'];
+export type OwnerYachtOptionsResponse = components['schemas']['OwnerYachtOptionsResponse'];
+export type OwnerYachtPhoto = components['schemas']['OwnerYachtPhoto'];
+export type OwnerYachtRate = components['schemas']['OwnerYachtRate'];
+export type OwnerYachtResponse = components['schemas']['OwnerYachtResponse'];
+export type OwnerYachtSchedule = components['schemas']['OwnerYachtSchedule'];
+export type OwnerYachtTeaserResponse = components['schemas']['OwnerYachtTeaserResponse'];
 export type PageMetadata = components['schemas']['PageMetadata'];
 export type PageableObject = components['schemas']['PageableObject'];
 export type PagedModelBookingResponse = components['schemas']['PagedModelBookingResponse'];
@@ -7730,10 +9834,13 @@ export type PlaceResponse = components['schemas']['PlaceResponse'];
 export type PlaceReviewDecision = components['schemas']['PlaceReviewDecision'];
 export type PlaceReviewReason = components['schemas']['PlaceReviewReason'];
 export type PlainFileResponse = components['schemas']['PlainFileResponse'];
+export type PreviewBoat = components['schemas']['PreviewBoat'];
+export type PreviewOutcome = components['schemas']['PreviewOutcome'];
 export type PriceBasis = components['schemas']['PriceBasis'];
 export type PriceBreakdown = components['schemas']['PriceBreakdown'];
 export type ProductTeaserResponse = components['schemas']['ProductTeaserResponse'];
 export type ProductType = components['schemas']['ProductType'];
+export type ProofResponse = components['schemas']['ProofResponse'];
 export type ProviderType = components['schemas']['ProviderType'];
 export type PushDeviceDto = components['schemas']['PushDeviceDto'];
 export type QualificationDto = components['schemas']['QualificationDto'];
@@ -7745,8 +9852,18 @@ export type Reference = components['schemas']['Reference'];
 export type RefreshRequestDto = components['schemas']['RefreshRequestDto'];
 export type RegisterDto = components['schemas']['RegisterDto'];
 export type ResumeYachtDto = components['schemas']['ResumeYachtDto'];
+export type ReviewAction = components['schemas']['ReviewAction'];
+export type ReviewApproveDto = components['schemas']['ReviewApproveDto'];
+export type ReviewClaim = components['schemas']['ReviewClaim'];
 export type ReviewDto = components['schemas']['ReviewDto'];
+export type ReviewEventResponse = components['schemas']['ReviewEventResponse'];
+export type ReviewKind = components['schemas']['ReviewKind'];
+export type ReviewMatch = components['schemas']['ReviewMatch'];
+export type ReviewProposal = components['schemas']['ReviewProposal'];
+export type ReviewRejectDto = components['schemas']['ReviewRejectDto'];
 export type ReviewResponse = components['schemas']['ReviewResponse'];
+export type ReviewState = components['schemas']['ReviewState'];
+export type ReviewSubmitDto = components['schemas']['ReviewSubmitDto'];
 export type ReviewerResponse = components['schemas']['ReviewerResponse'];
 export type RevokeRequestDto = components['schemas']['RevokeRequestDto'];
 export type RoleResponse = components['schemas']['RoleResponse'];
@@ -7780,6 +9897,7 @@ export type SkippitSettings = components['schemas']['SkippitSettings'];
 export type SkippitSettingsDto = components['schemas']['SkippitSettingsDto'];
 export type SliceMessageResponse = components['schemas']['SliceMessageResponse'];
 export type SortObject = components['schemas']['SortObject'];
+export type SourceGroup = components['schemas']['SourceGroup'];
 export type Status = components['schemas']['Status'];
 export type SteeringTypeResponse = components['schemas']['SteeringTypeResponse'];
 export type SupplierProgress = components['schemas']['SupplierProgress'];
@@ -7804,6 +9922,7 @@ export type YachtCategoryResponse = components['schemas']['YachtCategoryResponse
 export type YachtDepartureResponse = components['schemas']['YachtDepartureResponse'];
 export type YachtDetailsResponse = components['schemas']['YachtDetailsResponse'];
 export type YachtModelResponse = components['schemas']['YachtModelResponse'];
+export type YachtOption = components['schemas']['YachtOption'];
 export type YachtSearchResultResponse = components['schemas']['YachtSearchResultResponse'];
 export type YachtTeaserResponse = components['schemas']['YachtTeaserResponse'];
 export type YachtTripResponse = components['schemas']['YachtTripResponse'];

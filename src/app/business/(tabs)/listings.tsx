@@ -1,6 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { paths } from '@/actions/paths';
+import { refreshYachts } from '@/actions/refresh';
 import ListingCard from '@/components/business/listing-card';
+import OwnerYachts from '@/components/business/yachts/owner-yachts';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import PagedList from '@/components/general/paged-list';
@@ -27,6 +29,8 @@ export default function ListingsScreen() {
     <PagedList<ListingTeaserDef>
       path={paths.businessSkippers}
       renderItem={listing => <ListingCard key={listing.id} listing={listing} />}
+      header={<OwnerYachts />}
+      onRefresh={refreshYachts}
       empty={<NoListings />}
       listStyle={styles.list}
     />

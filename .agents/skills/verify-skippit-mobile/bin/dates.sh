@@ -15,7 +15,7 @@ pick() {
   months=$(($(month_index "$day") - $(month_index "1 $shown")))
   for ((i = 0; i < months; i++)); do "$ui" tap 'desc=Next month'; done
   for ((i = 0; i > months; i--)); do "$ui" tap 'desc=Previous month'; done
-  "$ui" tap "desc=$(date -d "$day" '+%A, %B %-d, %Y')"
+  "$ui" tap "desc~=^$(date -d "$day" '+%A, %B %-d, %Y')(,|$)"
 }
 
 pick "${1:?usage: dates.sh <check-in> <check-out>}"
