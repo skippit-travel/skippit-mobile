@@ -76,9 +76,9 @@ export default function ProfileScreen() {
           <Button variant="outline" label={t('header.user.menu.dashboard')} onPress={() => router.push('/business')} />
         ) : (
           <>
-            <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating} />
+            <Button variant="outline" label={t('header.become.skipper')} onPress={create} disabled={creating || creatingYacht} />
             <Alert tone="error" messages={createError ? [t(createError)] : []} />
-            <Button variant="outline" label={t('header.list.yacht')} onPress={createYacht} disabled={creatingYacht} />
+            <Button variant="outline" label={t('header.list.yacht')} onPress={createYacht} disabled={creating || creatingYacht} />
             <Alert tone="error" messages={yachtErrors} />
           </>
         )}

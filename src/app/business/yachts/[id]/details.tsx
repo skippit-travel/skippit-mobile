@@ -21,6 +21,8 @@ const CHARTER_TYPES: Api.CharterType[] = ['SKIPPERED', 'BAREBOAT'];
 
 type NumberKey = (typeof NUMBERS)[number];
 
+const DECIMALS: NumberKey[] = ['draught', 'enginePower'];
+
 const toNumber = (value: string) => (value.trim() === '' ? undefined : Number(value.replace(',', '.')));
 const textOf = (value?: number) => (value === undefined ? '' : String(value));
 const single = (id?: number) => (id === undefined ? [] : [id]);
@@ -50,11 +52,18 @@ const Details = ({ id, yacht, options, editable, reload }: YachtEditing & { id: 
   const optionsOf = (items: Api.YachtOption[]) => items.map(item => ({ value: item.id, label: item.name }));
   const nameOf = (items: Api.YachtOption[], value?: number) => items.find(item => item.id === value)?.name;
   const missingOf = (value: string | number[]) => (submitted && identity && !value.length ? 'app.yachts.required' : undefined);
+  const numberError = (key: NumberKey) => {
+    const value = toNumber(numbers[key]);
+    if (value === undefined) return undefined;
+    if (DECIMALS.includes(key)) return Number.isFinite(value) && value >= 0 ? undefined : 'app.yachts.number.decimal';
+    return Number.isInteger(value) && value >= 0 ? undefined : 'app.yachts.number.whole';
+  };
   const setText = (key: keyof typeof texts) => (value: string) => setTexts(current => ({ ...current, [key]: value }));
 
   function onSave() {
     setSubmitted(true);
     if (identity && (IDENTITY.some(key => !texts[key].trim()) || !category.length)) return;
+    if (specs && NUMBERS.some(numberError)) return;
     run(async () => {
       await api.put(paths.ownerYacht(id), {
         name: texts.name.trim(),
@@ -127,7 +136,8 @@ const Details = ({ id, yacht, options, editable, reload }: YachtEditing & { id: 
                 label={t(`yachts.field.${key}`)}
                 value={numbers[key]}
                 onChangeText={value => setNumbers(current => ({ ...current, [key]: value }))}
-                keyboardType="decimal-pad"
+                keyboardType={DECIMALS.includes(key) ? 'decimal-pad' : 'number-pad'}
+                error={numberError(key)}
               />
             ))}
             <SelectField

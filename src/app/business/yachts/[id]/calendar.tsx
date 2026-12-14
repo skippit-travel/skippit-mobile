@@ -44,6 +44,7 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
   const [minDays, setMinDays] = useState(yacht.minDays === undefined ? '' : String(yacht.minDays));
   const [maxDays, setMaxDays] = useState(yacht.maxDays === undefined ? '' : String(yacht.maxDays));
   const [from, to] = days;
+  const amountInvalid = amount.trim() !== '' && !/^[1-9]\d*$/.test(amount.trim());
   const end = to ?? from;
   const rates = new Map(yacht.rates.flatMap(rate => datesFrom(rate.from, rate.to).map(day => [day, formatCurrency(rate.amount)] as const)));
 
@@ -54,8 +55,8 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
     });
 
   async function onRate() {
-    if (!from || !end || !amount.trim()) return;
-    if (await change(() => api.put(paths.ownerYachtRates(id), { from, to: end, amount: Number(amount.replace(',', '.')) }))) {
+    if (!from || !end || !amount.trim() || amountInvalid) return;
+    if (await change(() => api.put(paths.ownerYachtRates(id), { from, to: end, amount: Number(amount.trim()) }))) {
       setDays(noDays);
       setAmount('');
     }
@@ -93,8 +94,14 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
           <>
             <Paragraph>{t('app.yachts.datesHint')}</Paragraph>
             <DateRangeCalendar value={days} onChange={setDays} rangeAfter={daysAfter} noteOf={day => rates.get(day)} />
-            <TextField label={t('yachts.rates.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
-            <Button label={t('yachts.rates.add')} onPress={onRate} disabled={saving || !from || !amount.trim()} />
+            <TextField
+              label={t('yachts.rates.amount')}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="number-pad"
+              error={amountInvalid ? 'app.yachts.number.whole' : undefined}
+            />
+            <Button label={t('yachts.rates.add')} onPress={onRate} disabled={saving || !from || !amount.trim() || amountInvalid} />
             <Button variant="outline" label={t('yachts.blocks.add')} onPress={onBlock} disabled={saving || !from} />
           </>
         )}

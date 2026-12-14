@@ -41,8 +41,20 @@ const PagedList = <T,>({ path, query, renderItem, empty, header, onRefresh: refr
     }
   }
 
-  if (!first && !error) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
-  if (!first) return <RequestFailed onRetry={() => mutate()} style={styles.message} />;
+  if (!first) {
+    const status = error ? (
+      <RequestFailed onRetry={() => mutate()} style={styles.message} />
+    ) : (
+      <ActivityIndicator color={colors.primary} style={styles.loading} />
+    );
+    if (!header) return status;
+    return (
+      <ScrollView contentContainerStyle={styles.list}>
+        {header}
+        {status}
+      </ScrollView>
+    );
+  }
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />;
   const refreshFailed = error && (
     <RequestFailed onRetry={() => refreshPages(path)} style={first.content.length ? styles.more : undefined} />

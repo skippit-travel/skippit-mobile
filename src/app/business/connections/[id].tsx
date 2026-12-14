@@ -21,6 +21,8 @@ const PICKABLE: Api.PreviewOutcome[] = ['NEW', 'KNOWN', 'POSSIBLE_MATCH', 'MINE'
 
 type Target = { label: string; listing?: number };
 
+const NEW_LISTING = 0;
+
 const ImportScreen = ({
   id,
   preview,
@@ -62,7 +64,7 @@ const ImportScreen = ({
 
   function toggle(boat: Api.PreviewBoat, checked: boolean) {
     const next = { ...chosen };
-    if (checked) next[keyOf(boat)] = 0;
+    if (checked) next[keyOf(boat)] = targets(boat)[0]?.listing ?? NEW_LISTING;
     else delete next[keyOf(boat)];
     setChosen(next);
   }
@@ -71,7 +73,10 @@ const ImportScreen = ({
     run(async () => {
       const boats = preview.boats
         .filter(boat => chosen[keyOf(boat)] !== undefined)
-        .map(boat => ({ scope: boat.scope, key: boat.key, expected: boat.outcome, listing: targets(boat)[chosen[keyOf(boat)]].listing }));
+        .map(boat => {
+          const listing = chosen[keyOf(boat)];
+          return { scope: boat.scope, key: boat.key, expected: boat.outcome, listing: listing === NEW_LISTING ? undefined : listing };
+        });
       const imported = await api.post<Api.OwnerImportResponse>(paths.ownerConnectionImports(id), {
         mode: modes[mode[0]],
         presentation: preview.presentation && presentation,
@@ -124,7 +129,7 @@ const ImportScreen = ({
             {choice !== undefined && options.length > 1 && (
               <SelectField
                 label={`${t('app.yachts.target')}: ${nameOf(boat)}`}
-                options={options.map((option, index) => ({ value: index, label: option.label }))}
+                options={options.map(option => ({ value: option.listing ?? NEW_LISTING, label: option.label }))}
                 value={[choice]}
                 onChange={([next]) => setChosen({ ...chosen, [key]: next })}
               />
