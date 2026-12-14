@@ -1,14 +1,14 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, and the price for the dates the calendar allows.
-# touches: src/app/yachts/[id].tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
+# touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
-# expects: the profile shows the name, the departure marina with its parent places, the boat type, the charter type and the guests, cabins, berths and bathrooms (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
-# expects: equipment is grouped by its category (yachts/[id].tsx: YachtProfileScreen, chip-list.tsx: ChipList) -> Open yacht
-# expects: check-in and check-out show the departure's times in 12-hour form and its days by name (yachts/[id].tsx: YachtProfileScreen, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
-# expects: on Android without a Google Maps key the location of a departure with coordinates shows the marina name in place of the map (yachts/[id].tsx: YachtProfileScreen, location-map.tsx: LocationMap) -> Open yacht
+# expects: the profile shows the name, the departure marina with its parent places, the boat type, the charter type and the guests, cabins, berths and bathrooms (yacht-profile.tsx: YachtProfile) -> Open yacht
+# expects: equipment is grouped by its category (yacht-profile.tsx: YachtProfile, chip-list.tsx: ChipList) -> Open yacht
+# expects: check-in and check-out show the departure's times in 12-hour form and its days by name (yacht-profile.tsx: YachtProfile, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
+# expects: on Android without a Google Maps key the location of a departure with coordinates shows the marina name in place of the map (yacht-profile.tsx: YachtProfile, location-map.tsx: LocationMap) -> Open yacht
 # expects: with a Google Maps key Android shows the marina on a map (location-map.tsx: LocationMap) -> not driven: needs a Google Maps Android API key, which the run does not have
 # expects: iOS shows the marina on an Apple map (location-map.tsx: LocationMap) -> not driven: needs an iOS simulator, which this Linux box cannot run
-# expects: the specifications list length, beam, draught, sail type, engine and tanks (yachts/[id].tsx: YachtProfileScreen) -> Open yacht
+# expects: the specifications list length, beam, draught, sail type, engine and tanks (yacht-profile.tsx: YachtProfile) -> Open yacht
 # expects: with dates the price shows the days, the Skippit fees, the VAT and the total of the yacht's trip from its departure, and the bar shows the total and the dates (product-screen.tsx: ProductScreen, offer-breakdown.tsx: OfferBreakdown, use-yacht-trip.ts: useYachtTrip) -> Open yacht
 # expects: the calendar offers only the days the yacht can leave its departure, and new dates update the price (product-screen.tsx: ProductScreen, use-yacht-trip.ts: isDayDisabled) -> Change dates
 # expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available

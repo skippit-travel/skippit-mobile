@@ -108,9 +108,9 @@ const Overview = ({ id, yacht, options, editable, reload }: YachtEditing & { id:
           />
         </View>
         {yacht.review && <OwnerReviewPanel key={yacht.review.id} reviewId={yacht.review.id} onChanged={reload} />}
-        {yacht.status === 'ACTIVE' && (
-          <TextLink onPress={() => router.push({ pathname: '/yachts/[id]', params: { id } })}>{t('app.yachts.preview')}</TextLink>
-        )}
+        <TextLink onPress={() => router.push({ pathname: '/business/yachts/[id]/preview', params: { id } })}>
+          {t('yachts.preview')}
+        </TextLink>
         {deletable && <Button variant="danger" label={t('yachts.delete')} onPress={onDelete} disabled={saving} />}
       </View>
     </AuthScreen>

@@ -1,7 +1,7 @@
 # List your own yacht: start a draft from Profile with List your yacht and fill its details, photos, departure and calendar.
 # touches: src/app/(tabs)/profile.tsx src/hooks/use-create-yacht.ts src/hooks/use-owner-action.ts src/app/business/(tabs)/listings.tsx src/components/general/paged-list.tsx src/components/business/yachts/owner-yachts.tsx src/components/business/yachts/yacht-card.tsx src/components/business/yachts/yacht-badges.tsx src/components/business/yachts/yacht-screen.tsx
-# touches: src/app/business/yachts/[id]/index.tsx src/app/business/yachts/[id]/details.tsx src/app/business/yachts/[id]/photos.tsx src/app/business/yachts/[id]/departures.tsx src/app/business/yachts/[id]/calendar.tsx src/actions/paths.ts src/actions/refresh.ts src/i18n/lang/i18n.en.ts
-# covers: /profile, /business/yachts/[id], /business/yachts/[id]/details, /business/yachts/[id]/photos, /business/yachts/[id]/departures, /business/yachts/[id]/calendar, /business/listings
+# touches: src/app/business/yachts/[id]/index.tsx src/app/business/yachts/[id]/details.tsx src/app/business/yachts/[id]/photos.tsx src/app/business/yachts/[id]/departures.tsx src/app/business/yachts/[id]/calendar.tsx src/app/business/yachts/[id]/preview.tsx src/components/product/yacht-profile.tsx src/hooks/use-yacht-trip.ts src/actions/paths.ts src/actions/refresh.ts src/i18n/lang/i18n.en.ts
+# covers: /profile, /business/yachts/[id], /business/yachts/[id]/details, /business/yachts/[id]/photos, /business/yachts/[id]/departures, /business/yachts/[id]/calendar, /business/yachts/[id]/preview, /business/listings
 # expects: a signed-in user without a business listing chooses List your yacht on Profile, which gives them the business role and opens a new draft showing the status Draft and what it still misses (profile.tsx: ProfileScreen; use-create-yacht.ts: useCreateYacht; index.tsx: Overview, OwnerYachtScreen; yacht-screen.tsx: YachtScreen) -> List your yacht
 # expects: Listings shows the owner's yachts with their status above the crew listings (owner-yachts.tsx: OwnerYachts; yacht-card.tsx: YachtCard; paged-list.tsx: PagedList) -> List your yacht
 # expects: Save refuses a draft without its name, category, builder and model, and then stores the name, category, builder, model, guests, cabins and description (details.tsx: Details, onSave, missingOf) -> Save details
@@ -9,6 +9,7 @@
 # expects: a departure from a marina chosen by search with its check-in days is added, a wrong time is refused, and the departure is stored (departures.tsx: Departures, onAdd, toDto) -> Add a departure
 # expects: a rate for a chosen range, blocked dates and the trip length are stored and listed, and blocked dates can be unblocked (calendar.tsx: Calendar, onRate, onBlock) -> Set the calendar
 # expects: a backend refusal shows its reason on the screen (use-owner-action.ts: useOwnerAction) -> Set the calendar
+# expects: Preview listing shows the unpublished draft as guests will see it, with a preview note (index.tsx: Overview; preview.tsx: OwnerYachtPreviewScreen; yacht-profile.tsx: YachtProfile; use-yacht-trip.ts: useYachtTrip) -> Preview
 # deadline: 500
 
 s=verify-business-yacht-editor
@@ -138,3 +139,9 @@ wait_for 15 sh -c "api.sh --as '$owner' GET /api/business/listings/yachts/$yid |
 ui.sh tap 'desc=Navigate up'
 ui.sh gone 'text~=^Still missing' > /dev/null
 ui.sh shot "$EVIDENCE/overview.png"
+
+step "Preview" "Choose Preview listing on the overview of the draft: the yacht shows as guests will see it, with a preview note, its name, Olympic Marina and the Saturday check-in."
+ui.sh scroll 'text=Preview listing' > /dev/null
+ui.sh tap 'text=Preview listing'
+ui.sh wait 'text=Preview: this is how guests see your listing.' 'text=Verify Meltemi' 'text~=^Olympic Marina' 'text=Saturday' > /dev/null
+ui.sh shot "$EVIDENCE/preview.png"
