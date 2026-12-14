@@ -100,7 +100,9 @@ const OwnerReviewPanel = ({ reviewId, onChanged }: Props) => {
         <Button
           label={t('yachts.review.submit')}
           disabled={saving}
-          onPress={() => change(() => api.post(paths.ownerReviewSubmit(reviewId), { note: note.trim() || undefined }))}
+          onPress={async () => {
+            if (await change(() => api.post(paths.ownerReviewSubmit(reviewId), { note: note.trim() || undefined }))) setNote('');
+          }}
         />
       )}
       {review.state === 'PENDING' && (
