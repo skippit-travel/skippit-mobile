@@ -5,6 +5,7 @@ import useSWR from 'swr';
 import api from '@/actions/api';
 import { paths } from '@/actions/paths';
 import AuthScreen, { authStyles } from '@/components/auth/auth-screen';
+import { refreshYachts } from '@/actions/refresh';
 import OwnerReviewPanel from '@/components/business/yachts/owner-review-panel';
 import YachtBadges from '@/components/business/yachts/yacht-badges';
 import Alert from '@/components/general/alert';
@@ -69,7 +70,7 @@ const GrantCard = ({ grant, onChanged }: { grant: Api.OwnerGrantResponse; onChan
   const act = (path: string) =>
     run(async () => {
       await api.post(path);
-      await onChanged();
+      await Promise.all([onChanged(), refreshYachts()]);
     });
   return (
     <View accessibilityLabel={title} style={styles.card}>
@@ -112,7 +113,11 @@ const GrantCard = ({ grant, onChanged }: { grant: Api.OwnerGrantResponse; onChan
 
 export default function ConnectionsScreen() {
   const { t } = useI18n();
-  const { data: providers } = useSWR<Api.OwnerProviderResponse[], Error>(paths.ownerConnectionProviders);
+  const {
+    data: providers,
+    error: providersError,
+    mutate: mutateProviders,
+  } = useSWR<Api.OwnerProviderResponse[], Error>(paths.ownerConnectionProviders);
   const { data: grants, error, mutate } = useSWR<Api.OwnerGrantResponse[], Error>(paths.ownerConnections);
   const { data: reviews, mutate: mutateReviews } = useSWR<Api.OwnerReviewResponse[], Error>(paths.ownerReviews);
   const claims = (reviews ?? []).filter(review => review.kind === 'CLAIM' && review.state !== 'WITHDRAWN');
@@ -124,7 +129,9 @@ export default function ConnectionsScreen() {
             {t('yachts.connections.request')}
           </Text>
           <Paragraph>{t('yachts.connections.requestHelp')}</Paragraph>
-          {providers ? <RequestForm providers={providers} onSent={() => mutate()} /> : <ActivityIndicator color={colors.primary} />}
+          {providers && <RequestForm providers={providers} onSent={() => mutate()} />}
+          {!providers && providersError && <RequestFailed onRetry={() => mutateProviders()} />}
+          {!providers && !providersError && <ActivityIndicator color={colors.primary} />}
         </View>
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.title}>

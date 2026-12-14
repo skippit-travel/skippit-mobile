@@ -52,6 +52,7 @@ const Departures = ({ id, yacht, editable, reload }: YachtEditing & { id: string
   const [checkInTime, setCheckInTime] = useState('17:00');
   const [checkOutTime, setCheckOutTime] = useState('09:00');
   const [minNights, setMinNights] = useState('');
+  const minNightsInvalid = minNights.trim() !== '' && !/^[1-9]\d*$/.test(minNights.trim());
   const [season, setSeason] = useState<DateRange>([null, null]);
   const [pickingSeason, setPickingSeason] = useState(false);
   const [weeklyRates, setWeeklyRates] = useState(false);
@@ -67,7 +68,7 @@ const Departures = ({ id, yacht, editable, reload }: YachtEditing & { id: string
     });
 
   async function onAdd() {
-    if (!departure || !checkIn.length || !timesValid) return;
+    if (!departure || !checkIn.length || !timesValid || minNightsInvalid) return;
     const added = await save([
       ...yacht.schedules.map(toDto),
       {
@@ -165,7 +166,13 @@ const Departures = ({ id, yacht, editable, reload }: YachtEditing & { id: string
               keyboardType="numbers-and-punctuation"
               error={TIME.test(checkOutTime) ? undefined : 'app.yachts.time.invalid'}
             />
-            <TextField label={t('yachts.departures.minNights')} value={minNights} onChangeText={setMinNights} keyboardType="number-pad" />
+            <TextField
+              label={t('yachts.departures.minNights')}
+              value={minNights}
+              onChangeText={setMinNights}
+              keyboardType="number-pad"
+              error={minNightsInvalid ? 'app.yachts.number.whole' : undefined}
+            />
             <FieldFrame label={t('app.yachts.season')} hint={t('app.yachts.optional')}>
               <Pressable
                 accessibilityRole="button"

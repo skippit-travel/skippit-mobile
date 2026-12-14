@@ -9,6 +9,7 @@ import AuthScreen, { authStyles } from '@/components/auth/auth-screen';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import CheckboxField from '@/components/general/checkbox-field';
+import OwnerReviewPanel from '@/components/business/yachts/owner-review-panel';
 import RequestFailed from '@/components/general/request-failed';
 import SelectField from '@/components/general/select-field';
 import { TextLink } from '@/components/general/typography';
@@ -155,6 +156,9 @@ const ImportScreen = ({
                   {t('yachts.edit')}
                 </TextLink>
               )}
+              {result.outcome === 'CLAIM_DRAFTED' && result.review !== undefined && (
+                <OwnerReviewPanel reviewId={result.review} onChanged={refreshYachts} />
+              )}
             </View>
           ))}
         </View>
@@ -167,11 +171,13 @@ export default function ConnectionImportScreen() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: preview, error, mutate } = useSWR<Api.OwnerImportPreviewResponse, Error>(paths.ownerConnectionPreview(id));
-  const { data: ownYachts } = useSWR<Api.OwnerYachtTeaserResponse[], Error>(paths.ownerYachts);
+  const { data: ownYachts, error: yachtsError, mutate: mutateYachts } = useSWR<Api.OwnerYachtTeaserResponse[], Error>(paths.ownerYachts);
+  const loaded = preview && ownYachts;
+  const failed = error ?? yachtsError;
   return (
     <AuthScreen title={t('yachts.grant.preview')} subtitle={preview?.provider}>
-      {!preview && error && <RequestFailed onRetry={() => mutate()} />}
-      {(!preview || !ownYachts) && !error && <ActivityIndicator color={colors.primary} />}
+      {!loaded && failed && <RequestFailed onRetry={() => Promise.all([mutate(), mutateYachts()])} />}
+      {!loaded && !failed && <ActivityIndicator color={colors.primary} />}
       {preview && ownYachts && <ImportScreen id={id} preview={preview} ownYachts={ownYachts} />}
     </AuthScreen>
   );

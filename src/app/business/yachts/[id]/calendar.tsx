@@ -44,7 +44,9 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
   const [minDays, setMinDays] = useState(yacht.minDays === undefined ? '' : String(yacht.minDays));
   const [maxDays, setMaxDays] = useState(yacht.maxDays === undefined ? '' : String(yacht.maxDays));
   const [from, to] = days;
-  const amountInvalid = amount.trim() !== '' && !/^[1-9]\d*$/.test(amount.trim());
+  const notWhole = (value: string) => value.trim() !== '' && !/^[1-9]\d*$/.test(value.trim());
+  const amountInvalid = notWhole(amount);
+  const limitsInvalid = notWhole(minDays) || notWhole(maxDays);
   const end = to ?? from;
   const rates = new Map(yacht.rates.flatMap(rate => datesFrom(rate.from, rate.to).map(day => [day, formatCurrency(rate.amount)] as const)));
 
@@ -134,14 +136,26 @@ const Calendar = ({ id, yacht, editable, reload }: YachtEditing & { id: string }
         </Text>
         {canEdit ? (
           <>
-            <TextField label={t('yachts.limits.min')} value={minDays} onChangeText={setMinDays} keyboardType="number-pad" />
-            <TextField label={t('yachts.limits.max')} value={maxDays} onChangeText={setMaxDays} keyboardType="number-pad" />
+            <TextField
+              label={t('yachts.limits.min')}
+              value={minDays}
+              onChangeText={setMinDays}
+              keyboardType="number-pad"
+              error={notWhole(minDays) ? 'app.yachts.number.whole' : undefined}
+            />
+            <TextField
+              label={t('yachts.limits.max')}
+              value={maxDays}
+              onChangeText={setMaxDays}
+              keyboardType="number-pad"
+              error={notWhole(maxDays) ? 'app.yachts.number.whole' : undefined}
+            />
             <Button
               variant="outline"
               label={t('yachts.save')}
               accessibilityLabel={`${t('yachts.save')}: ${t('yachts.limits.title')}`}
               onPress={() => change(() => api.put(paths.ownerYachtLimits(id), { minDays: optional(minDays), maxDays: optional(maxDays) }))}
-              disabled={saving}
+              disabled={saving || limitsInvalid}
             />
           </>
         ) : (

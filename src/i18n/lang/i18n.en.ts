@@ -824,8 +824,6 @@ const en = {
   'app.yachts.empty': 'No yachts yet. Add one by hand or import it from a provider.',
   'app.yachts.import': 'Import from a provider',
   'app.yachts.proofHint': 'Add a photo of the registration certificate, title deed or charter contract.',
-  'app.yachts.proofTake': 'Take a photo of the proof',
-  'app.yachts.proofChoose': 'Choose a photo of the proof',
   'app.yachts.preview': 'Show the listing',
   'app.yachts.optional': 'Leave empty to keep it open',
   'app.yachts.season': 'Season',

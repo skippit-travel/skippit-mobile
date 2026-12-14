@@ -107,7 +107,7 @@ const Overview = ({ id, yacht, options, editable, reload }: YachtEditing & { id:
             onPress={open('calendar')}
           />
         </View>
-        {yacht.review && <OwnerReviewPanel reviewId={yacht.review.id} onChanged={reload} />}
+        {yacht.review && <OwnerReviewPanel key={yacht.review.id} reviewId={yacht.review.id} onChanged={reload} />}
         {yacht.status === 'ACTIVE' && (
           <TextLink onPress={() => router.push({ pathname: '/yachts/[id]', params: { id } })}>{t('app.yachts.preview')}</TextLink>
         )}
