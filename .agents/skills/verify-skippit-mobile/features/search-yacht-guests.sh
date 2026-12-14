@@ -1,14 +1,14 @@
 # Search yachts by guests and without dates on Explore: more guests than any yacht takes empties the list, and without dates a card shows a from price per week.
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/utils/search.ts src/components/general/dates-sheet.tsx src/components/general/guests-field.tsx
 # covers: /
-# expects: the yacht search sends the guests, and with more guests than any yacht takes the list says No one is free for these dates (search.ts: searchQuery, index.tsx: ExploreScreen) -> Too many guests
+# expects: the yacht search sends the guests, and with more guests than any yacht takes the list says no yachts match the filters (search.ts: searchQuery, index.tsx: ExploreScreen) -> Too many guests
 # expects: Clear dates removes the dates, and without dates a card shows a from price per week (dates-sheet.tsx: DatesSheet, index.tsx: ExploreScreen, result-card.tsx: ResultCard, search.ts: priceBasisOf) -> No dates
 
 y=verify-search-yacht-guests
 export LC_ALL=C
 from=$(date -d '+42 days' +%F)
 to=$(date -d '+45 days' +%F)
-none='No one is free for these dates. Try other dates or fewer filters.'
+none='No yachts match your dates and filters.'
 money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 100))' "$1"; }
 
 cleanup() {
@@ -21,7 +21,7 @@ guests=$(api.sh GET "/api/search/yachts?from=$from&to=$to&page=0&size=100" | jq 
 undated=$(api.sh GET "/api/search/yachts?place=$(place.sh ref 'Olympic Marina')&page=0" | tee "$EVIDENCE/undated.json")
 weekly=$(money "$(jq -er --arg y "$y" '.content[] | select(.name == $y) | select(.priceBasis == "FROM_PER_WEEK") | .offer.total' <<< "$undated")")
 
-step "Too many guests" "Search yachts for three nights and raise the guests above the most any yacht takes; the search sends that count and the list says no one is free."
+step "Too many guests" "Search yachts for three nights and raise the guests above the most any yacht takes; the search sends that count and the list says no yachts match the filters."
 app.sh reset
 ui.sh tap 'desc=Yachts'
 ui.sh tap 'desc=Check-in'

@@ -6328,6 +6328,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/yachts/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    place?: string;
+                    guests?: number;
+                    categories?: number[];
+                    priceFrom?: number;
+                    priceTo?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YachtDatesResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/image": {
         parameters: {
             query?: never;
@@ -9541,6 +9584,12 @@ export interface components {
             id: number;
             name: string;
         };
+        YachtDatesResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
         YachtDepartureResponse: {
             checkInDays?: components["schemas"]["DayOfWeek"][];
             /** Format: time-local */
@@ -9919,6 +9968,7 @@ export type ValidationsDto = components['schemas']['ValidationsDto'];
 export type YachtBuilderResponse = components['schemas']['YachtBuilderResponse'];
 export type YachtCalendarResponse = components['schemas']['YachtCalendarResponse'];
 export type YachtCategoryResponse = components['schemas']['YachtCategoryResponse'];
+export type YachtDatesResponse = components['schemas']['YachtDatesResponse'];
 export type YachtDepartureResponse = components['schemas']['YachtDepartureResponse'];
 export type YachtDetailsResponse = components['schemas']['YachtDetailsResponse'];
 export type YachtModelResponse = components['schemas']['YachtModelResponse'];
