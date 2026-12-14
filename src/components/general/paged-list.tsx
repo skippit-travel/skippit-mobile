@@ -49,7 +49,7 @@ const PagedList = <T,>({ path, query, renderItem, empty, header, onRefresh: refr
     );
     if (!header) return status;
     return (
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={listStyle ?? styles.list}>
         {header}
         {status}
       </ScrollView>
