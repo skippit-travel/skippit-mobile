@@ -7,7 +7,7 @@
 # expects: a synced listing names its provider for every group and offers no Save or photo deletes, while a one-time import is managed here, offers Save and says its sales wait for a calendar check (index.tsx: Overview; details.tsx: Details; photos.tsx: Photos) -> Read the imported listings
 # expects: a claim waits on Provider access until the owner adds a proof and submits it, and once staff approve it the owner manages the same listing (connections/index.tsx: ConnectionsScreen; owner-review-panel.tsx: OwnerReviewPanel) -> Claim with a proof
 # expects: when staff revoke the access the request shows Ended with their reason and the synced listing says its sales are paused, and Disconnect withdraws a new request (connections/index.tsx: GrantCard; index.tsx: Overview) -> Lose access
-# deadline: 300
+# deadline: 480
 
 s=verify-business-yacht-import
 owner=$s-${EPOCHSECONDS: -5}@example.com
@@ -15,6 +15,7 @@ admin=verify-fixture-admin@example.com
 fleet_keys="'4008', '4009', '4010'"
 listing_of() { db.sh "select y.id from skp_external_ref r join skp_yacht y on y.vessel_fk = r.vessel_fk and y.is_current where r.connection_fk = $connection and r.kind = 'VESSEL' and r.external_key = '$1' order by y.id limit 1"; }
 state() { db.sh "select p.status || ' ' || y.manager || ' ' || coalesce(u.email, '-') || ' ' || coalesce(y.paused, '-') from skp_yacht y join skp_product p on p.id = y.id left join skp_user u on u.id = p.user_fk where y.id = $1"; }
+reopen() { app.sh restart; app.sh open "$1"; }
 cleanup() {
   photo.sh remove
   db.sh "update skp_provider_grant set state = 'REVOKED', reason = 'verify cleanup', decided_at = now() where owner_fk = (select id from skp_user where email = '$owner') and state <> 'REVOKED'" > /dev/null || true
@@ -43,7 +44,7 @@ ui.sh type 'desc=Email' "$owner"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Personal & Security' > /dev/null
-app.sh open business/listings
+reopen business/listings
 ui.sh tap 'desc=Import from a provider'
 ui.sh wait 'text=Provider access' 'desc~=^Provider' 'text=No requests yet.' > /dev/null
 ui.sh type 'desc=Account or company at the provider' 'Stub Fleet, charter company 1002'
@@ -60,7 +61,7 @@ nausys-stub.sh post show/4009 > /dev/null
 nausys-stub.sh post show/4010 > /dev/null
 api.sh --as "$admin" POST "/api/admin/yacht-connections/$connection/imports" '{"mode":"SYNC","manager":"SKIPPIT"}' > /dev/null
 test -z "$(listing_of 4009)$(listing_of 4010)"
-app.sh open business/connections
+reopen business/connections
 ui.sh scroll 'desc=Accept this access' > /dev/null
 ui.sh wait 'text=Granted' 'text=3 boats: one-time import, continuous sync, sell through the provider, description and photos, calendar' > /dev/null
 ui.sh tap 'desc=Accept this access'
@@ -78,7 +79,7 @@ ui.sh scroll 'desc=Import chosen boats' > /dev/null
 ui.sh tap 'desc=Import chosen boats'
 ui.sh scroll 'text~=^4009: imported as a draft' > /dev/null
 ui.sh wait 'text~=^4008: claim started, add a proof below' > /dev/null
-ui.sh scroll 'desc~=^Import' '' up > /dev/null
+ui.sh scroll 'desc~=^Import, ' '' up > /dev/null
 ui.sh tap 'desc~=^Import, '
 ui.sh tap 'desc=Copy once'
 ui.sh scroll 'desc=Choose Stub Cove' > /dev/null
@@ -95,9 +96,9 @@ test "$(state "$harbour")" = "ACTIVE SKIPPIT - -"
 api.sh --as "$owner" GET /api/business/yacht-reviews | jq -e --argjson h "$harbour" 'any(.[]; .kind == "CLAIM" and .listing == $h and .state == "DRAFT")' > /dev/null
 
 step "Read the imported listings" "Stub Lagoon names Nausys as the source of its specs, description and calendar, and its details and photos offer no Save or delete; Stub Cove is managed here, offers Save and says its sales wait for a calendar check."
-app.sh open "business/yachts/$lagoon"
+reopen "business/yachts/$lagoon"
 ui.sh wait 'text=Stub Lagoon' 'desc=Specs' 'desc=Description and photos' 'desc=Calendar and booking' > /dev/null
-test "$(ui.sh dump /dev/stdout | grep -c 'Synced from NAUSYS')" = 3
+test "$(ui.sh dump /dev/stdout | grep -o 'Synced from NAUSYS' | wc -l)" = 3
 ui.sh shot "$EVIDENCE/synced.png"
 ui.sh tap 'desc~=^Details'
 ui.sh wait 'desc~=^Name' > /dev/null
@@ -106,14 +107,14 @@ ui.sh tap 'desc=Navigate up'
 ui.sh tap 'desc~=^Photos'
 ui.sh wait 'desc=Photo 1' 'text=From the provider' > /dev/null
 ui.sh gone 'desc~=^Delete photo' > /dev/null
-app.sh open "business/yachts/$cove"
+reopen "business/yachts/$cove"
 ui.sh wait 'text=Stub Cove' 'text=Sales are paused until staff reconcile the calendar.' > /dev/null
-test "$(ui.sh dump /dev/stdout | grep -c 'Managed here')" = 3
+test "$(ui.sh dump /dev/stdout | grep -o 'Managed here' | wc -l)" = 3
 ui.sh tap 'desc~=^Details'
 ui.sh scroll 'desc=Save' > /dev/null
 
 step "Claim with a proof" "On Provider access the claim of Stub Harbour waits for a proof; add a photo of the proof and submit: it waits for staff, and once they approve, the owner manages the same Stub Harbour listing."
-app.sh open business/connections
+reopen business/connections
 ui.sh scroll 'text=Stub Harbour (provider boat 4008)' > /dev/null
 ui.sh scroll 'desc=Choose a photo: Add proof' > /dev/null
 ui.sh tap 'desc=Choose a photo: Add proof'
@@ -127,14 +128,14 @@ test "$(state "$harbour")" = "ACTIVE SKIPPIT - -"
 revision=$(api.sh --as "$admin" GET "/api/admin/yacht-reviews/$claim" | jq -er .revision)
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$claim/approve" "{\"revision\":$revision}" > /dev/null
 test "$(state "$harbour")" = "ACTIVE OWNER $owner -"
-app.sh open business/listings
+reopen business/listings
 ui.sh wait 'desc=Stub Harbour' 'desc=Stub Lagoon' > /dev/null
 ui.sh shot "$EVIDENCE/claimed.png"
 
 step "Lose access" "Staff revoke the access with a reason; Provider access shows it Ended with the reason and Stub Lagoon says its sales are paused; a new request is withdrawn with Disconnect."
 api.sh --as "$admin" POST "/api/admin/yacht-grants/$grant/revoke" '{"reason":"The charter contract ended"}' > /dev/null
 test "$(state "$lagoon")" = "DRAFT OWNER $owner ACCESS_LOST"
-app.sh open business/connections
+reopen business/connections
 ui.sh scroll 'text=The charter contract ended' > /dev/null
 ui.sh wait 'text=Ended' > /dev/null
 ui.sh scroll 'desc=Account or company at the provider' '' up > /dev/null
@@ -145,6 +146,6 @@ ui.sh scroll 'desc=Disconnect' > /dev/null
 ui.sh tap 'desc=Disconnect'
 ui.sh scroll 'text=Disconnected by the owner' > /dev/null
 api.sh --as "$owner" GET /api/business/yacht-connections | jq -e '.[] | select(.account == "Stub Fleet, new mandate") | .state == "REJECTED"' > /dev/null
-app.sh open "business/yachts/$lagoon"
+reopen "business/yachts/$lagoon"
 ui.sh wait 'text=Sales are paused: your booking access through the provider ended. Ask for access again.' > /dev/null
 ui.sh shot "$EVIDENCE/access-lost.png"

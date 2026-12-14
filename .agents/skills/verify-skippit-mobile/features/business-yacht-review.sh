@@ -8,7 +8,7 @@
 # expects: once approved the listing is on sale, and Shown in search hides and shows it again (index.tsx: Overview, onVisible) -> Hide and show
 # expects: a published listing is renamed only through a proposal with a proof that staff approve (identity.tsx: Identity, onPropose; owner-review-panel.tsx: OwnerReviewPanel) -> Rename
 # expects: Add a yacht on Listings opens a new draft, and Delete draft removes it after a confirmation (owner-yachts.tsx: OwnerYachts; index.tsx: onDelete) -> Delete a draft
-# deadline: 300
+# deadline: 480
 
 s=verify-business-yacht-review
 owner=$s-owner@example.com
@@ -17,6 +17,7 @@ files=$VERIFY_DIR/files
 mkdir -p "$files"
 yacht() { api.sh --as "$owner" GET "/api/business/listings/yachts/$yid"; }
 revision() { api.sh --as "$admin" GET "/api/admin/yacht-reviews/$1" | jq -er .revision; }
+reopen() { app.sh restart; app.sh open "$1"; }
 cleanup() {
   photo.sh remove
   db.sh "update skp_product set status = 'DELETED' where user_fk = (select id from skp_user where email = '$owner')" > /dev/null || true
@@ -44,7 +45,7 @@ ui.sh type 'desc=Email' "$owner"
 ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Personal & Security' > /dev/null
-app.sh open "business/yachts/$yid"
+reopen "business/yachts/$yid"
 ui.sh wait 'text=Verify Sirocco' 'text=Listing review' 'text=Not submitted' > /dev/null
 ui.sh scroll 'desc=Submit for review' > /dev/null
 ui.sh tap 'desc=Submit for review'
@@ -82,7 +83,7 @@ step "Answer a rejection" "Submit again; staff reject it with a reason, which th
 ui.sh tap 'desc=Submit for review'
 ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$review/reject" '{"reason":"The photo is too dark to read"}' > /dev/null
-app.sh open "business/yachts/$yid"
+reopen "business/yachts/$yid"
 ui.sh scroll 'text=Staff rejected it: The photo is too dark to read' > /dev/null
 ui.sh scroll 'text~=^Rejected by Fixture Admin on ' > /dev/null
 ui.sh shot "$EVIDENCE/rejected.png"
@@ -93,7 +94,7 @@ yacht | jq -e '.status == "PENDING"' > /dev/null
 
 step "Hide and show" "Staff approve the listing; the reopened listing is On sale with Shown in search on, and the switch hides it and shows it again."
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$review/approve" "{\"revision\":$(revision "$review")}" > /dev/null
-app.sh open "business/yachts/$yid"
+reopen "business/yachts/$yid"
 ui.sh wait 'text=On sale' 'desc=Shown in search' > /dev/null
 test "$(ui.sh checked 'desc=Shown in search')" = true
 ui.sh tap 'desc=Shown in search'
@@ -121,12 +122,12 @@ ui.sh tap 'desc=Submit for review'
 ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
 yacht | jq -e '.name == "Verify Sirocco" and .status == "ACTIVE"' > /dev/null
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$rename/approve" "{\"revision\":$(revision "$rename")}" > /dev/null
-app.sh open "business/yachts/$yid"
+reopen "business/yachts/$yid"
 ui.sh wait 'text=Verify Sirocco Two' 'text=On sale' > /dev/null
 yacht | jq -e '.name == "Verify Sirocco Two"' > /dev/null
 
 step "Delete a draft" "On Listings choose Add a yacht; a new draft opens, and Delete draft with a confirmation removes it and returns to Listings, which lists Verify Sirocco Two alone."
-app.sh open business/listings
+reopen business/listings
 ui.sh wait 'desc=Verify Sirocco Two' > /dev/null
 ui.sh tap 'desc=Add a yacht'
 ui.sh wait 'text=Unnamed yacht' > /dev/null
