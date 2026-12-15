@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Images, X } from 'lucide-react-native';
+import useSWRImmutable from 'swr/immutable';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import type ImageDef from '@/utils/shapes/image-def';
@@ -22,9 +23,29 @@ const photoListProps = (images: ImageDef[], width: number) => ({
   getItemLayout: (_: unknown, index: number) => ({ length: width, offset: width * index, index }),
 });
 
+const ViewerPhoto = ({ uri, label }: { uri: string; label: string }) => {
+  const { width, height } = useWindowDimensions();
+  const { data: size = { width, height }, isLoading } = useSWRImmutable(Platform.OS === 'android' ? uri : null, url => Image.getSize(url));
+  const scale = Math.min(width / size.width, height / size.height);
+
+  return (
+    <View style={[styles.page, { width, height }]}>
+      {!isLoading && (
+        <Image
+          accessibilityLabel={label}
+          source={{ uri }}
+          style={{ width: size.width * scale, height: size.height * scale }}
+          resizeMethod="resize"
+          resizeMode="contain"
+        />
+      )}
+    </View>
+  );
+};
+
 const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: number; onClose: () => void }) => {
   const { t } = useI18n();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [index, setIndex] = useState(start);
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -34,13 +55,7 @@ const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: nu
           initialScrollIndex={start}
           onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
           renderItem={({ item, index: position }) => (
-            <Image
-              accessibilityLabel={t('app.gallery.photo', { index: position + 1 })}
-              source={{ uri: item.original }}
-              style={{ width, height }}
-              resizeMethod="resize"
-              resizeMode="contain"
-            />
+            <ViewerPhoto uri={item.original} label={t('app.gallery.photo', { index: position + 1 })} />
           )}
         />
         <SafeAreaView edges={['top']} style={styles.viewerBar} pointerEvents="box-none">
@@ -135,6 +150,7 @@ const styles = StyleSheet.create({
   },
   showAllText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
   viewer: { flex: 1, backgroundColor: colors.ink },
+  page: { alignItems: 'center', justifyContent: 'center' },
   viewerBar: {
     position: 'absolute',
     top: 0,

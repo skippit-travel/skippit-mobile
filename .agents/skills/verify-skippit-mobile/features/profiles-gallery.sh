@@ -4,7 +4,8 @@
 # expects: the gallery swipes photo by photo and counts the one shown (gallery.tsx: Gallery, pageOf) -> Swipe photos
 # expects: the next photo loads before the swipe on the page and in the viewer (gallery.tsx: Gallery, PhotoViewer) -> Swipe photos, Open viewer
 # expects: tapping a photo opens the viewer full screen on that photo, which swipes and counts too (gallery.tsx: PhotoViewer) -> Open viewer
-# expects: Close photos closes the viewer (gallery.tsx: PhotoViewer) -> Open viewer
+# expects: a square photo in the viewer has a square image view (gallery.tsx: ViewerPhoto) -> Fit photo
+# expects: Close photos closes the viewer (gallery.tsx: PhotoViewer) -> Close viewer
 # expects: Show all N photos opens the viewer on the first photo, and the back button closes it (gallery.tsx: Gallery, PhotoViewer) -> Show all
 # expects: a single photo shows no counter and no Show all (gallery.tsx: Gallery) -> Single photo
 
@@ -46,13 +47,21 @@ ui.sh swipe 'desc=Open photo 1' left
 ui.sh wait 'text=2 of 4' 'desc=Open photo 2' > /dev/null
 ui.sh shot "$EVIDENCE/gallery-second.png"
 
-step "Open viewer" "Tap the second photo; the viewer opens on Photo 2, swipes to 3 of 4, and Close photos closes it."
+step "Open viewer" "Tap the second photo; the viewer opens on Photo 2 and swipes to 3 of 4."
 ui.sh tap 'desc=Open photo 2'
 ui.sh wait 'desc=Photo 2' 'text=2 of 4' 'desc=Close photos' > /dev/null
 ui.sh swipe 'desc=Photo 2' left
 ui.sh wait 'desc=Photo 3' 'text=3 of 4' > /dev/null
 wait_for_photo 4
+
+step "Fit photo" "The square photo fills the screen width without counting the empty space above and below it."
 ui.sh shot "$EVIDENCE/viewer.png"
+bounds=$(ui.sh wait 'desc=Photo 3')
+echo "$bounds"
+[[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
+(( BASH_REMATCH[3] - BASH_REMATCH[1] == BASH_REMATCH[4] - BASH_REMATCH[2] ))
+
+step "Close viewer" "Close photos returns to the second photo on the yacht page."
 ui.sh tap 'desc=Close photos'
 ui.sh gone 'desc=Close photos' > /dev/null
 ui.sh wait 'text=2 of 4' > /dev/null
