@@ -30,5 +30,9 @@ module.exports = defineConfig([
       '@typescript-eslint/no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
     },
   },
+  {
+    files: ['.github/scripts/**'],
+    rules: { 'expo/no-env-var-destructuring': 'off', 'expo/no-dynamic-env-var': 'off' },
+  },
   prettier,
 ]);

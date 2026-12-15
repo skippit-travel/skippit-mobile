@@ -1,5 +1,8 @@
 # Store guide
 
+This is only for the stores. Releases that people install from Expo are in
+[mobile-releases.md](../mobile-releases.md).
+
 How to take the app from this repository to the App Store and Google Play, for a person who has
 done none of it before. Do the steps in this order. Checked against the consoles' own help pages
 in December 2026; a menu may have moved since.
@@ -108,8 +111,8 @@ profile decides both), `SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (
 2. **iPhone:** `eas build --profile store --platform ios`. Answer **yes** to log in to your Apple
    account, to create the distribution certificate and provisioning profile, and to **set up Push
    Notifications**. EAS registers `gr.skippit.app` with Apple by itself.
-3. **An Android build to try before the stores**: `eas build --profile preview --platform android`.
-   Open the link on an Android phone and install it.
+3. **An Android build to try before the stores**: start a preview release, as
+   [mobile-releases.md](../mobile-releases.md) says, and install it from Expo on an Android phone.
 4. Note the Android fingerprints: `eas credentials --platform android`, choose **store**. Copy
    the keystore's **SHA-1** and **SHA-256**. This is the *upload key*.
 5. Note the Apple **Team ID**: <https://developer.apple.com/account>, **Membership details**.

@@ -83,11 +83,17 @@ profiles, each with its `APP_VARIANT`, and the names above are EAS environment v
   `store` channel, so it receives no updates.
 
 `preview`, `production` and `store` share the app ID `gr.skippit.app`, which the push, map and log-in
-credentials are tied to, so a phone has one of them at a time.
+credentials are tied to, so a phone has one of them at a time. Their updates stay apart by channel: expo-updates
+drops its cached updates when a build with another channel is installed over it.
 
-Start one with `EXPO_TOKEN=... pnpm dlx eas-cli build --platform android --profile preview`, or run the
-workflow of the same name in `.eas/workflows/` from expo.dev. iPhone builds need an Apple Developer
-account. Run `eas build` only when asked; never run `eas submit`.
+`preview` and `production` are released only by two GitHub workflows, started by hand from `main`:
+Mobile release and Mobile promote to production. Both run `.github/scripts/mobile-release.mjs`, which
+chooses between an over-the-air update and a new build, then makes the Git tag and GitHub Release.
+`docs/mobile-releases.md` explains them. The development build has its own workflow in `.eas/workflows/`,
+run from expo.dev. iPhone builds need an Apple Developer account.
+
+Never start a release or promotion, create a release tag, or run `eas build`, `eas update` or `eas submit`
+unless the user asks.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
@@ -127,6 +133,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts`, `navigation.ts` (the header and tab bar options) |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `listing.ts` (the setup steps, the draft it saves), `confirm.ts` (a confirmation dialog), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
 | `plugins/` | the app's own config plugins, which change the generated native project |
+| `docs/mobile-releases.md` | how releases through Expo work, and their one-time setup |
 | `docs/release/` | the store guide, and the texts and answers for the stores' forms |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
@@ -211,5 +218,6 @@ barrel files: import each module from its own path.
 ## Further reading
 
 - `../skippit-backend/docs/routing-and-auth.md`: native client mode, request protection
+- `docs/mobile-releases.md`: how to release, promote and roll back the app that people install from Expo
 - `docs/release/guide.md`: how a person builds the app and takes it to the stores
 - `.plans/`: implementation plans

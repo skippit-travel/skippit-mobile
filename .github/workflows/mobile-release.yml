@@ -1,0 +1,77 @@
+name: Mobile release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to increase
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      delivery:
+        description: auto sends an update when the native app is unchanged, runtime always builds
+        type: choice
+        options: [auto, runtime]
+        default: auto
+      channel:
+        type: choice
+        options: [preview, production]
+        default: preview
+      platform:
+        type: choice
+        options: [android, ios, both]
+        default: android
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+env:
+  APP_DIR: .
+  TAG_PREFIX: v
+  PREVIEW_PROFILE: preview
+  PRODUCTION_PROFILE: production
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow from main."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm typecheck
+
+      - run: npm install --global eas-cli@28.3.1
+
+      - name: Release
+        run: node .github/scripts/mobile-release.mjs release
+        env:
+          BUMP: ${{ inputs.bump }}
+          DELIVERY: ${{ inputs.delivery }}
+          CHANNEL: ${{ inputs.channel }}
+          PLATFORM: ${{ inputs.platform }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
