@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import release from './mobile-release.json';
 import { withLenientShrinking, withoutAppleSignIn, withPlainHttp } from './plugins/native-project.ts';
 
 const environments = {
@@ -9,14 +10,19 @@ const environments = {
 
 type Environment = keyof typeof environments;
 
-function readEnvironment(value = 'local'): Environment {
+const variants = ['development', 'preview', 'production'];
+const variant = process.env.APP_VARIANT || undefined;
+if (variant && !variants.includes(variant)) throw new Error(`APP_VARIANT must be one of ${variants.join(', ')}, got "${variant}"`);
+const isDevelopmentBuild = variant === 'development';
+const isReleaseBuild = variant === 'preview' || variant === 'production';
+
+function readEnvironment(value: string): Environment {
   if (value in environments) return value as Environment;
   throw new Error(`SKIPPIT_ENV must be one of ${Object.keys(environments).join(', ')}, got "${value}"`);
 }
 
-const environment = readEnvironment(process.env.SKIPPIT_ENV);
+const environment = readEnvironment(process.env.SKIPPIT_ENV || (isReleaseBuild ? 'production' : 'local'));
 const isLocal = environment === 'local';
-const isDevelopmentBuild = process.env.APP_VARIANT === 'development';
 const appId = isDevelopmentBuild ? 'gr.skippit.app.dev' : 'gr.skippit.app';
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
 const easProjectId = process.env.EAS_PROJECT_ID || '9d16a504-0e02-4f34-a2d2-2cfe4652d626';
@@ -102,15 +108,15 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   name: isDevelopmentBuild ? 'Skippit Dev' : 'Skippit',
   slug: 'skippit',
   owner: 'thanostourik',
-  version: '1.0.0',
+  version: release.version,
   scheme: 'skippit',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
-  runtimeVersion: '1',
   updates: { enabled: !isLocal, url: `https://u.expo.dev/${easProjectId}` },
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: appId,
+    runtimeVersion: release.runtimeVersion.ios,
     usesAppleSignIn: appleSignInEnabled,
     associatedDomains: isLocal ? undefined : [`applinks:${webHost}`],
     config: { usesNonExemptEncryption: false },
@@ -126,6 +132,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: appId,
+    runtimeVersion: release.runtimeVersion.android,
     googleServicesFile,
     blockedPermissions: [...unneededPermissions, ...facebookAdPermissions],
     intentFilters: isLocal ? undefined : [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data: androidLinks }],

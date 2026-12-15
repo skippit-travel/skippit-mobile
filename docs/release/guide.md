@@ -98,8 +98,8 @@ Add each row for the environments **production** and **preview**, with the visib
 | `GOOGLE_SERVICES_JSON` | the file from Part 3, step 2 (type **File**) | Secret |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | the key from Part 3, step 5 | Sensitive |
 
-The log-in buttons come in Part 6. Never add `SKIPPIT_ENV` (it is in `eas.json`),
-`SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (local tests only).
+The log-in buttons come in Part 6. Never add `SKIPPIT_ENV` or `APP_VARIANT` (the build
+profile decides both), `SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (local tests only).
 
 ## Part 5. First builds
 
@@ -255,8 +255,9 @@ Finish the decision and the list under it first.
 
 ## The next release
 
-1. For a release that people should notice, raise `version` in `app.config.ts` and `package.json`.
-   EAS raises the build number itself.
+1. Set `version` in `mobile-release.json` to the version the stores should show, higher than the
+   last one there. Do not commit it: the file's committed version is only where the app's own release
+   numbers start. EAS raises the build number itself.
 2. `eas build --profile store --platform all --auto-submit` builds both apps and uploads them to
    TestFlight and internal testing. On Google Play, open the draft release in **Internal testing**
    and click **Next > Start rollout**.
@@ -269,7 +270,6 @@ and `production` builds, which people install from Expo, receive them.
 
 | What you see | What to do |
 | --- | --- |
-| `Your working tree is dirty` or `Commit all changes` | commit, then run the command again |
 | `eas submit` says `Package not found` (Google Play) | on <https://expo.dev>, open the build and **Download** the `.aab`; in Play Console, **Internal testing > Create new release > Upload**, then **Next > Save as draft**. The next upload goes through `eas submit` |
 | The log-in button of Google says it could not log you in, Android | the SHA-1 of the key that signed that build is missing in Google (Part 6). A build from Google Play needs Google Play's SHA-1 |
 | A link opens the browser | the `.well-known` pages (Part 7) must be right **before** the app is installed: fix them, delete the app and install it again |

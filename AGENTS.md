@@ -36,7 +36,8 @@ pnpm start           # Metro for a development build already on a device
 pnpm android         # prebuild, build and install the development build, then start Metro
 ```
 
-`SKIPPIT_ENV` picks the backend: `local` (default, `SKIPPIT_API_URL` or `http://localhost:8080`),
+`SKIPPIT_ENV` picks the backend: `local` (the default, except in a `preview` or `production` variant, whose
+default is `production`; `SKIPPIT_API_URL` or `http://localhost:8080`),
 `staging` or `production`. `app.config.ts` puts the choice in `expo-constants` `extra`;
 `src/utils/config.ts` reads it. In a development build Metro serves the config, so changing it
 needs a Metro restart, not a rebuild.
@@ -70,7 +71,7 @@ that path of the API address in place of the SDK. `app.config.ts` refuses it out
 `SKIPPIT_ENV=local`.
 
 EAS builds the app in the cloud, in the Expo account `app.config.ts` names. `eas.json` has the
-profiles, and the names above are EAS environment variables there:
+profiles, each with its `APP_VARIANT`, and the names above are EAS environment variables there:
 
 - `development`: the dev build, "Skippit Dev" (`gr.skippit.app.dev`, so it installs next to the
   others). It loads its code from Metro: `SKIPPIT_ENV=production pnpm start --dev-client`.
@@ -193,8 +194,11 @@ barrel files: import each module from its own path.
   staging or production build claims them. A local build gets one by name:
   `adb shell am start -a android.intent.action.VIEW -d <url> -n gr.skippit.app/.MainActivity`.
 - `eas update` reads neither `eas.json`'s `env` nor any EAS variable that is Secret or a file. Set
-  `SKIPPIT_ENV` for it, and never derive a value the app reads at run time from a file variable
+  `APP_VARIANT` for it, or it bundles an app for the local backend, and never derive a value the app reads at run time from a file variable
   (`androidPushEnabled` in `app.config.ts` is true in every live build for this reason).
+- `mobile-release.json` holds the version and the runtime of each platform that `app.config.ts` gives the app.
+  The committed runtimes stay `0`, which marks a build made by hand. Keep the version, runtime, commit and date
+  out of `extra` and plugin options: they would change the native fingerprint on every release.
 - The native fingerprint (`fingerprint.config.js`) covers `plugins/`, not `app.config.ts`'s own code: put
   native changes in a config plugin there. When the app config cannot be evaluated, the fingerprint tool
   leaves it out without an error.
