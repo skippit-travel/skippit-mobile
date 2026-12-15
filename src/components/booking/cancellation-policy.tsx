@@ -11,7 +11,9 @@ const CancellationPolicy = ({ cancellation }: { cancellation: CancellationDef })
   return (
     <View style={styles.policy}>
       <Text style={styles.line}>{t('BookingDetailsContent.refund.full', { date: full })}</Text>
-      <Text style={styles.line}>{t('BookingDetailsContent.refund.partial', { dateAfter: full, dateBefore: partial })}</Text>
+      <Text style={styles.line}>
+        {t('BookingDetailsContent.refund.partial', { percent: cancellation.partialRefundPercent, date: partial })}
+      </Text>
       <Text style={styles.line}>{t('BookingDetailsContent.refund.no', { date: partial })}</Text>
     </View>
   );
