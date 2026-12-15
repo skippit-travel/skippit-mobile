@@ -6,7 +6,7 @@
 # expects: Log in on Trips opens the login, and after it Trips shows your trips (trips.tsx: TripsScreen) -> Log in from Trips
 # expects: the tab bar has Explore, Trips, Messages and Profile, and the chosen tab is selected (_layout.tsx: TabsLayout) -> Open Explore, Switch tabs
 # expects: Profile links to the web app's privacy policy and terms, signed out and signed in (legal-links.tsx: LegalLinks) -> Legal links
-# expects: Profile shows the app's version, signed out and signed in (app-version.tsx: AppVersion) -> Legal links
+# expects: Profile shows the app's version, signed out and signed in, with no runtime in a development build, which gets no updates (app-version.tsx: AppVersion) -> Legal links
 
 client=verify-app-tabs@example.com
 account.sh create "$client" user Verify Tabs > /dev/null
@@ -46,11 +46,11 @@ opens() {
   wait_for 15 sh -c "adb logcat -d -s ActivityTaskManager:I -T '$since' | grep -m1 'act=android.intent.action.VIEW dat=http://localhost:3000/.*com.android.chrome'" > /dev/null
 }
 ui.sh tap 'desc=Profile'
-ui.sh wait 'desc=Log out' 'text=Privacy policy' 'text=Terms & conditions' 'text~=^Version [0-9]+[.][0-9]+[.][0-9]+' > /dev/null
+ui.sh wait 'desc=Log out' 'text=Privacy policy' 'text=Terms & conditions' 'text~=^Version [0-9]+[.][0-9]+[.][0-9]+$' > /dev/null
 ui.sh shot "$EVIDENCE/legal-links.png"
 app.sh reset
 ui.sh tap 'desc=Profile'
-ui.sh wait 'text~=^Version [0-9]+[.][0-9]+[.][0-9]+' > /dev/null
+ui.sh wait 'text~=^Version [0-9]+[.][0-9]+[.][0-9]+$' > /dev/null
 opens 'Privacy policy'
 adb shell input keyevent KEYCODE_BACK
 opens 'Terms & conditions'

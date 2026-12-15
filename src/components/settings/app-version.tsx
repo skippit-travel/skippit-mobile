@@ -5,14 +5,11 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts } from '@/styles/theme';
 
 const version = Constants.expoConfig?.version;
+const runtime = __DEV__ ? null : runtimeVersion;
 
 const AppVersion = () => {
   const { t } = useI18n();
-  return (
-    <Text style={styles.version}>
-      {runtimeVersion ? t('app.version.runtime', { version, runtime: runtimeVersion }) : t('app.version', { version })}
-    </Text>
-  );
+  return <Text style={styles.version}>{runtime ? t('app.version.runtime', { version, runtime }) : t('app.version', { version })}</Text>;
 };
 
 export default AppVersion;
