@@ -1,9 +1,9 @@
 # Request to book a skipper: review the trip and the backend's price, write to the skipper and send the request.
-# touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts src/utils/shapes/booking-def.ts
+# touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts src/utils/shapes/booking-def.ts
 # covers: /book/[product]/[id]
 # expects: Your trip shows check-in and check-out as weekday dates, the departure marina and the guests (book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: Price details shows the skipper as Skipper (the booking overview has no trip count) and the days, Skippit fees, VAT and total of the backend's overview (product-summary.tsx: ProductSummary, book/[product]/[id].tsx: BookScreen) -> Review request
-# expects: the message field has its description, and the cancellation policy lists the full, partial and no refund dates (text-field.tsx: TextField, cancellation-policy.tsx: CancellationPolicy) -> Review request
+# expects: the message field has its description, and the cancellation policy lists the inclusive refund deadlines and partial refund percentage (text-field.tsx: TextField, cancellation-policy.tsx: CancellationPolicy) -> Review request
 # expects: the note says the booking is confirmed when the host accepts and nothing is charged until then (book/[product]/[id].tsx: BookScreen) -> Review request
 # expects: a request the backend refuses shows We could not send your booking request and keeps the screen (book/[product]/[id].tsx: onRequest) -> Request fails
 # expects: a request the backend fails with a server error shows We couldn't confirm your booking request and keeps the screen (book/[product]/[id].tsx: onRequest) -> Request unconfirmed
@@ -36,9 +36,10 @@ euros() { jq -r "$1" <<< "$overview" | awk '{ printf "€%.2f", $1 / 100 }'; }
 name=$(jq -er .product.name <<< "$overview")
 full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$overview")" '+%-d %B')
 partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$overview")" '+%-d %B')
+percent=$(jq -er .cancellation.partialRefundPercent <<< "$overview")
 link="book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 
-step "Review request" "Log in as a guest and open the booking step; it shows the trip, the skipper with the overview's price, the message field, the refund dates and the note."
+step "Review request" "Log in as a guest and open the booking step; it shows the trip, the skipper with the overview's price, the message field, the refund dates, percentage and note."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -53,7 +54,7 @@ ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a
 ui.sh wait "text=$name" 'text=Skipper' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
 ui.sh shot "$EVIDENCE/review.png"
 ui.sh scroll 'text=No refund after '"$partial" > /dev/null
-ui.sh wait 'desc=Message your skipper' 'text=Say hello, share why you are travelling and anything special about your trip.' "text=Full refund before $full" "text=Partial refund after $full and before $partial" > /dev/null
+ui.sh wait 'desc=Message your skipper' 'text=Say hello, share why you are travelling and anything special about your trip.' "text=Full refund until $full" "text=$percent% refund until $partial" > /dev/null
 ui.sh wait 'text=Your booking is confirmed once the host accepts your request, within 24 hours.' 'text=You won’t be charged until then.' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = true
 ui.sh shot "$EVIDENCE/review-policy.png"

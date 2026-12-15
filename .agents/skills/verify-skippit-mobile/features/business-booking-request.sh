@@ -1,7 +1,7 @@
 # Open a guest's booking request from the business side's Dashboard, read it, and write to the guest.
-# touches: src/app/business/bookings/[id].tsx src/components/booking/booking-screen.tsx src/components/business/business-booking-card.tsx src/components/booking/product-summary.tsx src/components/general/avatar.tsx
+# touches: src/app/business/bookings/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/business/business-booking-card.tsx src/components/booking/product-summary.tsx src/components/general/avatar.tsx
 # covers: /business/bookings/[id], /messages/[id]
-# expects: a card opens its request, with the number, the statuses, the client with their initial, the listing, the dates, the guests, the refund rules and the price (business-booking-card.tsx: BusinessBookingCard, business/bookings/[id].tsx: BusinessBookingScreen, booking-screen.tsx: BookingScreen) -> Open the request
+# expects: a card opens its request, with the number, the statuses, the client with their initial, the listing, the dates, the guests, the refund deadlines, partial refund percentage and price (business-booking-card.tsx: BusinessBookingCard, business/bookings/[id].tsx: BusinessBookingScreen, booking-screen.tsx: BookingScreen) -> Open the request
 # expects: a request that waits for an answer offers Approve and Reject, and no Cancel booking (booking-actions.tsx: BookingActions) -> Open the request
 # expects: Message opens the conversation with the guest, and Back returns to the request (booking-screen.tsx: BookingScreen) -> Message the guest
 # expects: when the request fails to load, Try again shows it (booking-screen.tsx: BookingScreen) -> Load fails
@@ -21,6 +21,9 @@ for prefix in "$s" "$s-2"; do skipper.sh create "$prefix" --from "$(date -d '+12
 id=$(booking.sh create "$s" --message "Is there a dinghy?" | jq -er .bookingId)
 foreign=$(booking.sh create "$s-2" | jq -er .bookingId)
 request=$(api.sh --as "$owner" GET "/api/business/bookings/$id" | tee "$EVIDENCE/request.json")
+full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$request")" '+%-d %B')
+partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$request")" '+%-d %B')
+percent=$(jq -er .cancellation.partialRefundPercent <<< "$request")
 long() { date -d "$(jq -er "$1" <<< "$request")" '+%a, %-d %b %Y'; }
 total=$(jq -r '.offer.total' <<< "$request" | awk '{ printf "€%.2f", $1 / 100 }')
 
@@ -38,7 +41,7 @@ ui.sh wait "text=Booking #$id" 'text=Pending approval' 'text=Verify C.' 'text=V'
 test "$(ui.sh has 'desc=Cancel booking' && echo shown || echo absent)" = absent
 ui.sh shot "$EVIDENCE/request.png"
 ui.sh scroll "text=$total" > /dev/null
-ui.sh wait "text=$(long .from)" "text=$(long .to)" 'text=2' 'text=Low season' 'text~=^Full refund before' 'text=Price details' > /dev/null
+ui.sh wait "text=$(long .from)" "text=$(long .to)" 'text=2' 'text=Low season' "text=Full refund until $full" "text=$percent% refund until $partial" "text=No refund after $partial" 'text=Price details' > /dev/null
 ui.sh shot "$EVIDENCE/price.png"
 
 step "Message the guest" "Tap Message; the conversation shows the guest's message, and Back returns to the request."

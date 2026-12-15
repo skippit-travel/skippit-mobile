@@ -1,8 +1,8 @@
 # Open a skipper trip from Trips: its status, listing, trip details, season and refund dates and price, and the host's approval on refresh.
-# touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/booking-badges.tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/utils/date.ts
+# touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/booking-badges.tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/utils/date.ts
 # covers: /trips/[id]
 # expects: a trip shows Booking #, the booking and payment status, the skipper as Skipper, check-in, check-out, guests and the request date (booking-screen.tsx: BookingScreen, product-summary.tsx: ProductSummary) -> Skipper trip
-# expects: a low-season trip shows Low season with the full, partial and no refund dates, and the price details of the booking (booking-screen.tsx: BookingScreen, cancellation-policy.tsx: CancellationPolicy) -> Skipper trip
+# expects: a low-season trip shows Low season with inclusive refund deadlines, the booking's partial refund percentage and the price details (booking-screen.tsx: BookingScreen, cancellation-policy.tsx: CancellationPolicy) -> Skipper trip
 # expects: after the host approves, pulling the trip down shows Approved and Payment confirmed, Braintree charged the authorized payment, and Trips shows the same without a pull (booking-screen.tsx: onRefresh, booking-badges.tsx: BookingBadges) -> Host approves
 # expects: tapping the listing opens the skipper's profile with the trip's dates, which the trip itself holds, so Not available, and its guests (product-summary.tsx: ProductSummary) -> Open listing
 
@@ -25,14 +25,16 @@ marina=$(place.sh ref 'Olympic Marina')
 booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --arg d "$marina" --argjson p "$(jq .skipperId <<< "$skipper")" --arg f "$from" --arg t "$to" \
   '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" | jq -er .bookingId)
 api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=fake-valid-nonce" > /dev/null
+db.sh "update skp_booking set partial_refund_percent = 25 where id = $booking" > /dev/null
 trip=$(api.sh --as "$client" GET "/api/bookings/$booking" | tee "$EVIDENCE/booking.json")
 name=$(jq -er .product.name <<< "$trip")
 euros() { jq -r "$1" <<< "$trip" | awk '{ printf "€%.2f", $1 / 100 }'; }
 full=$(date -d "$(jq -er .cancellation.fullRefundDate <<< "$trip")" '+%-d %B')
 partial=$(date -d "$(jq -er .cancellation.partialRefundDate <<< "$trip")" '+%-d %B')
+percent=$(jq -er .cancellation.partialRefundPercent <<< "$trip")
 long() { date -d "$1" '+%a, %-d %b %Y'; }
 
-step "Skipper trip" "Log in, open Trips and tap the trip; it shows the number, statuses, skipper, dates, guests and request date, then Low season, the refund dates and the price."
+step "Skipper trip" "Log in, open Trips and tap the trip; it shows the number, statuses, skipper, dates, guests and request date, then Low season, the refund dates, the 25% refund and the price."
 app.sh reset
 ui.sh tap 'desc=Profile'
 ui.sh tap 'desc=Log in'
@@ -47,7 +49,7 @@ ui.sh scroll "text=$(long "$(date -u +%F)")" > /dev/null
 ui.sh wait 'text=Trip details' "text=$(long "$from")" "text=$(long "$to")" 'text=2' 'text=Requested on' > /dev/null
 ui.sh shot "$EVIDENCE/trip.png"
 ui.sh scroll "text=$(euros .offer.total)" > /dev/null
-ui.sh wait 'text=Low season' "text=Full refund before $full" "text=Partial refund after $full and before $partial" "text=No refund after $partial" > /dev/null
+ui.sh wait 'text=Low season' "text=Full refund until $full" "text=$percent% refund until $partial" "text=No refund after $partial" > /dev/null
 ui.sh wait 'text=Price details' 'text=1 day trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" > /dev/null
 ui.sh shot "$EVIDENCE/trip-policy.png"
 
