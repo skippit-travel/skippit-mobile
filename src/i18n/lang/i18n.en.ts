@@ -518,6 +518,8 @@ const en = {
   'app.profile.signed.out': 'Log in to see your trips, messages and account.',
   'app.request.failed': 'Something went wrong. Please try again.',
   'app.retry': 'Try again',
+  'app.version': 'Version %{version}',
+  'app.version.runtime': 'Version %{version} (runtime %{runtime})',
   'app.weekday.MONDAY': 'Monday',
   'app.weekday.TUESDAY': 'Tuesday',
   'app.weekday.WEDNESDAY': 'Wednesday',

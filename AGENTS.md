@@ -74,8 +74,15 @@ profiles, and the names above are EAS environment variables there:
 
 - `development`: the dev build, "Skippit Dev" (`gr.skippit.app.dev`, so it installs next to the
   others). It loads its code from Metro: `SKIPPIT_ENV=production pnpm start --dev-client`.
-- `preview`: an APK to install, on the live backend.
-- `production`: the stores. `docs/release/guide.md` tells a person how to publish.
+- `preview`: the release to test, installed from Expo (an APK, or ad hoc on iPhone), on the live
+  backend. It receives over-the-air updates from the `preview` channel.
+- `production`: the stable release, installed the same way. It receives updates from the
+  `production` channel.
+- `store`: the stores. `docs/release/guide.md` tells a person how to publish. Nothing is published to its
+  `store` channel, so it receives no updates.
+
+`preview`, `production` and `store` share the app ID `gr.skippit.app`, which the push, map and log-in
+credentials are tied to, so a phone has one of them at a time.
 
 Start one with `EXPO_TOKEN=... pnpm dlx eas-cli build --platform android --profile preview`, or run the
 workflow of the same name in `.eas/workflows/` from expo.dev. iPhone builds need an Apple Developer
@@ -110,7 +117,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | Path | Contents |
 | --- | --- |
 | `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` (Personal & Security, name, email, password, account deletion), `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `business/` (the business side: `_layout.tsx` lets only the business role in, `(tabs)/` has Dashboard, Messages, Listings and Settings, `bookings/[id]` a booking request, `listings/[id]/` the setup, profile editor and availability, `companies/` and `payouts/` the companies and bank accounts), `+native-intent.tsx` (routes notification taps and links), `+not-found.tsx` (sends a path with no screen to Explore) |
-| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo, the privacy and terms links), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
+| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo, the privacy and terms links, the app's version), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts`, `refresh.ts` (refetches what a change affects) |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `social-login.ts` (Google, Facebook and Apple SDKs), `jwt-utils.ts` |
 | `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-user-photo.ts`, `use-saving.ts` (the pending and failed states of a write), `use-commons.ts` (languages, regions, countries and qualifications), `use-create-listing.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
@@ -118,7 +125,8 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts`, `navigation.ts` (the header and tab bar options) |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `listing.ts` (the setup steps, the draft it saves), `confirm.ts` (a confirmation dialog), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
-| `docs/release/` | the release guide, and the texts and answers for the stores' forms |
+| `plugins/` | the app's own config plugins, which change the generated native project |
+| `docs/release/` | the store guide, and the texts and answers for the stores' forms |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
 Imports are absolute through the `@/` alias (`@/components/...`, `@/assets/...`). There are no
@@ -184,6 +192,12 @@ barrel files: import each module from its own path.
   the web app's `.well-known` files, and `src/app/+native-intent.tsx` turns a link into a route. Only a
   staging or production build claims them. A local build gets one by name:
   `adb shell am start -a android.intent.action.VIEW -d <url> -n gr.skippit.app/.MainActivity`.
+- `eas update` reads neither `eas.json`'s `env` nor any EAS variable that is Secret or a file. Set
+  `SKIPPIT_ENV` for it, and never derive a value the app reads at run time from a file variable
+  (`androidPushEnabled` in `app.config.ts` is true in every live build for this reason).
+- The native fingerprint (`fingerprint.config.js`) covers `plugins/`, not `app.config.ts`'s own code: put
+  native changes in a config plugin there. When the app config cannot be evaluated, the fingerprint tool
+  leaves it out without an error.
 - A release build runs R8, which removes code it thinks no one uses, so it can crash where a
   development build works. After a change to native packages, run one on a phone or emulator.
 - Android builds with the full CPU count start one native compiler per CPU; under a memory

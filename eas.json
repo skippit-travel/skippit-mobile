@@ -19,6 +19,7 @@
     "preview": {
       "extends": "base",
       "distribution": "internal",
+      "channel": "preview",
       "autoIncrement": true,
       "environment": "preview",
       "env": { "SKIPPIT_ENV": "production" },
@@ -26,13 +27,23 @@
     },
     "production": {
       "extends": "base",
+      "distribution": "internal",
+      "channel": "production",
+      "autoIncrement": true,
+      "environment": "production",
+      "env": { "SKIPPIT_ENV": "production" },
+      "android": { "buildType": "apk" }
+    },
+    "store": {
+      "extends": "base",
+      "channel": "store",
       "autoIncrement": true,
       "environment": "production",
       "env": { "SKIPPIT_ENV": "production" }
     }
   },
   "submit": {
-    "production": {
+    "store": {
       "android": {
         "track": "internal",
         "releaseStatus": "draft"

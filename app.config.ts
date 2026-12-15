@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
+import { withLenientShrinking, withoutAppleSignIn, withPlainHttp } from './plugins/native-project.ts';
 
 const environments = {
   local: { apiUrl: process.env.SKIPPIT_API_URL || 'http://localhost:8080', webUrl: 'http://localhost:3000' },
@@ -97,27 +97,6 @@ if (facebookEnabled) {
   ]);
 }
 
-// Expo applies expo-apple-authentication's plugin by itself, also when the app ID has no Sign in with Apple
-const withoutAppleSignIn: ConfigPlugin = config =>
-  withEntitlementsPlist(config, entitlements => {
-    delete entitlements.modResults['com.apple.developer.applesignin'];
-    return entitlements;
-  });
-
-// a release build refuses plain HTTP, which the local backend speaks
-const withPlainHttp: ConfigPlugin = config =>
-  withAndroidManifest(config, manifest => {
-    AndroidConfig.Manifest.getMainApplicationOrThrow(manifest.modResults).$['android:usesCleartextTraffic'] = 'true';
-    return manifest;
-  });
-
-// WorkManager's shrinking rules predate the Android build's strict mode: with it, a release build crashes as it starts
-const withLenientShrinking: ConfigPlugin = config =>
-  withGradleProperties(config, properties => {
-    properties.modResults.push({ type: 'property', key: 'android.r8.strictFullModeForKeepRules', value: 'false' });
-    return properties;
-  });
-
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: isDevelopmentBuild ? 'Skippit Dev' : 'Skippit',
@@ -127,6 +106,8 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   scheme: 'skippit',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
+  runtimeVersion: '1',
+  updates: { enabled: !isLocal, url: `https://u.expo.dev/${easProjectId}` },
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: appId,
@@ -179,7 +160,8 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     environment,
     ...environments[environment],
     androidMapsEnabled: googleMapsAndroidApiKey !== '',
-    androidPushEnabled: googleServicesFile !== undefined,
+    // an update is bundled where the Firebase file cannot be read, and must not turn push off in a build that has it
+    androidPushEnabled: !isLocal || googleServicesFile !== undefined,
     stubPushToken,
     stubSocialPath,
     googleWebClientId,
