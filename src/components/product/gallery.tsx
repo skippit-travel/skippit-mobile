@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Images, X } from 'lucide-react-native';
+import useSWRImmutable from 'swr/immutable';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import type ImageDef from '@/utils/shapes/image-def';
@@ -10,29 +11,51 @@ type Props = { images: ImageDef[]; rounded?: boolean };
 
 const pageOf = (offset: number, width: number) => Math.round(offset / width);
 
+const photoListProps = (images: ImageDef[], width: number) => ({
+  data: images,
+  horizontal: true,
+  pagingEnabled: true,
+  showsHorizontalScrollIndicator: false,
+  initialNumToRender: 2,
+  windowSize: 3,
+  removeClippedSubviews: false,
+  keyExtractor: (image: ImageDef, position: number) => `${position}-${image.original}`,
+  getItemLayout: (_: unknown, index: number) => ({ length: width, offset: width * index, index }),
+});
+
+const ViewerPhoto = ({ uri, label }: { uri: string; label: string }) => {
+  const { width, height } = useWindowDimensions();
+  const { data: size = { width, height }, isLoading } = useSWRImmutable(Platform.OS === 'android' ? uri : null, url => Image.getSize(url));
+  const scale = Math.min(width / size.width, height / size.height);
+
+  return (
+    <View style={[styles.page, { width, height }]}>
+      {!isLoading && (
+        <Image
+          accessibilityLabel={label}
+          source={{ uri }}
+          style={{ width: size.width * scale, height: size.height * scale }}
+          resizeMethod="resize"
+          resizeMode="contain"
+        />
+      )}
+    </View>
+  );
+};
+
 const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: number; onClose: () => void }) => {
   const { t } = useI18n();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [index, setIndex] = useState(start);
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.viewer}>
         <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={images}
-          keyExtractor={(image, position) => `${position}-${image.original}`}
+          {...photoListProps(images, width)}
           initialScrollIndex={start}
-          getItemLayout={(_, position) => ({ length: width, offset: width * position, index: position })}
           onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
           renderItem={({ item, index: position }) => (
-            <Image
-              accessibilityLabel={t('app.gallery.photo', { index: position + 1 })}
-              source={{ uri: item.original }}
-              style={{ width, height }}
-              resizeMode="contain"
-            />
+            <ViewerPhoto uri={item.original} label={t('app.gallery.photo', { index: position + 1 })} />
           )}
         />
         <SafeAreaView edges={['top']} style={styles.viewerBar} pointerEvents="box-none">
@@ -56,11 +79,7 @@ const Gallery = ({ images, rounded }: Props) => {
     <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.gallery, rounded && styles.rounded]}>
       {width > 0 && (
         <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={images}
-          keyExtractor={(image, position) => `${position}-${image.original}`}
+          {...photoListProps(images, width)}
           onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
           renderItem={({ item, index: position }) => (
             <Pressable
@@ -68,7 +87,12 @@ const Gallery = ({ images, rounded }: Props) => {
               accessibilityLabel={t('gallery.open', { index: position + 1 })}
               onPress={() => setViewer(position)}
             >
-              <Image source={{ uri: item.large ?? item.original }} style={{ width, height: width * 0.75 }} resizeMode="cover" />
+              <Image
+                source={{ uri: item.large ?? item.original }}
+                style={{ width, height: width * 0.75 }}
+                resizeMethod="resize"
+                resizeMode="cover"
+              />
             </Pressable>
           )}
         />
@@ -126,6 +150,7 @@ const styles = StyleSheet.create({
   },
   showAllText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
   viewer: { flex: 1, backgroundColor: colors.ink },
+  page: { alignItems: 'center', justifyContent: 'center' },
   viewerBar: {
     position: 'absolute',
     top: 0,
