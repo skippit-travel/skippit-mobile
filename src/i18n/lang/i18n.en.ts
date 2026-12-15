@@ -519,7 +519,7 @@ const en = {
   'app.request.failed': 'Something went wrong. Please try again.',
   'app.retry': 'Try again',
   'app.version': 'Version %{version}',
-  'app.version.runtime': 'Version %{version} (runtime %{runtime})',
+  'app.version.runtime': 'Version %{version} · Runtime %{runtime}',
   'app.weekday.MONDAY': 'Monday',
   'app.weekday.TUESDAY': 'Tuesday',
   'app.weekday.WEDNESDAY': 'Wednesday',

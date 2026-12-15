@@ -15,5 +15,5 @@ const AppVersion = () => {
 export default AppVersion;
 
 const styles = StyleSheet.create({
-  version: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  version: { fontFamily: fonts.sans, fontSize: 14, textAlign: 'center', color: colors.muted },
 });
