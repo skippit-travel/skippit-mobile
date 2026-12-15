@@ -50,31 +50,39 @@ that is older than production.
 - **A run fails:** no version, tag or release is recorded. Fix the cause and start it again: it takes the
   same version. A build that had finished stays on Expo, but later releases do not count on it, so the platform
   is built again. An update that had already gone out stays live on its channel until the next one.
-- **A bad update:** on expo.dev, open the project > **Updates**, the bad update, and roll it back. This
-  changes neither the Git tag nor the GitHub Release.
+- **A bad update:** `eas update:rollback <group ID>`, where the ID is the last part of the Update link in the
+  release. Phones go back to the update before it, or to the code in their build. Only the newest update of a runtime
+  can be rolled back. The Git tag and the GitHub Release stay as they are.
 - **A bad build:** people who have it must install another one. Fix the code and release again.
 - **Phones do not get an update:** compare the runtime on the Profile tab with the one in the release. If
   they differ, the phone needs the newer build.
 
 ## One-time setup
 
-1. **Expo token.** On expo.dev, as a user with access to the project: **Account settings > Access tokens >
-   Create token**. On GitHub: **Settings > Secrets and variables > Actions > New repository secret**, name
-   `EXPO_TOKEN`.
-2. **Values on Expo.** Under **Project settings > Environment variables**, the environments `preview` and
+1. **Close the build pages to strangers. Do this before the first release.** On expo.dev, in the project's
+   **Project settings**, turn off unauthenticated access to internal builds. This repository is public and each
+   GitHub Release links to the build pages: with that access on, anyone who follows a link can install the app.
+   Check it: the link of a build, opened in a private browser window, must ask you to sign in.
+2. **Expo token.** On expo.dev, create an access token, best for a robot user with the Developer role. On GitHub:
+   **Settings > Secrets and variables > Actions > New repository secret**, name `EXPO_TOKEN`.
+3. **Values on Expo.** Under **Project settings > Environment variables**, the environments `preview` and
    `production` each need the values of [release/guide.md](release/guide.md), Parts 3, 4 and 6. Only
    `GOOGLE_SERVICES_JSON` may be Secret. Every other value must be **Sensitive** or **Plain text**: an update
    cannot read a Secret one, and would turn off the map or the log-in button it belongs to. Do not add
    `APP_VARIANT` or `SKIPPIT_ENV`.
-3. **Android signing key.** If the project has none yet, run `eas credentials --platform android`, choose
-   **preview**, and let EAS make a keystore. A workflow cannot answer that question. `preview`, `production` and
-   `store` use the same key, and Google and Facebook log-in need its fingerprint (Part 6 of the store guide).
-4. **iPhone**, only when you want iOS releases. It needs a paid Apple Developer account.
+4. **Android signing key.** `preview`, `production` and `store` sign with one key, which EAS keeps.
+   - If phones already have the app from a build signed with another key, upload that key for each profile with
+     `eas credentials:configure-build --platform android --profile <profile>`. Android refuses an upgrade
+     signed with a different one.
+   - Otherwise do nothing: EAS makes the key in the first build.
+   - After the first build, back the key up with `eas credentials --platform android`: without it, no later build
+     can replace the installed app. Google and Facebook log-in need its fingerprint (Part 6 of the store guide).
+5. **iPhone**, only when you want iOS releases. It needs a paid Apple Developer account, and a workflow cannot sign
+   in to Apple for you.
    1. `eas device:create` registers each iPhone.
-   2. `eas credentials --platform ios`, once for **preview** and once for **production**: let EAS make the
-      distribution certificate, the ad hoc provisioning profile and the push key.
-   3. After you register another iPhone, refresh the provisioning profile the same way and make a release with
-      `delivery` set to `runtime`.
+   2. `eas credentials:configure-build --platform ios --profile preview`, then the same for `production`: sign in to
+      Apple and choose the phones.
+   3. For another iPhone later, do both again and make a release with `delivery` set to `runtime`: older builds do
+      not install on it.
 
-The repository is public: never put an install link, a token or a key in a release, an issue or a commit. The
-Expo links in a release open only for people with access to the project.
+Never put a direct download link, a token or a key in a release, an issue or a commit.
