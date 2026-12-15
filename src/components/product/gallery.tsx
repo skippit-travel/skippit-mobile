@@ -10,6 +10,18 @@ type Props = { images: ImageDef[]; rounded?: boolean };
 
 const pageOf = (offset: number, width: number) => Math.round(offset / width);
 
+const photoListProps = (images: ImageDef[], width: number) => ({
+  data: images,
+  horizontal: true,
+  pagingEnabled: true,
+  showsHorizontalScrollIndicator: false,
+  initialNumToRender: 2,
+  windowSize: 3,
+  removeClippedSubviews: false,
+  keyExtractor: (image: ImageDef, position: number) => `${position}-${image.original}`,
+  getItemLayout: (_: unknown, index: number) => ({ length: width, offset: width * index, index }),
+});
+
 const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: number; onClose: () => void }) => {
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
@@ -18,19 +30,15 @@ const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: nu
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.viewer}>
         <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={images}
-          keyExtractor={(image, position) => `${position}-${image.original}`}
+          {...photoListProps(images, width)}
           initialScrollIndex={start}
-          getItemLayout={(_, position) => ({ length: width, offset: width * position, index: position })}
           onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
           renderItem={({ item, index: position }) => (
             <Image
               accessibilityLabel={t('app.gallery.photo', { index: position + 1 })}
               source={{ uri: item.original }}
               style={{ width, height }}
+              resizeMethod="resize"
               resizeMode="contain"
             />
           )}
@@ -56,11 +64,7 @@ const Gallery = ({ images, rounded }: Props) => {
     <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.gallery, rounded && styles.rounded]}>
       {width > 0 && (
         <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={images}
-          keyExtractor={(image, position) => `${position}-${image.original}`}
+          {...photoListProps(images, width)}
           onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
           renderItem={({ item, index: position }) => (
             <Pressable
@@ -68,7 +72,12 @@ const Gallery = ({ images, rounded }: Props) => {
               accessibilityLabel={t('gallery.open', { index: position + 1 })}
               onPress={() => setViewer(position)}
             >
-              <Image source={{ uri: item.large ?? item.original }} style={{ width, height: width * 0.75 }} resizeMode="cover" />
+              <Image
+                source={{ uri: item.large ?? item.original }}
+                style={{ width, height: width * 0.75 }}
+                resizeMethod="resize"
+                resizeMode="cover"
+              />
             </Pressable>
           )}
         />
