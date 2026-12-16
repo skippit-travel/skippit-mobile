@@ -609,6 +609,8 @@ const en = {
   'BookTrip.explanation.charge':
     'You won’t be charged until then, and if one of them says no, neither is booked. You pay for each of them separately.',
   'BookTrip.total': 'Trip total',
+  'app.book.meet': 'Meet %{name} →',
+  'app.book.skippers.failed': 'We couldn’t load available skippers.',
   'SkipperPicker.title': 'Add a skipper',
   'SkipperPicker.description': 'These skippers sail from %{marina} and are free on your dates.',
   'SkipperPicker.none': 'No skipper from %{marina} is free on your dates.',

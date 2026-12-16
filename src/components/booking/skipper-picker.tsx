@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CircleUser } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { CircleUser, ShipWheel } from 'lucide-react-native';
 import { paths } from '@/actions/paths';
 import { TextLink } from '@/components/general/typography';
 import ProductSection from '@/components/product/product-section';
@@ -22,6 +23,9 @@ export const useEligibleSkippers = (yachtId?: string, departure?: PlaceDef, from
 
 type Props = {
   departure: PlaceDef;
+  from: string;
+  to: string;
+  guests: string;
   skippers: ReturnType<typeof useEligibleSkippers>;
   selected?: SkipperTeaserDef;
   disabled?: boolean;
@@ -54,25 +58,25 @@ const Choice = ({
   </Pressable>
 );
 
-const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Props) => {
+const SkipperPicker = ({ departure, from, to, guests, skippers, selected, disabled, onSelect }: Props) => {
   const { t } = useI18n();
   const { items, error, retry, loadMore, loadingMore, hasMore } = skippers;
-  const rows = items && selected && !items.some(skipper => skipper.id === selected.id) ? [selected, ...items] : items;
+  const rows = selected && !items?.some(skipper => skipper.id === selected.id) ? [selected, ...(items ?? [])] : items;
   return (
     <ProductSection title={t('SkipperPicker.title')}>
       {!items && !error && <ActivityIndicator color={colors.primary} />}
-      {error && !items && <TextLink onPress={retry}>{t('app.retry')}</TextLink>}
-      {items && (
+      {items && !error && (
         <Text style={styles.description}>
           {t(items.length ? 'SkipperPicker.description' : 'SkipperPicker.none', { marina: departure.name })}
         </Text>
       )}
-      {!!items?.length && (
+      {!!rows?.length && (
         <View style={styles.list}>
           <Choice label={t('SkipperPicker.without')} checked={!selected} disabled={disabled} onPress={() => onSelect(undefined)}>
-            <Text style={styles.name}>{t('SkipperPicker.without')}</Text>
+            <Text style={[styles.name, styles.main]}>{t('SkipperPicker.without')}</Text>
+            <Text style={styles.details}>{formatCurrency(0)}</Text>
           </Choice>
-          {rows?.map(skipper => {
+          {rows.map(skipper => {
             const offer = offerInEuros((selected?.id === skipper.id ? selected : skipper).offer);
             return (
               <Choice
@@ -104,8 +108,26 @@ const SkipperPicker = ({ departure, skippers, selected, disabled, onSelect }: Pr
             );
           })}
           {loadingMore && <ActivityIndicator color={colors.primary} />}
-          {error && <TextLink onPress={retry}>{t('app.retry')}</TextLink>}
+          {selected && (
+            <TextLink
+              disabled={disabled}
+              onPress={() =>
+                router.push({ pathname: '/profiles/[id]', params: { id: String(selected.id), from, to, guests, departure: departure.ref } })
+              }
+            >
+              {t('app.book.meet', { name: selected.name })}
+            </TextLink>
+          )}
           {hasMore && !loadingMore && !error && <TextLink onPress={loadMore}>{t('SkipperPicker.more')}</TextLink>}
+        </View>
+      )}
+      {error && (
+        <View style={styles.error}>
+          <ShipWheel size={22} color={colors.marine} />
+          <View style={styles.main}>
+            <Text style={styles.description}>{t('app.book.skippers.failed')}</Text>
+            <TextLink onPress={retry}>{t('app.retry')}</TextLink>
+          </View>
         </View>
       )}
     </ProductSection>
@@ -116,17 +138,19 @@ export default SkipperPicker;
 
 const styles = StyleSheet.create({
   description: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.muted },
-  list: { gap: space(3) },
+  list: { gap: space(2) },
+  error: { flexDirection: 'row', gap: space(3), backgroundColor: colors.mist, padding: space(4), borderRadius: radius.panel },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space(3),
-    padding: space(4),
+    padding: space(3),
+    minHeight: 50,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: radius.control,
   },
-  rowChecked: { borderColor: colors.ink },
+  rowChecked: { borderColor: colors.ink, backgroundColor: colors.mist },
   radio: {
     width: 22,
     height: 22,
@@ -136,8 +160,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioChecked: { borderColor: colors.primary },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.primary },
+  radioChecked: { borderColor: colors.ink },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.ink },
   photo: {
     width: 44,
     height: 44,
@@ -148,7 +172,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tint,
   },
   main: { flex: 1, gap: space(0.5) },
-  name: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
+  name: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
   details: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
   price: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
 });
