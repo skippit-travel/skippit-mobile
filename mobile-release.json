@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "runtimeVersion": {
-    "android": "1",
+    "android": "2",
     "ios": "0"
   },
   "release": {
@@ -12,8 +12,8 @@
     "plan": {
       "android": {
         "delivery": "build",
-        "runtime": 1,
-        "fingerprint": "c9e5fe8145c04d77d0650bd4062aa149dd017265"
+        "runtime": 2,
+        "fingerprint": "2d80df63d927485241849752e36e2683bdc2286b"
       }
     }
   }
