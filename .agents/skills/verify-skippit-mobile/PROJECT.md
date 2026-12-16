@@ -12,8 +12,9 @@ Read this once before the first command. Paths are relative to
 
 ## Isolation
 
-Isolation level: full. The run owns everything it uses and removes it on `verify down`. It has one to three
-environments, `<run>-1` to `<run>-3` (`VERIFY_RUN_ID`), on `emulator-5554`, `-5556` and `-5558`.
+Isolation level: full. The run owns everything it uses and removes it on `verify down`. It has the main
+environment, `<run>` (`VERIFY_RUN_ID`), on `emulator-5554`, and up to two lanes (the `lanes` file), `<run>-l1` and
+`<run>-l2`, on `-5556` and `-5558`. Lanes run the production bundle.
 They share the checkout, the APK and the backend worktree; the rest each has of its own:
 
 - The backend: a detached git worktree of the skippit-backend clone at `origin/main` (or
@@ -29,8 +30,8 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
   environment, so cleanup finds it and nothing else.
 - The fault proxy: `bin/fault-proxy.py` on a spare port, marked the same way.
 - adb reverse rules for the API and Metro ports live in the run's emulator only.
-- `.cache/run-id` names the run. Helpers run by hand use its first environment;
-  `VERIFY_RUN_ID=<run>-2` picks another, for a plain `adb` too with `ANDROID_SERIAL=emulator-5556`.
+- `.cache/run-id` names the run. Helpers run by hand use the main environment;
+  `VERIFY_RUN_ID=<run>-l1` picks a lane, for a plain `adb` too with `ANDROID_SERIAL=emulator-5556`.
 
 ## Environment
 

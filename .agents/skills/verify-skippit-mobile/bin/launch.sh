@@ -28,6 +28,9 @@ cd "$ROOT"
 apk=$("$VERIFY_SKILL/bin/build.sh")
 
 worktree=$BACKEND_WORKTREE
+mkdir -p "$VERIFY_SKILL/.cache"
+exec 8> "$VERIFY_SKILL/.cache/backend.lock"
+flock 8
 if [[ ! -d $worktree ]]; then
   backend=$(backend_clone)
   ref=${VERIFY_BACKEND_REF:-main}
@@ -36,6 +39,7 @@ if [[ ! -d $worktree ]]; then
   mkdir -p "$(dirname "$worktree")"
   git -C "$backend" worktree add -q --detach "$worktree" "origin/$ref"
 fi
+flock -u 8
 stack=$worktree/local-stack/stack
 export SKIPPIT_NAUSYS_BOOKINGS_ENABLED=true # off in production: here the yachts are booked at the backend's fake Nausys
 echo "launch: local-stack/stack up --app --stubs --name $VERIFY_RUN_ID (backend $(git -C "$worktree" rev-parse --short HEAD))"
