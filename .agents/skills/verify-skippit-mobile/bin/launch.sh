@@ -62,7 +62,7 @@ if ! alive "$RUN/emulator.pid"; then
   setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
     -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null
   for _ in {1..30}; do
-    pid=$(emulator_pid)
+    pid=$(emulator_pid || true)
     [[ -z $pid ]] || break
     sleep 1
   done
