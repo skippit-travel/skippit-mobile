@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "runtimeVersion": {
     "android": "2",
     "ios": "0"
@@ -11,9 +11,10 @@
     "platform": "android",
     "plan": {
       "android": {
-        "delivery": "build",
+        "delivery": "update",
         "runtime": 2,
-        "fingerprint": "2d80df63d927485241849752e36e2683bdc2286b"
+        "fingerprint": "2d80df63d927485241849752e36e2683bdc2286b",
+        "buildUrl": "https://expo.dev/accounts/thanostourik/projects/skippit/builds/6da73b61-ecaa-415b-97c9-83c39a05ed71"
       }
     }
   }
