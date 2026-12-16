@@ -1,0 +1,7 @@
+{
+  "tagPrefix": "v",
+  "profiles": { "preview": "preview", "production": "production" },
+  "versionFiles": ["package.json"],
+  "install": "pnpm install --frozen-lockfile",
+  "eas": "pnpm dlx eas-cli@28.3.1"
+}

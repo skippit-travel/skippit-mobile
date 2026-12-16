@@ -31,7 +31,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['.github/scripts/**'],
+    files: ['scripts/**'],
     rules: { 'expo/no-env-var-destructuring': 'off', 'expo/no-dynamic-env-var': 'off' },
   },
   prettier,

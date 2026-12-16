@@ -111,7 +111,7 @@ profile decides both), `SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (
 2. **iPhone:** `eas build --profile store --platform ios`. Answer **yes** to log in to your Apple
    account, to create the distribution certificate and provisioning profile, and to **set up Push
    Notifications**. EAS registers `gr.skippit.app` with Apple by itself.
-3. **An Android build to try before the stores**: start a preview release, as
+3. **An Android build to try before the stores**: run `pnpm mobile:release`, as
    [mobile-releases.md](../mobile-releases.md) says, and install it from Expo on an Android phone.
 4. Note the Android fingerprints: `eas credentials --platform android`, choose **store**. Copy
    the keystore's **SHA-1** and **SHA-256**. This is the *upload key*.
@@ -241,7 +241,7 @@ Finish the decision and the list under it first.
    2. **App Privacy**: the answers of [privacy.md](privacy.md#app-store-app-privacy), then **Publish**.
    3. **Pricing and Availability**: price 0, and the countries. To sell in the EU, Apple asks for the company's
       **trader status** under **Business**: a name, address, phone and email that the store shows.
-   4. The version **1.0** in the sidebar (make it `1.0.0`): screenshots, the texts, the support URL,
+   4. The version **1.0** in the sidebar (make it the version of your build): screenshots, the texts, the support URL,
       copyright; **Build > +**, choose the build you tested; **App Review Information** from
       [review.md](review.md#app-store-review-notes). **Manually release this version** lets you
       choose the day.
@@ -258,9 +258,9 @@ Finish the decision and the list under it first.
 
 ## The next release
 
-1. Set `version` in `mobile-release.json` to the version the stores should show, higher than the
-   last one there. Do not commit it: the file's committed version is only where the app's own release
-   numbers start. EAS raises the build number itself.
+1. On an up-to-date `main`, look at `version` in `mobile-release.json`: the stores get that version, which is the last
+   release made with `pnpm mobile:release`. If the stores already have it, make a new release first. Do not edit the
+   file by hand. EAS raises the build number itself.
 2. `eas build --profile store --platform all --auto-submit` builds both apps and uploads them to
    TestFlight and internal testing. On Google Play, open the draft release in **Internal testing**
    and click **Next > Start rollout**.

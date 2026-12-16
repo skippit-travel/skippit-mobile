@@ -1,7 +1,7 @@
 # Mobile releases
 
-People install the app from Expo, not from the stores. You start every release by hand on GitHub:
-nothing is released when a pull request merges. The stores have their own guide,
+People install the app from Expo, not from the stores. A person starts every release, with a command or
+on GitHub: nothing is released when a pull request merges. The stores have their own guide,
 [release/guide.md](release/guide.md).
 
 | Word | What it means |
@@ -18,41 +18,83 @@ updates only from its own channel.
 
 ## Make a release
 
-1. On GitHub: **Actions > Mobile release > Run workflow**, branch `main`.
-2. Choose:
+On your computer, on `main`, up to date and with nothing uncommitted:
 
-   | Input | Meaning |
-   | --- | --- |
-   | `bump` | which part of the version goes up: `patch` (default), `minor` or `major` |
-   | `delivery` | `auto` (default) sends an update when the native part is unchanged since the last release of that channel, and builds otherwise. `runtime` always builds, with a new runtime |
-   | `channel` | `preview` (default) or `production` |
-   | `platform` | `android` (default), `ios` or `both` |
+```bash
+pnpm mobile:release                                     # next patch version (1.4.2 -> 1.4.3), preview, Android
+pnpm mobile:release --bump minor                        # 1.4.2 -> 1.5.0
+pnpm mobile:release --platform both                     # Android and iPhone
+pnpm mobile:release --delivery runtime                  # always a new app to install
+pnpm mobile:release --bump minor --channel production   # straight to production, without a preview
+```
 
-3. When it ends, **Releases** has the new version, with the changes, channel, delivery, runtime and
-   links to Expo. To install a build, sign in to Expo, open the build link and choose **Install**.
+| Option | Meaning |
+| --- | --- |
+| `--bump` | which part of the version goes up: `patch` (default), `minor` or `major` |
+| `--delivery` | `auto` (default) sends an update when the native part is unchanged since the last release of that channel, and builds otherwise. `runtime` always builds, with a new runtime |
+| `--channel` | `preview` (default) or `production` |
+| `--platform` | `android` (default), `ios` or `both` |
 
-An update is downloaded when the app opens, and shows the next time it opens. The Profile tab shows the
-version and the runtime.
+With npm, put `--` before the options: `npm run mobile:release -- --bump minor`. Without it npm drops them.
 
-The first release of a channel and platform is always a build. Choose `runtime` after you change
-`GOOGLE_SERVICES_JSON` on Expo: the workflow cannot read that file, so it does not see the change.
+The command:
+
+1. Reads the latest tags and releases from GitHub, and works out the version and whether each platform gets an
+   update or a build.
+2. Commits the new version and runtimes to `main` as `chore(release): v1.5.0`, in `mobile-release.json` and
+   `package.json`, and pushes it. If GitHub refuses the push, it stops before anything starts on Expo.
+3. Builds or updates on Expo, and waits.
+4. Tags that commit `v1.5.0` and makes the GitHub Release, with the changes, channel, delivery, runtime and links
+   to Expo.
+
+To install a build, open its link in the GitHub Release, sign in to Expo and choose **Install**. An update is
+downloaded when the app opens, and shows the next time it opens. The Profile tab shows the version and the runtime.
+
+The first release of a channel and platform is always a build. Use `--delivery runtime` after you change
+`GOOGLE_SERVICES_JSON` on Expo: the command cannot read that file, so it does not see the change.
+
+Do not make a preview or production build with `eas build`. It takes the runtime of the last release, so after a
+native change it would receive updates it cannot run. `--delivery runtime` makes a build with a runtime of its own.
 
 ## Promote a preview
 
-**Actions > Mobile promote to production > Run workflow**, branch `main`, with the tag you tested, such
-as `v1.4.0`. It takes the code of that tag, not of `main`, and makes it again for production with the
-production values from Expo. The version stays the same, and the same GitHub Release gets the
-production rows. It covers the platforms of the preview, and refuses a tag that production already has or
-that is older than production.
+```bash
+pnpm mobile:promote v1.5.0
+pnpm mobile:promote v1.5.0 --delivery runtime    # always a new app to install
+```
+
+It takes the code and packages of that tag, not of `main`, in a temporary folder, and makes it again for production
+with the production values from Expo. The version stays the same, and the same GitHub Release gets the production
+rows. It covers the platforms of the preview, and refuses a tag that production already has or that is older than
+production.
+
+## On GitHub instead
+
+**Actions > Mobile release** or **Mobile promote to production**, then **Run workflow** on branch `main`. They run
+the same commands with the same options, so use whichever suits you. Neither runs on its own.
+
+| | On your computer | On GitHub |
+| --- | --- | --- |
+| Sign in to GitHub | `gh auth login`, with permission to push to `main` | nothing: the run gets its own token |
+| Sign in to Expo | `pnpm dlx eas-cli@28.3.1 login` | the `EXPO_TOKEN` secret (below) |
 
 ## When something goes wrong
 
-- **A run fails:** no version, tag or release is recorded. Fix the cause and start it again: it takes the
-  same version. A build that had finished stays on Expo, but later releases do not count on it, so the platform
-  is built again. An update that had already gone out stays live on its channel until the next one.
-- **A bad update:** `eas update:rollback <group ID>`, where the ID is the last part of the Update link in the
-  release. Phones go back to the update before it, or to the code in their build. Only the newest update of a runtime
-  can be rolled back. The Git tag and the GitHub Release stay as they are.
+- **A release or promotion fails or is stopped:** fix the cause, such as a missing sign-in, and run the same command
+  again. It finishes the same version from the same code, even if `main` has moved on, and does not repeat the
+  builds and updates that already worked. Do not install a build that has no GitHub Release.
+- **"... is unfinished and was started with ...":** an earlier release did not finish. `pnpm mobile:release` without
+  options finishes it. On GitHub, run the workflow with the options that the message names.
+- **The unfinished version can never work**, for example because its code does not build: a retry uses the same
+  code, so a fix on `main` does not reach it. Remove the `release` part from `mobile-release.json`, commit that with
+  the fix, push and release again. That version number is skipped.
+- **"Another release is running":** wait for it. Only a killed run leaves its lock behind. Make sure that the run is
+  over, then `git push origin --delete refs/mobile-release/lock` and run your command again.
+- **"GitHub refused the push to main":** either someone pushed meanwhile, so `git pull` and try again, or a rule
+  protects `main` and someone who may push to it has to release. Nothing was built or released.
+- **A bad update:** `pnpm dlx eas-cli@28.3.1 update:rollback <group ID>`, where the ID is the last part of the Update
+  link in the release. Phones go back to the update before it, or to the code in their build. Only the newest update
+  of a runtime can be rolled back. The Git tag and the GitHub Release stay as they are.
 - **A bad build:** people who have it must install another one. Fix the code and release again.
 - **Phones do not get an update:** compare the runtime on the Profile tab with the one in the release. If
   they differ, the phone needs the newer build.
@@ -63,8 +105,8 @@ that is older than production.
    **Project settings**, turn off unauthenticated access to internal builds. This repository is public and each
    GitHub Release links to the build pages: with that access on, anyone who follows a link can install the app.
    Check it: the link of a build, opened in a private browser window, must ask you to sign in.
-2. **Expo token.** On expo.dev, create an access token, best for a robot user with the Developer role. On GitHub:
-   **Settings > Secrets and variables > Actions > New repository secret**, name `EXPO_TOKEN`.
+2. **Expo token**, only for releases started on GitHub. On expo.dev, create an access token, best for a robot user
+   with the Developer role. On GitHub: **Settings > Secrets and variables > Actions > New repository secret**, name `EXPO_TOKEN`.
 3. **Values on Expo.** Under **Project settings > Environment variables**, the environments `preview` and
    `production` each need the values of [release/guide.md](release/guide.md), Parts 3, 4 and 6. Only
    `GOOGLE_SERVICES_JSON` may be Secret. Every other value must be **Sensitive** or **Plain text**: an update
@@ -77,12 +119,12 @@ that is older than production.
    - Otherwise do nothing: EAS makes the key in the first build.
    - After the first build, back the key up with `eas credentials --platform android`: without it, no later build
      can replace the installed app. Google and Facebook log-in need its fingerprint (Part 6 of the store guide).
-5. **iPhone**, only when you want iOS releases. It needs a paid Apple Developer account, and a workflow cannot sign
+5. **iPhone**, only when you want iOS releases. It needs a paid Apple Developer account, and a release cannot sign
    in to Apple for you.
    1. `eas device:create` registers each iPhone.
    2. `eas credentials:configure-build --platform ios --profile preview`, then the same for `production`: sign in to
       Apple and choose the phones.
-   3. For another iPhone later, do both again and make a release with `delivery` set to `runtime`: older builds do
-      not install on it.
+   3. For another iPhone later, do both again and run `pnpm mobile:release --platform ios --delivery runtime`: older
+      builds do not install on it.
 
 Never put a direct download link, a token or a key in a release, an issue or a commit.

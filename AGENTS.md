@@ -34,6 +34,7 @@ pnpm format          # Prettier
 pnpm generate:api    # rebuild the backend's types from ../skippit-backend/openapi.json
 pnpm start           # Metro for a development build already on a device
 pnpm android         # prebuild, build and install the development build, then start Metro
+pnpm mobile:release  # publishes a release (only when the user asks; see below)
 ```
 
 `SKIPPIT_ENV` picks the backend: `local` (the default, except in a `preview` or `production` variant, whose
@@ -86,14 +87,24 @@ profiles, each with its `APP_VARIANT`, and the names above are EAS environment v
 credentials are tied to, so a phone has one of them at a time. Their updates stay apart by channel: expo-updates
 drops its cached updates when a build with another channel is installed over it.
 
-`preview` and `production` are released only by two GitHub workflows, started by hand from `main`:
-Mobile release and Mobile promote to production. Both run `.github/scripts/mobile-release.mjs`, which
-chooses between an over-the-air update and a new build, then makes the Git tag and GitHub Release.
-`docs/mobile-releases.md` explains them. The development build has its own workflow in `.eas/workflows/`,
-run from expo.dev. iPhone builds need an Apple Developer account.
+`preview` and `production` are released only with two commands, from an up-to-date, clean `main`:
 
-Never start a release or promotion, create a release tag, or run `eas build`, `eas update` or `eas submit`
-unless the user asks.
+```bash
+pnpm mobile:release [--bump patch|minor|major] [--delivery auto|runtime] [--channel preview|production] [--platform android|ios|both]
+pnpm mobile:promote v1.5.0 [--delivery auto|runtime]
+```
+
+The defaults are `patch`, `auto`, `preview` and `android`. Both run `scripts/mobile-release.mjs` with the settings in
+`mobile-release.config.json`. A release commits the new version to `main` as `chore(release): vX.Y.Z` and pushes it
+before it starts on Expo, chooses between an over-the-air update and a new build, then makes the Git tag and
+GitHub Release on that commit. The Mobile release and Mobile promote to production workflows run the same commands.
+`docs/mobile-releases.md` explains them. The development build has its own workflow in `.eas/workflows/`, run from
+expo.dev. iPhone builds need an Apple Developer account.
+
+Never run `pnpm mobile:release` or `pnpm mobile:promote`, start their workflows, create a release tag, or run
+`eas build`, `eas update` or `eas submit` unless the user asks for that release. Both commands publish to people's
+phones and neither has a dry run. To check a change to them, use a disposable clone with a local Git remote and
+stand-ins for `gh` and EAS.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
@@ -133,6 +144,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts`, `navigation.ts` (the header and tab bar options) |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `listing.ts` (the setup steps, the draft it saves), `confirm.ts` (a confirmation dialog), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
 | `plugins/` | the app's own config plugins, which change the generated native project |
+| `scripts/mobile-release.mjs` | `pnpm mobile:release` and `pnpm mobile:promote`; `mobile-release.config.json` has its settings |
 | `docs/mobile-releases.md` | how releases through Expo work, and their one-time setup |
 | `docs/release/` | the store guide, and the texts and answers for the stores' forms |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
@@ -204,8 +216,11 @@ barrel files: import each module from its own path.
   `APP_VARIANT` for it, or it bundles an app for the local backend, and never derive a value the app reads at run time from a file variable
   (`androidPushEnabled` in `app.config.ts` is true in every live build for this reason).
 - `mobile-release.json` holds the version and the runtime of each platform that `app.config.ts` gives the app.
-  The committed runtimes stay `0`, which marks a build made by hand. Keep the version, runtime, commit and date
-  out of `extra` and plugin options: they would change the native fingerprint on every release.
+  `pnpm mobile:release` writes them and the version in `package.json`: never edit them by hand.
+  Its `release` part is the last release's plan, which a retry reads. Keep the version,
+  runtime, commit and date out of `extra` and plugin options: they would change the native fingerprint on every release.
+- Never make a `preview` or `production` build with `eas build`: it takes the last release's runtime, so after a native
+  change it would receive updates it cannot run. `pnpm mobile:release --delivery runtime` gives it its own.
 - The native fingerprint (`fingerprint.config.js`) covers `plugins/`, not `app.config.ts`'s own code: put
   native changes in a config plugin there. When the app config cannot be evaluated, the fingerprint tool
   leaves it out without an error.
