@@ -45,10 +45,12 @@ app.sh open "profiles/$id"
 ui.sh wait "text=$name" 'text~=(?i)^Professional Skipper$' 'text=New member' "text=Member since $since" 'desc=Open photo 1' 'desc=Open photo 2' > /dev/null
 ui.sh shot "$EVIDENCE/profile-top.png"
 ui.sh scroll "text=$s skipper bio: ten years sailing the Cyclades." > /dev/null
-ui.sh scroll 'text=Where I sail' > /dev/null
-ui.sh wait 'text=Departs from' 'text=Attica, Greece' 'text=Cruises around' 'text=Cyclades, Greece' > /dev/null
+ui.sh scroll 'text=Cyclades, Greece' > /dev/null
+ui.sh wait 'text=Where I sail' 'text=Departs from' 'text=Attica, Greece' 'text=Cruises around' 'text=Cyclades, Greece' > /dev/null
 ui.sh scroll "text=$qualification" > /dev/null
-ui.sh wait 'text=Qualifications' 'text=Licences' 'text~=Sailboat' 'text~=Motorboat' 'text~=English' 'text~=Greek' > /dev/null
+ui.sh wait 'text=Qualifications' 'text=Licences' 'text~=Sailboat' 'text~=Motorboat' > /dev/null
+ui.sh scroll 'text=Speaks' > /dev/null
+ui.sh wait 'text~=English' 'text~=Greek' > /dev/null
 ui.sh gone 'desc=Download CV' > /dev/null
 ui.sh shot "$EVIDENCE/profile-details.png"
 

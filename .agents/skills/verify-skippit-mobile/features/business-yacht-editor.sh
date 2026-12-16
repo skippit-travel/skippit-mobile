@@ -106,6 +106,7 @@ ui.sh shot "$EVIDENCE/departure.png"
 ui.sh tap 'desc=Navigate up'
 
 step "Set the calendar" "Open Calendar, choose 5 to 26 June 2027 and set 250 EUR a night; choose 12 to 19 June and block them, then unblock them; a minimum trip of 9 days and a maximum of 8 are refused with the backend's reason, then 7 and 14 are saved."
+ui.sh scroll 'desc~=^Calendar, ' > /dev/null
 ui.sh tap 'desc~=^Calendar, '
 dates.sh 2027-06-05 2027-06-26
 ui.sh scroll 'desc=Price per night (EUR)' > /dev/null
@@ -143,5 +144,6 @@ ui.sh shot "$EVIDENCE/overview.png"
 step "Preview" "Choose Preview listing on the overview of the draft: the yacht shows as guests will see it, with a preview note, its name, Olympic Marina and the Saturday check-in."
 ui.sh scroll 'text=Preview listing' > /dev/null
 ui.sh tap 'text=Preview listing'
-ui.sh wait 'text=Preview: this is how guests see your listing.' 'text=Verify Meltemi' 'text~=^Olympic Marina' 'text=Saturday' > /dev/null
+ui.sh wait 'text=Preview: this is how guests see your listing.' 'text=Verify Meltemi' 'text~=^Olympic Marina' > /dev/null
+ui.sh scroll 'text=Saturday' > /dev/null
 ui.sh shot "$EVIDENCE/preview.png"

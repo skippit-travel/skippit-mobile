@@ -46,7 +46,9 @@ ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Personal & Security' > /dev/null
 reopen "business/yachts/$yid"
-ui.sh wait 'text=Verify Sirocco' 'text=Listing review' 'text=Not submitted' > /dev/null
+ui.sh wait 'text=Verify Sirocco' > /dev/null
+ui.sh scroll 'text=Not submitted' > /dev/null
+ui.sh wait 'text=Listing review' 'text=Not submitted' > /dev/null
 ui.sh scroll 'desc=Submit for review' > /dev/null
 ui.sh tap 'desc=Submit for review'
 ui.sh scroll 'text=Add proof that you own the yacht before submitting' > /dev/null
@@ -106,6 +108,7 @@ yacht | jq -e '.status == "ACTIVE"' > /dev/null
 ui.sh shot "$EVIDENCE/on-sale.png"
 
 step "Rename" "Open Rename, propose the name Verify Sirocco Two, add a proof and submit; the listing keeps its name until staff approve, then shows the new one."
+ui.sh scroll 'desc~=^Rename' > /dev/null
 ui.sh tap 'desc~=^Rename'
 ui.sh type 'desc=Name' 'Verify Sirocco Two'
 ui.sh hide-keyboard

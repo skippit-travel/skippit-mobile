@@ -40,7 +40,7 @@ fault.sh start
 dates.sh "$from" "$to"
 ui.sh tap 'desc=Show results'
 ui.sh scroll "desc=$a" > /dev/null
-ui.sh scroll "text=$details" 2 > /dev/null
+ui.sh scroll "text=$total" 4 > /dev/null
 ui.sh wait "text=$a" "text=$total" 'text=trip total' "text=$details" 'text=Olympic Marina' > /dev/null
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh shot "$EVIDENCE/yacht-card.png"

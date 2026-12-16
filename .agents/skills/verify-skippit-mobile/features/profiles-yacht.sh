@@ -55,7 +55,9 @@ ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text~=(?i)^S
 ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
 ui.sh shot "$EVIDENCE/yacht-top.png"
 ui.sh scroll 'text=Length · 12 m' > /dev/null
-ui.sh wait 'text=Beam' 'text=Full batten' 'text=Engine' 'text=40 hp' 'text=150 L' 'text=Water tank' 'text=300 L' > /dev/null
+ui.sh wait 'text=Beam' 'text=Engine' 'text=40 hp' > /dev/null
+ui.sh scroll 'text=Full batten' > /dev/null
+ui.sh wait 'text=150 L' 'text=Water tank' 'text=300 L' > /dev/null
 ui.sh shot "$EVIDENCE/specs.png"
 ui.sh scroll 'desc=Navigation' > /dev/null
 ui.sh wait 'text=Equipment on board' 'text=GPS' > /dev/null
@@ -63,7 +65,7 @@ ui.sh tap 'desc=Navigation'
 ui.sh gone 'text=GPS' > /dev/null
 ui.sh tap 'desc=Navigation'
 ui.sh wait 'text=GPS' > /dev/null
-ui.sh scroll 'text=Check-in days' > /dev/null
+ui.sh scroll 'text=Every day@2' > /dev/null
 ui.sh wait 'text=Departure & return' 'text=Olympic Marina' 'text=5:00 pm' 'text=9:00 am' 'text=Every day@2' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
 ui.sh scroll 'text=Price for your dates' > /dev/null
