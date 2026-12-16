@@ -2,9 +2,9 @@
 # touches: src/app/(tabs)/index.tsx src/components/search/place-sheet.tsx src/components/search/place-search-sheet.tsx src/hooks/use-place-search.ts src/utils/search.ts src/utils/place.ts src/utils/shapes/place-def.ts
 # covers: /
 # expects: Where searches the places with yachts, each with its parent places, offers Anywhere while the search is empty, and says No place matches when none fits (place-sheet.tsx: PlaceList; place-search-sheet.tsx: PlaceSearchSheet; use-place-search.ts: usePlaceSearch) -> Search places
-# expects: choosing a region closes the sheet, shows it in Where and sends its ref as place, which finds the yachts at marinas inside it only (index.tsx: ExploreScreen, search.ts: searchQuery) -> Filter by region
+# expects: choosing a region shows it in Where and Show results sends its ref as place, which finds the yachts at marinas inside it only (index.tsx: ExploreScreen, search.ts: searchQuery) -> Filter by region
 # expects: Anywhere clears the place and the search sends no place (place-sheet.tsx: PlaceList, search.ts: searchQuery) -> Anywhere
-# expects: without dates the search asks who is free today (index.tsx: ExploreScreen, search.ts: searchQuery) -> Open yachts
+# expects: without dates the search leaves the dates open (index.tsx: ExploreScreen, search.ts: searchQuery) -> Open yachts
 
 a=verify-search-marina-a
 b=verify-search-marina-b
@@ -28,7 +28,8 @@ ui.sh scroll "desc=$a" 16 > /dev/null
 ui.sh scroll "desc=$b" 16 > /dev/null
 
 step "Search places" "Open Where; it offers Anywhere and Attica with its country, zzz shows No place matches, and att leaves Attica without Anywhere."
-ui.sh scroll 'desc=Where' 16 up > /dev/null
+ui.sh scroll 'desc=Edit search' 16 up > /dev/null
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh wait 'desc=Search islands, regions and marinas' 'desc=Anywhere' 'desc=Attica, Greece' > /dev/null
 ui.sh type 'desc=Search islands, regions and marinas' zzz
@@ -43,6 +44,7 @@ step "Filter by region" "Choose Attica; the sheet closes, Where shows Attica, an
 fault.sh start
 ui.sh tap 'desc=Attica, Greece'
 ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
+ui.sh tap 'desc=Show results'
 ui.sh wait 'text=Attica' > /dev/null
 ui.sh scroll "desc=$a" 16 > /dev/null
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
@@ -50,12 +52,14 @@ api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "
 ui.sh shot "$EVIDENCE/attica-results.png"
 
 step "Anywhere" "Open Where and choose Anywhere; Where shows its placeholder again, the search sends no place and the other yacht is back."
-ui.sh scroll 'desc=Where' 16 up > /dev/null
+ui.sh scroll 'desc=Edit search' 16 up > /dev/null
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh wait 'desc=Anywhere' > /dev/null
 fault.sh start
 ui.sh tap 'desc=Anywhere'
-ui.sh wait 'text=Anywhere or a place you choose' > /dev/null
+ui.sh tap 'desc=Show results'
+ui.sh wait 'text=Anywhere' > /dev/null
 wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh scroll "desc=$b" 16 > /dev/null
 test "$(grep -c 'place=' "$VERIFY_RUN_DIR/fault-proxy.log" || true)" = 0

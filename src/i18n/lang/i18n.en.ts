@@ -513,6 +513,9 @@ const en = {
   'UploadGallery.alt': 'Gallery %{index}',
   'UploadGallery.delete': 'Delete photo %{index}',
 
+  'app.search.edit': 'Edit search',
+  'app.search.anyDates': 'Any dates',
+  'app.search.noSkippers': 'No skippers match these filters.',
   'app.tab.explore': 'Explore',
   'app.tab.profile': 'Profile',
   'app.profile.signed.out': 'Log in to see your trips, messages and account.',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/components/general/button';
 import DateRangeCalendar, { type DateRange } from '@/components/general/date-range-calendar';
@@ -16,7 +16,9 @@ type Props = {
   onDraftChange?: (range: DateRange) => void;
 };
 
-const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Props, 'visible' | 'onClose'>) => {
+type PickerProps = Omit<Props, 'visible' | 'onClose'> & { children?: ReactNode; submitLabel?: string };
+
+export const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange, children, submitLabel }: PickerProps) => {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   const [from, to] = draft;
@@ -31,6 +33,7 @@ const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Prop
   return (
     <>
       <ScrollView contentContainerStyle={styles.body}>
+        {children}
         <View style={styles.summary}>
           {ends.map(end => (
             <View key={end.label} style={styles.end}>
@@ -48,7 +51,7 @@ const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Prop
           <Button variant="outline" label={t('app.dates.clear')} onPress={() => change([null, null])} />
         </View>
         <View style={styles.action}>
-          <Button label={t('app.dates.done')} disabled={!from !== !to} onPress={() => onApply(draft)} />
+          <Button label={submitLabel ?? t('app.dates.done')} disabled={!from !== !to} onPress={() => onApply(draft)} />
         </View>
       </SheetFooter>
     </>

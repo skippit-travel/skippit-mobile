@@ -11,15 +11,17 @@ yacht.sh create "$a" --from "$(date -d '+40 days' +%F)" --to "$(date -d '+55 day
 step "Nearby dates" "Search just before Olympic Marina has a yacht. Tap a suggested trip and find the yacht, then browse the same marina without dates."
 app.sh reset
 ui.sh tap 'desc=Yachts'
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh type 'desc=Search islands, regions and marinas' Olympic
 ui.sh tap 'desc=Olympic Marina, Lavrio, Attica, Greece'
+ui.sh tap 'desc=Show results'
 early=$(date -d '+30 days' +%F)
 end=$(date -d '+33 days' +%F)
 early_search() {
-  ui.sh tap 'desc=Check-in'
+  ui.sh tap 'desc=Edit search'
   dates.sh "$early" "$end"
-  ui.sh tap 'desc=Done'
+  ui.sh tap 'desc=Show results'
   ui.sh wait 'text=Available on nearby dates' > /dev/null
 }
 early_search

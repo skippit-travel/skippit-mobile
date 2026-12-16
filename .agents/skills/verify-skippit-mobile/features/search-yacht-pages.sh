@@ -25,14 +25,14 @@ api.sh GET "/api/search/yachts?from=$from&to=$to&guests=2&page=0" | tee "$EVIDEN
 step "Next page" "Search yachts for three nights, set two guests (Fewer guests stops at one), and scroll to the end while page 1 fails once; Try again loads the eleventh yacht from page 1."
 app.sh reset
 ui.sh tap 'desc=Yachts'
-ui.sh tap 'desc=Check-in'
+ui.sh tap 'desc=Edit search'
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Done'
 test "$(ui.sh enabled 'desc=Fewer guests')" = false
 ui.sh tap 'desc=More guests'
 ui.sh tap 'desc=More guests'
 ui.sh tap 'desc=Fewer guests'
 ui.sh wait 'desc=2 guests' > /dev/null
+ui.sh tap 'desc=Show results'
 fault.sh start GET "/api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=2&page=1" 500
 ui.sh fling 8
 ui.sh scroll 'text=Something went wrong. Please try again.' 14 > /dev/null

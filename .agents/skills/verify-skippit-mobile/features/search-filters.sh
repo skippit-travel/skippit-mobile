@@ -31,9 +31,9 @@ ceiling=$(( (total_a + total_b) / 200 ))
 
 step "Sort by price" "Search the two skippers' dates, choose Price expensive first; the 200 a day skipper comes first and Filters shows 1."
 app.sh reset
-ui.sh tap 'desc=Check-in'
+ui.sh tap 'desc=Edit search'
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Done'
+ui.sh tap 'desc=Show results'
 ui.sh tap 'desc=Filters'
 ui.sh wait 'text=Sort by' 'text=Type of boat' 'text=Languages' 'text=Trip total' > /dev/null
 test "$(ui.sh checked 'desc=Default')" = true
@@ -41,8 +41,8 @@ fault.sh start
 ui.sh tap 'desc=Price expensive first'
 ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "$crew=price%3ADESC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait "desc=$name_b" 'text=1@2' > /dev/null
-ui.sh gone "desc=$name_a" > /dev/null
+ui.sh wait "desc=$name_b" 'text=1' > /dev/null
+ui.sh gone "text=$name_a" > /dev/null
 ui.sh shot "$EVIDENCE/sorted.png"
 
 step "Price range" "Set Max (€) between the two skippers' trip totals; the search asks for that maximum in cents and only the cheaper skipper shows."
