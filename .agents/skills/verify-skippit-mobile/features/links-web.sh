@@ -76,7 +76,7 @@ ui.sh wait "text=Booking #$booking" > /dev/null
 
 step "No screen" "Open a web address the app has no screen for; Explore shows."
 app.sh link "$site/legal/terms"
-ui.sh wait 'text=Explore' 'desc=Where' > /dev/null
+ui.sh wait 'text=Explore' 'desc=Edit search' > /dev/null
 
 step "Signed-out owner" "Signed out, open the web link of the booking request and log in as the owner; the request offers Approve and Reject."
 app.sh reset

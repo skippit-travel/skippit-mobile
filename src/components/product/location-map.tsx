@@ -11,8 +11,8 @@ const mapsAvailable = Platform.OS === 'ios' || config.androidMapsEnabled;
 const LocationMap = ({ name, latitude, longitude }: Props) => {
   if (!mapsAvailable || latitude === undefined || longitude === undefined) {
     return (
-      <View style={[styles.frame, styles.fallback]}>
-        <MapPin size={28} color={colors.primary} />
+      <View style={styles.fallback}>
+        <MapPin size={22} color={colors.marine} />
         <Text style={styles.name}>{name}</Text>
       </View>
     );
@@ -37,6 +37,6 @@ export default LocationMap;
 
 const styles = StyleSheet.create({
   frame: { height: 220, overflow: 'hidden', borderRadius: radius.panel },
-  fallback: { alignItems: 'center', justifyContent: 'center', gap: space(2), backgroundColor: colors.tint },
-  name: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink },
+  fallback: { flexDirection: 'row', alignItems: 'center', gap: space(2), padding: space(4) },
+  name: { flex: 1, fontFamily: fonts.display, fontSize: 17, color: colors.ink },
 });

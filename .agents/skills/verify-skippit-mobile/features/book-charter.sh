@@ -44,6 +44,7 @@ ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
 before=$(jq .offer.total "$EVIDENCE/overview.json")
 app.sh open "$link"
+ui.sh scroll 'text=Skippit fees' > /dev/null
 ui.sh wait 'text=7 days trip' "text=$(money "$before")" > /dev/null
 nausys-stub.sh post price/1500 > /dev/null
 overview > "$EVIDENCE/repriced.json"

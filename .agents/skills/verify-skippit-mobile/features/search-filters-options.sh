@@ -36,12 +36,12 @@ ui.sh scroll 'desc=Max (€)' > /dev/null
 ui.sh type 'desc=Max (€)' 500
 ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&priceTo=50000&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait 'text=1@2' > /dev/null
+ui.sh wait 'text=1' > /dev/null
 ui.sh tap 'desc=Filters'
 ui.sh scroll 'desc=Max (€)' > /dev/null
 ui.sh type 'desc=Max (€)' ''
 ui.sh tap 'desc=Show results'
-ui.sh gone 'text=1@2' > /dev/null
+ui.sh gone 'text=1' > /dev/null
 test "$(grep -c "priceTo=0" "$VERIFY_RUN_DIR/fault-proxy.log")" = 0
 
 step "Languages unavailable" "With the languages list failing at start and when Filters opens, Type of boat shows and Languages does not; opening Filters again loads it."

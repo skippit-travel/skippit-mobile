@@ -53,7 +53,7 @@ ui.sh shot "$EVIDENCE/not-saved.png"
 ui.sh tap 'desc=Save'
 ui.sh wait 'desc=Description, Calm seas and good food' > /dev/null
 app.sh open "profiles/$id"
-ui.sh wait 'text=Calm seas and good food' 'text=About me' > /dev/null
+ui.sh wait 'text=Calm seas and good food' 'text=Where I sail' > /dev/null
 ui.sh shot "$EVIDENCE/guest.png"
 adb shell input keyevent KEYCODE_BACK
 

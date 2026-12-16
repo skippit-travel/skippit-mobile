@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Anchor, CalendarDays, Users } from 'lucide-react-native';
 import useSWR from 'swr';
 import api, { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
@@ -14,8 +15,7 @@ import ProductSummary from '@/components/booking/product-summary';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import TextField from '@/components/general/text-field';
-import { Heading, Paragraph, TextLink } from '@/components/general/typography';
-import FactList from '@/components/product/fact-list';
+import { Paragraph, TextLink } from '@/components/general/typography';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import { refreshAvailability } from '@/hooks/use-check-availability';
@@ -83,7 +83,7 @@ export default function BookScreen() {
   const headerHeight = useHeaderHeight();
   const offer = offerInEuros(quoted?.offer);
   const crewOffer = crew ? offerInEuros(quoted?.skipperOffer) : undefined;
-  const quotedTotal = offer ? offer.total + (crewOffer?.total ?? 0) : undefined;
+  const quotedTotal = offer && (!crew || crewOffer) ? offer.total + (crewOffer?.total ?? 0) : undefined;
   const quoteKey = String(crew?.id);
   const [consents, setConsents] = useState<Record<string, { total?: number; quote?: string; terms: boolean }>>({});
   const consented = consents[quoteKey];
@@ -173,8 +173,8 @@ export default function BookScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <Stack.Screen options={{ title: t(`${texts}.title`), headerTitleStyle: styles.heading }} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Heading>{t(`${texts}.title`)}</Heading>
         {unavailable && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
         {!unavailable && error && (
           <View style={styles.failedLoad}>
@@ -185,61 +185,71 @@ export default function BookScreen() {
         {!overview && !error && !unavailable && <ActivityIndicator color={colors.primary} />}
         {overview && !unavailable && (
           <>
-            <ProductSection title={t('BookRequest.details.title')}>
-              <FactList
-                facts={[
-                  {
-                    label: t('BookRequest.details.checkIn'),
-                    value: formatStayDay(overview.requestParams.from, overview.quote?.checkInTime),
-                  },
-                  {
-                    label: t('BookRequest.details.checkOut'),
-                    value: formatStayDay(overview.requestParams.to, overview.quote?.checkOutTime),
-                  },
-                  {
-                    label: t('BookRequest.details.departure'),
-                    value: overview.requestParams.departure && placeLabel(overview.requestParams.departure),
-                  },
-                  { label: t('BookRequest.details.guests'), value: overview.requestParams.guests },
-                ]}
-              />
-            </ProductSection>
-            <ProductSection title={t('OverviewOffer.offer')}>
+            <View style={styles.itinerary}>
+              <Text style={styles.kicker}>{t('BookRequest.details.title')}</Text>
               <ProductSummary product={overview.product} query={{ from, to, guests, departure }} disabled={sending} />
-              {offer && (
-                <OfferBreakdown
-                  from={overview.requestParams.from}
-                  to={overview.requestParams.to}
-                  offer={offer}
-                  breakdown={quoted?.quote?.breakdown}
-                />
-              )}
-              {crew && !crewOffer && tripOverview.error && (
-                <View style={styles.failedLoad}>
-                  <Paragraph>{t('app.request.failed')}</Paragraph>
-                  <TextLink onPress={() => tripOverview.mutate()}>{t('app.retry')}</TextLink>
+              <View style={[styles.row, styles.dates]}>
+                <CalendarDays size={18} color={colors.marine} />
+                <View style={styles.cell}>
+                  <Text style={styles.caption}>{t('BookRequest.details.checkIn')}</Text>
+                  <Text style={styles.day}>{formatStayDay(overview.requestParams.from, overview.quote?.checkInTime)}</Text>
                 </View>
-              )}
-              {crew && !crewOffer && !tripOverview.error && <ActivityIndicator color={colors.primary} />}
-              {crew && crewOffer && quotedTotal !== undefined && (
-                <>
-                  <Text style={styles.crewName}>{crew.name}</Text>
-                  <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={crewOffer} />
-                  <View style={styles.total}>
-                    <Text style={styles.totalText}>{t('BookTrip.total')}</Text>
-                    <Text style={styles.totalText}>{formatCurrency(quotedTotal)}</Text>
-                  </View>
-                </>
-              )}
-            </ProductSection>
+                <View style={styles.cell}>
+                  <Text style={styles.caption}>{t('BookRequest.details.checkOut')}</Text>
+                  <Text style={styles.day}>{formatStayDay(overview.requestParams.to, overview.quote?.checkOutTime)}</Text>
+                </View>
+              </View>
+              <View style={styles.row}>
+                {overview.requestParams.departure && (
+                  <>
+                    <Anchor size={18} color={colors.marine} />
+                    <View style={styles.cell}>
+                      <Text style={styles.caption}>{t('BookRequest.details.departure')}</Text>
+                      <Text style={styles.value}>{placeLabel(overview.requestParams.departure)}</Text>
+                    </View>
+                  </>
+                )}
+                <Users size={18} color={colors.marine} />
+                <Text style={styles.value}>{overview.requestParams.guests}</Text>
+                <Text style={styles.caption}>{t('BookRequest.details.guests')}</Text>
+              </View>
+            </View>
             {!skipper && overview.offer && overview.requestParams.departure && from && to && guests && (
               <SkipperPicker
+                from={from}
+                to={to}
+                guests={guests}
                 departure={overview.requestParams.departure}
                 skippers={crewOptions}
                 selected={crew && quoted?.skipperOffer ? { ...crew, offer: quoted.skipperOffer } : crew}
                 disabled={sending}
                 onSelect={setCrew}
               />
+            )}
+            <View style={styles.explanation}>
+              <Text style={styles.explanationTitle}>{t(`${explanation}.explanation.title`)}</Text>
+              <Text style={styles.explanationText}>{t(`${explanation}.explanation.charge`)}</Text>
+            </View>
+            {offer && (
+              <ProductSection title={t('OverviewOffer.offer')}>
+                {crew && <Text style={styles.crewName}>{overview.product.name}</Text>}
+                <OfferBreakdown
+                  from={overview.requestParams.from}
+                  to={overview.requestParams.to}
+                  offer={offer}
+                  breakdown={quoted?.quote?.breakdown}
+                />
+                {crew && crewOffer && quotedTotal !== undefined && (
+                  <>
+                    <Text style={styles.crewName}>{crew.name}</Text>
+                    <OfferBreakdown from={overview.requestParams.from} to={overview.requestParams.to} offer={crewOffer} />
+                    <View style={styles.total}>
+                      <Text style={styles.totalText}>{t('BookTrip.total')}</Text>
+                      <Text style={styles.totalText}>{formatCurrency(quotedTotal)}</Text>
+                    </View>
+                  </>
+                )}
+              </ProductSection>
             )}
             <ProductSection>
               <TextField
@@ -257,27 +267,40 @@ export default function BookScreen() {
                 <CancellationPolicy cancellation={overview.cancellation} />
               </ProductSection>
             )}
-            <View style={styles.explanation}>
-              <Text style={styles.explanationTitle}>{t(`${explanation}.explanation.title`)}</Text>
-              <Text style={styles.explanationText}>{t(`${explanation}.explanation.charge`)}</Text>
-            </View>
           </>
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.bar}>
+        {crew && !crewOffer && tripOverview.error && (
+          <View style={styles.quoteError}>
+            <Paragraph>{t('app.request.failed')}</Paragraph>
+            <TextLink onPress={() => tripOverview.mutate()}>{t('app.retry')}</TextLink>
+          </View>
+        )}
+        {crew && !crewOffer && !tripOverview.error && <ActivityIndicator color={colors.primary} />}
         <Alert tone="error" messages={notice ? [notice] : []} />
-        <Button
-          label={t(`${texts}.submit`)}
-          disabled={
-            !quoted?.offer ||
-            unavailable ||
-            (skipper && !overview?.requestParams.departure) ||
-            (!!crew && !crewOffer) ||
-            !!meInfo?.isOwner ||
-            sending
-          }
-          onPress={onRequest}
-        />
+        <View style={styles.actions}>
+          {quotedTotal !== undefined && (
+            <View accessibilityLiveRegion="polite">
+              <Text style={styles.price}>{formatCurrency(quotedTotal)}</Text>
+              <Text style={styles.caption}>{t('BookTrip.total')}</Text>
+            </View>
+          )}
+          <View style={styles.submit}>
+            <Button
+              label={t(`${texts}.submit`)}
+              disabled={
+                !quoted?.offer ||
+                unavailable ||
+                (skipper && !overview?.requestParams.departure) ||
+                (!!crew && !crewOffer) ||
+                !!meInfo?.isOwner ||
+                sending
+              }
+              onPress={onRequest}
+            />
+          </View>
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -287,10 +310,23 @@ const styles = StyleSheet.create({
   loading: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(6), gap: space(2) },
+  heading: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
+  kicker: { fontFamily: fonts.sansBold, fontSize: 15, letterSpacing: 0.4, color: colors.marine },
+  itinerary: { gap: space(3), paddingVertical: space(2) },
+  row: { flexDirection: 'row', gap: space(2), alignItems: 'center' },
+  dates: { alignItems: 'flex-start' },
+  cell: { flex: 1 },
+  caption: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  day: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.ink },
+  value: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(3) },
+  submit: { flexGrow: 1, flexBasis: 172 },
+  price: { fontFamily: fonts.display, fontSize: 19, letterSpacing: -0.4, color: colors.ink },
   unavailable: { paddingVertical: space(4), fontFamily: fonts.sansBold, fontSize: 16, color: colors.danger },
+  quoteError: { gap: space(1) },
   failedLoad: { gap: space(2), paddingVertical: space(4) },
-  explanation: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.tint },
-  explanationTitle: { fontFamily: fonts.sansSemiBold, fontSize: 15, lineHeight: 22, color: colors.ink },
+  explanation: { gap: space(1), padding: space(4), borderRadius: radius.panel, backgroundColor: colors.mist },
+  explanationTitle: { fontFamily: fonts.sansBold, fontSize: 15, lineHeight: 22, color: colors.ink },
   explanationText: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.body },
   crewName: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink },
   total: {
@@ -299,7 +335,7 @@ const styles = StyleSheet.create({
     gap: space(4),
     padding: space(4),
     borderRadius: radius.panel,
-    backgroundColor: colors.tint,
+    backgroundColor: colors.mist,
   },
   totalText: { fontFamily: fonts.sansBold, fontSize: 16, color: colors.ink },
   bar: { gap: space(3), paddingHorizontal: space(5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.line },

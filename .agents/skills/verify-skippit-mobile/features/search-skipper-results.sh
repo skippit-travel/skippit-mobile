@@ -1,7 +1,8 @@
 # See skipper results for dates and a marina on Explore: cards with photo, name, trips, member line and total, opening the profile.
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/components/search/place-search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
-# expects: Explore opens on Skippers with the skipper search for free-today skippers (index.tsx: ExploreScreen) -> Open results
+# expects: Explore opens on Skippers with no dates and available skippers (index.tsx: ExploreScreen) -> Open results
+# expects: undated skipper results show a from price per day (result-card.tsx: ResultCard) -> Open results
 # expects: a skipper card shows the photo, the name, the completed trips or New member, the member-since month and the total for the dates (index.tsx: ExploreScreen, result-card.tsx: ResultCard, date.ts: formatMonthYear) -> Open results
 # expects: the crew search always asks for the skipper type, with the dates and page 0 (search.ts: searchQuery) -> Open results
 # expects: choosing a place sends its ref to the crew search and keeps the skippers that depart from inside it (search.ts: searchQuery, place-search-sheet.tsx: PlaceSearchSheet) -> Choose a place
@@ -39,9 +40,11 @@ fault.sh start
 app.sh reset
 test "$(ui.sh selected 'desc=Skippers')" = true
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh tap 'desc=Check-in'
+ui.sh wait 'text=from' 'text=per day' > /dev/null
+ui.sh shot "$EVIDENCE/skipper-undated.png"
+ui.sh tap 'desc=Edit search'
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Done'
+ui.sh tap 'desc=Show results'
 ui.sh scroll "text=1 completed trip · Member since $since" > /dev/null
 ui.sh wait "text=$name_a" "text=$total_a" > /dev/null
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
@@ -51,10 +54,12 @@ ui.sh wait "text=$name_b" "text=$total_b" > /dev/null
 ui.sh shot "$EVIDENCE/new-member-card.png"
 
 step "Choose a place" "Search Where for Lavrio and choose it; the crew search asks for its place ref and both skippers, who depart from Olympic Marina in Lavrio, still show."
-ui.sh scroll 'desc=Where' 8 up > /dev/null
+ui.sh scroll 'desc=Edit search' 8 up > /dev/null
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh type 'desc=Search islands, regions and marinas' Lavr
 ui.sh tap 'desc=Lavrio, Attica, Greece'
+ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&place=${lavrio/:/%3A}&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh scroll "desc=$name_b" > /dev/null
 
@@ -66,9 +71,11 @@ ui.sh tap 'desc=Skippers'
 ui.sh scroll "desc=$name_a" > /dev/null
 
 step "Open a profile" "Set two guests and tap the second skipper; the profile shows the dates, two guests and Olympic Marina, Lavrio as departure."
-ui.sh scroll 'desc=More guests' 8 up > /dev/null
+ui.sh scroll 'desc=Edit search' 8 up > /dev/null
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=More guests'
 ui.sh wait 'desc=2 guests' > /dev/null
+ui.sh tap 'desc=Show results'
 ui.sh scroll "desc=$name_b" > /dev/null
 ui.sh tap "desc=$name_b"
 ui.sh wait "text=$name_b" "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null

@@ -46,12 +46,14 @@ ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Personal & Security' > /dev/null
 reopen business/listings
 ui.sh tap 'desc=Import from a provider'
-ui.sh wait 'text=Provider access' 'desc~=^Provider' 'text=No requests yet.' > /dev/null
-ui.sh type 'desc=Account or company at the provider' 'Stub Fleet, charter company 1002'
+ui.sh wait 'text=Provider access' 'desc~=^Provider' > /dev/null
+ui.sh scroll 'text=No requests yet.' > /dev/null
+ui.sh scroll 'desc=Account or company at the provider' '' up > /dev/null
+ui.sh type 'desc=Account or company at the provider' 'Stub Fleet, Charter Company 1002'
 ui.sh type 'desc=Note' 'Stub Harbour, Stub Lagoon and Stub Cove are mine'
 ui.sh hide-keyboard
 ui.sh tap 'desc=Send request'
-ui.sh scroll 'text=NAUSYS · Stub Fleet, charter company 1002' > /dev/null
+ui.sh scroll 'text=NAUSYS · Stub Fleet, Charter Company 1002' > /dev/null
 ui.sh wait 'text=Requested' > /dev/null
 grant=$(api.sh --as "$owner" GET /api/business/yacht-connections | jq -er '.[] | select(.state == "REQUESTED" and .note == "Stub Harbour, Stub Lagoon and Stub Cove are mine") | .id')
 
@@ -78,7 +80,7 @@ ui.sh tap 'desc=Choose Stub Harbour'
 ui.sh scroll 'desc=Import chosen boats' > /dev/null
 ui.sh tap 'desc=Import chosen boats'
 ui.sh scroll 'text~=^4009: imported as a draft' > /dev/null
-ui.sh wait 'text~=^4008: claim started, add a proof below' > /dev/null
+ui.sh scroll 'text~=^4008: claim started, add a proof below' '' up > /dev/null
 ui.sh scroll 'desc~=^Import, ' '' up > /dev/null
 ui.sh tap 'desc~=^Import, '
 ui.sh tap 'desc=Copy once'
@@ -139,13 +141,13 @@ reopen business/connections
 ui.sh scroll 'text=The charter contract ended' > /dev/null
 ui.sh wait 'text=Ended' > /dev/null
 ui.sh scroll 'desc=Account or company at the provider' '' up > /dev/null
-ui.sh type 'desc=Account or company at the provider' 'Stub Fleet, new mandate'
+ui.sh type 'desc=Account or company at the provider' 'Stub Fleet, New Mandate'
 ui.sh hide-keyboard
 ui.sh tap 'desc=Send request'
 ui.sh scroll 'desc=Disconnect' > /dev/null
 ui.sh tap 'desc=Disconnect'
 ui.sh scroll 'text=Disconnected by the owner' > /dev/null
-api.sh --as "$owner" GET /api/business/yacht-connections | jq -e '.[] | select(.account == "Stub Fleet, new mandate") | .state == "REJECTED"' > /dev/null
+api.sh --as "$owner" GET /api/business/yacht-connections | jq -e '.[] | select(.account == "Stub Fleet, New Mandate") | .state == "REJECTED"' > /dev/null
 reopen "business/yachts/$lagoon"
 ui.sh wait 'text=Sales are paused: your booking access through the provider ended. Ask for access again.' > /dev/null
 ui.sh shot "$EVIDENCE/access-lost.png"

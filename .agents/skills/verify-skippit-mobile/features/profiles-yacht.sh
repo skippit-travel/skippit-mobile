@@ -1,14 +1,14 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, and the price for the dates the calendar allows.
-# touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/chip-list.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
+# touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/product-intro.tsx src/components/product/yacht-equipment.tsx src/components/product/yacht-dimensions.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
 # expects: the profile shows the name, the departure marina with its parent places, the boat type, the charter type and the guests, cabins, berths and bathrooms (yacht-profile.tsx: YachtProfile) -> Open yacht
-# expects: equipment is grouped by its category (yacht-profile.tsx: YachtProfile, chip-list.tsx: ChipList) -> Open yacht
-# expects: check-in and check-out show the departure's times in 12-hour form and its days by name (yacht-profile.tsx: YachtProfile, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
+# expects: equipment opens and closes by category (yacht-equipment.tsx: Group) -> Open yacht
+# expects: check-in and check-out show the departure's times in 12-hour form and whether both allow every day (yacht-profile.tsx: YachtProfile, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
 # expects: on Android without a Google Maps key the location of a departure with coordinates shows the marina name in place of the map (yacht-profile.tsx: YachtProfile, location-map.tsx: LocationMap) -> Open yacht
 # expects: with a Google Maps key Android shows the marina on a map (location-map.tsx: LocationMap) -> not driven: needs a Google Maps Android API key, which the run does not have
 # expects: iOS shows the marina on an Apple map (location-map.tsx: LocationMap) -> not driven: needs an iOS simulator, which this Linux box cannot run
-# expects: the specifications list length, beam, draught, sail type, engine and tanks (yacht-profile.tsx: YachtProfile) -> Open yacht
+# expects: the illustration gives length in metres and the specifications include units for dimensions, engine and tanks (yacht-profile.tsx: YachtProfile, yacht-dimensions.tsx: YachtDimensions) -> Open yacht
 # expects: with dates the price shows the days, the Skippit fees, the VAT and the total of the yacht's trip from its departure, and the bar shows the total and the dates (product-screen.tsx: ProductScreen, offer-breakdown.tsx: OfferBreakdown, use-yacht-trip.ts: useYachtTrip) -> Open yacht
 # expects: the calendar offers only the days the yacht can leave its departure, and new dates update the price (product-screen.tsx: ProductScreen, use-yacht-trip.ts: isDayDisabled) -> Change dates
 # expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available
@@ -51,17 +51,23 @@ fault.sh start GET "/api/product/yachts/$id" 500
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
 ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
 ui.sh tap 'text=Try again'
-ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text=Sailing yacht · Bareboat · 8 guests · 3 cabins · 8 berths · 2 bathrooms' 'text=Equipment on board' 'text=Navigation' 'text=GPS' > /dev/null
+ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text~=(?i)^Sailing yacht / Bareboat$' 'text=8 guests' 'text=3 cabins' 'text=8 berths' 'text=2 baths' > /dev/null
 ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
 ui.sh shot "$EVIDENCE/yacht-top.png"
-ui.sh scroll 'text=Check-in days' > /dev/null
-ui.sh wait 'text=5:00 pm' 'text=9:00 am' 'text=Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday' > /dev/null
-ui.sh scroll 'text=Location' > /dev/null
-ui.sh wait 'text=Location' 'text=Olympic Marina' > /dev/null
+ui.sh scroll 'text=Length · 12 m' > /dev/null
+ui.sh wait 'text=Beam' 'text=Engine' 'text=40 hp' > /dev/null
+ui.sh scroll 'text=Full batten' > /dev/null
+ui.sh wait 'text=150 L' 'text=Water tank' 'text=300 L' > /dev/null
+ui.sh shot "$EVIDENCE/specs.png"
+ui.sh scroll 'desc=Navigation' > /dev/null
+ui.sh wait 'text=Equipment on board' 'text=GPS' > /dev/null
+ui.sh tap 'desc=Navigation'
+ui.sh gone 'text=GPS' > /dev/null
+ui.sh tap 'desc=Navigation'
+ui.sh wait 'text=GPS' > /dev/null
+ui.sh scroll 'text=Every day@2' > /dev/null
+ui.sh wait 'text=Departure & return' 'text=Olympic Marina' 'text=5:00 pm' 'text=9:00 am' 'text=Every day@2' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
-ui.sh scroll 'text=Beam' > /dev/null
-ui.sh wait 'text=Length' 'text=12' > /dev/null
-for detail in 'Full batten' Engine 40 150 'Water tank' 300; do ui.sh scroll "text=$detail" > /dev/null; done
 ui.sh scroll 'text=Price for your dates' > /dev/null
 ui.sh scroll 'text=Total' > /dev/null
 ui.sh wait 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
@@ -81,6 +87,7 @@ ui.sh wait 'text=2 days trip' "text=$(money "$(jq -r .total <<< "$offer2")")" "t
 
 step "Not available" "Open the yacht for the night of that day; Not available shows and Request to book stays disabled."
 app.sh open "yachts/$id?from=$gap&to=$(date -d '+48 days' +%F)"
+ui.sh scroll 'desc=Check-in' > /dev/null
 ui.sh wait 'text=Not available@2' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = false
 ui.sh shot "$EVIDENCE/not-available.png"

@@ -28,12 +28,12 @@ name=$(api.sh GET "/api/search/crew?from=$from&to=$to&place=${point/:/%3A}&types
 step "Find at the new marina" "In Explore, pick dates the skipper is free, search Where for the new marina and choose it; the crew search asks for its ref and lists the skipper, whose profile shows the new marina as departure."
 fault.sh start
 app.sh reset
-ui.sh tap 'desc=Check-in'
+ui.sh tap 'desc=Edit search'
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Done'
 ui.sh tap 'desc=Where'
 ui.sh type 'desc=Search islands, regions and marinas' "$marina"
 ui.sh tap "desc=$marina, Attica, Greece"
+ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&place=${point/:/%3A}&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 ui.sh scroll "desc=$name" > /dev/null
 ui.sh shot "$EVIDENCE/results.png"

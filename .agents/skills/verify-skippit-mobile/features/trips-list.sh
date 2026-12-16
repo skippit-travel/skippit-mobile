@@ -1,10 +1,12 @@
 # Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh, and a refresh after a failed payment.
-# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-badges.tsx src/actions/refresh.ts src/app/payments/bank.tsx src/components/general/paged-list.tsx
-# covers: /trips
+# touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-tabs.tsx src/components/booking/booking-badges.tsx src/components/booking/departure-date.tsx src/actions/refresh.ts src/app/payments/bank.tsx src/components/general/paged-list.tsx
+# covers: /trips, /messages/[id]
 # expects: a guest without bookings sees No trips yet (paged-list.tsx: PagedList) -> Empty
 # expects: pull to refresh loads new bookings, newest first; a card shows the listing, the dates, the guests, the departure, the booking and payment status (also Rejected and Cancelled), the total and the booking number (trips.tsx: onRefresh, trip-card.tsx: TripCard, booking-badges.tsx: BookingBadges) -> Pull to refresh
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (paged-list.tsx: PagedList) -> More trips
+# expects: Upcoming, Past and Cancelled separate active trips from closed ones, and Message opens the trip’s conversation (trips.tsx: FilteredTrips, trip-card.tsx: TripCard) -> Trip filters
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
+# deadline: 260
 
 s=verify-trips-list
 client=$s-client@example.com
@@ -47,21 +49,39 @@ db.sh "update skp_booking set book_status = 'REJECTED' where id = ${ids[10]}" > 
 db.sh "update skp_booking set book_status = 'CANCELED' where id = ${ids[9]}" > /dev/null
 fault.sh start
 ui.sh swipe 'text=No trips yet. Your booking requests will show up here.' down
-ui.sh wait "desc=$name #${ids[11]}" "text=$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y') · 2 guests · $(jq -er .departure.name <<< "$newest")" 'text=Pending approval' 'text=Pending payment' "text=$total" "text=#${ids[11]}" > /dev/null
-ui.sh wait "desc=$name #${ids[10]}" 'text=Rejected' "desc=$name #${ids[9]}" 'text=Cancelled' > /dev/null
+ui.sh wait "desc=$name #${ids[11]}" "text=$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y')" "text=$(jq -er .departure.name <<< "$newest") · 2 guests" 'text=Pending approval' 'text=Pending payment' "text=$total" "text=#${ids[11]}" > /dev/null
 ui.sh shot "$EVIDENCE/trips.png"
 order first > "$EVIDENCE/first-order.txt"
 test "$(head -1 "$EVIDENCE/first-order.txt")" = "${ids[11]}"
 sort -rnc "$EVIDENCE/first-order.txt"
+ui.sh scroll "text=#${ids[10]}" > /dev/null
+ui.sh wait 'text=Rejected' > /dev/null
+ui.sh scroll "text=#${ids[9]}" > /dev/null
+ui.sh wait 'text=Cancelled' > /dev/null
 
 step "More trips" "Scroll to the end of Trips; the next page loads only then, and the oldest booking shows last."
 test "$(grep -c 'GET /api/user/bookings?page=1 ' "$log" || true)" = 0
-ui.sh scroll "desc=$name #${ids[0]}" 12 > /dev/null
+ui.sh scroll "desc=$name #${ids[0]}" 20 > /dev/null
 ui.sh shot "$EVIDENCE/more-trips.png"
 order last > "$EVIDENCE/last-order.txt"
 test "$(tail -1 "$EVIDENCE/last-order.txt")" = "${ids[0]}"
 sort -rnc "$EVIDENCE/last-order.txt"
 test "$(grep -c 'GET /api/user/bookings?page=1 -> 200' "$log")" = 1
+
+step "Trip filters" "Check past and cancelled trips, open the newest upcoming trip’s conversation, then return to All."
+ui.sh tap 'desc=Past'
+ui.sh wait 'text=No past trips.' > /dev/null
+ui.sh tap 'desc=Cancelled'
+ui.sh wait "text=#${ids[9]}" > /dev/null
+ui.sh gone "text=#${ids[11]}" > /dev/null
+ui.sh shot "$EVIDENCE/cancelled.png"
+ui.sh tap 'desc=Upcoming'
+ui.sh wait "text=#${ids[11]}" 'desc=Trip details' > /dev/null
+ui.sh tap 'desc=Message'
+ui.sh wait 'desc=Write a message' 'desc=Booking' > /dev/null
+adb shell input keyevent KEYCODE_BACK
+ui.sh tap 'desc=All'
+ui.sh wait "text=#${ids[11]}" > /dev/null
 
 step "Failed payment" "Open the newest trip's payment step over Trips and pay while the backend fails the payment once; the failure shows and Trips loads its list again."
 app.sh open "payments/bank?bookingId=${ids[11]}"

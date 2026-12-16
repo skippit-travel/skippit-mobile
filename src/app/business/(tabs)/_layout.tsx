@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { router, Tabs } from 'expo-router';
-import { ArrowLeft, LayoutDashboard, List, MessageCircle, Settings } from 'lucide-react-native';
+import { ArrowLeft, CalendarCheck, List, MessageCircle, Settings } from 'lucide-react-native';
 import useI18n from '@/i18n/use-i18n';
 import { tabsOptions } from '@/styles/navigation';
-import { colors, space } from '@/styles/theme';
+import { colors, fonts, space } from '@/styles/theme';
 
 const LeaveButton = () => {
   const { t } = useI18n();
@@ -28,8 +28,10 @@ export default function BusinessTabsLayout() {
         name="index"
         options={{
           title: t('BusinessDashboard.title'),
+          headerTitleStyle: styles.title,
+          headerTitleAlign: 'left',
           tabBarLabel: t('header.user.menu.dashboard'),
-          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -48,4 +50,7 @@ export default function BusinessTabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({ leave: { paddingHorizontal: space(4) } });
+const styles = StyleSheet.create({
+  title: { fontFamily: fonts.display, fontSize: 23, letterSpacing: -0.5, color: colors.ink },
+  leave: { paddingHorizontal: space(4) },
+});

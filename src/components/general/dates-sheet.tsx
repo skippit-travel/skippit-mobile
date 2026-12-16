@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/components/general/button';
 import DateRangeCalendar, { type DateRange } from '@/components/general/date-range-calendar';
@@ -16,7 +16,9 @@ type Props = {
   onDraftChange?: (range: DateRange) => void;
 };
 
-const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Props, 'visible' | 'onClose'>) => {
+type PickerProps = Omit<Props, 'visible' | 'onClose'> & { children?: ReactNode; submitLabel?: string };
+
+export const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange, children, submitLabel }: PickerProps) => {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   const [from, to] = draft;
@@ -30,7 +32,8 @@ const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Prop
   ];
   return (
     <>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={[styles.body, !!children && styles.searchBody]}>
+        {children}
         <View style={styles.summary}>
           {ends.map(end => (
             <View key={end.label} style={styles.end}>
@@ -48,7 +51,7 @@ const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange }: Omit<Prop
           <Button variant="outline" label={t('app.dates.clear')} onPress={() => change([null, null])} />
         </View>
         <View style={styles.action}>
-          <Button label={t('app.dates.done')} disabled={!from !== !to} onPress={() => onApply(draft)} />
+          <Button label={submitLabel ?? t('app.dates.done')} disabled={!from !== !to} onPress={() => onApply(draft)} />
         </View>
       </SheetFooter>
     </>
@@ -68,6 +71,7 @@ export default DatesSheet;
 
 const styles = StyleSheet.create({
   body: { gap: space(5), padding: space(5) },
+  searchBody: { paddingVertical: space(2), gap: space(3) },
   summary: { flexDirection: 'row', borderWidth: 1, borderColor: colors.line, borderRadius: radius.control },
   end: { flex: 1, gap: space(0.5), paddingHorizontal: space(4), paddingVertical: space(3) },
   label: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.ink },

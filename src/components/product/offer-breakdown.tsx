@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import useI18n from '@/i18n/use-i18n';
-import { colors, fonts, space } from '@/styles/theme';
+import { colors, fonts, radius, space } from '@/styles/theme';
 import { nightsBetween } from '@/utils/date';
 import { formatCurrency } from '@/utils/money';
 import type OfferDef from '@/utils/shapes/offer-def';
@@ -15,8 +15,8 @@ const euros = (cents?: number) => (cents === undefined ? undefined : cents / 100
 const Rows = ({ rows }: { rows: Row[] }) =>
   rows.map((row, index) => (
     <View key={`${index}-${row.label}`} style={styles.row}>
-      <Text style={styles.text}>{row.label}</Text>
-      <Text style={styles.text}>{row.amount === undefined ? '' : formatCurrency(row.amount)}</Text>
+      <Text style={[styles.text, styles.label]}>{row.label}</Text>
+      <Text style={[styles.text, styles.amount]}>{row.amount === undefined ? '' : formatCurrency(row.amount)}</Text>
     </View>
   ));
 
@@ -55,7 +55,7 @@ const OfferBreakdown = ({ from, to, offer, breakdown }: Props) => {
         <Text style={styles.note}>{t('OverviewOffer.included', { extras: breakdown.included.map(extra => extra.name).join(', ') })}</Text>
       )}
       {atBase.length > 0 && (
-        <View>
+        <View style={styles.marina}>
           <Text style={[styles.text, styles.totalText]}>{t('OverviewOffer.atBase')}</Text>
           <Text style={styles.note}>{t('OverviewOffer.atBase.explanation')}</Text>
           <Rows rows={atBase} />
@@ -68,6 +68,9 @@ const OfferBreakdown = ({ from, to, offer, breakdown }: Props) => {
 export default OfferBreakdown;
 
 const styles = StyleSheet.create({
+  label: { flex: 1 },
+  amount: { fontFamily: fonts.sansBold, color: colors.ink },
+  marina: { padding: space(4), gap: space(1), backgroundColor: colors.mist, borderRadius: radius.panel },
   breakdown: { gap: space(4) },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space(4), paddingVertical: space(1) },
   total: { marginTop: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: colors.line },

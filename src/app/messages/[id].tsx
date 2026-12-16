@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleShee
 import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowDown, Info, SendHorizontal } from 'lucide-react-native';
+import { ArrowDown, ChevronRight, SendHorizontal } from 'lucide-react-native';
 import useSWR from 'swr';
 import { ApiError } from '@/actions/api';
 import { paths } from '@/actions/paths';
@@ -112,7 +112,7 @@ const ChatBox = ({ conversationId, me }: { conversationId: string; me: number })
             onPress={onSend}
             style={[styles.send, disableSend && styles.sendDisabled]}
           >
-            <SendHorizontal size={20} color={disableSend ? colors.muted : colors.white} />
+            <SendHorizontal size={22} color={colors.primary} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -140,10 +140,19 @@ const Conversation = ({ id, me }: { id: string; me: number }) => {
         options={{
           headerTitle: () => (
             <View style={styles.title}>
-              <Avatar name={party.name} photo={party.photo} size={32} />
-              <Text numberOfLines={1} accessibilityRole="header" style={styles.titleText}>
-                {party.name}
-              </Text>
+              <Avatar name={party.name} photo={party.photo} size={38} />
+              <View style={styles.party}>
+                <Text numberOfLines={1} accessibilityRole="header" style={styles.titleText}>
+                  {party.name}
+                </Text>
+                {booking && (
+                  <Text style={styles.subtitle} numberOfLines={1}>
+                    {booking.product.name === party.name
+                      ? t(booking.product.type === 'SKIPPER' ? 'ProductSummary.skipper' : 'ProductSummary.yacht')
+                      : booking.product.name}
+                  </Text>
+                )}
+              </View>
             </View>
           ),
           headerRight: booking
@@ -154,8 +163,8 @@ const Conversation = ({ id, me }: { id: string; me: number }) => {
                   onPress={() => setDetailsOpen(true)}
                   style={styles.details}
                 >
-                  <Info size={16} color={colors.ink} />
                   <Text style={styles.detailsText}>{t('ChatBox.details')}</Text>
+                  <ChevronRight color={colors.muted} size={16} />
                 </Pressable>
               )
             : undefined,
@@ -184,23 +193,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   loading: { flex: 1 },
   keyboardArea: { flex: 1 },
-  messagesArea: { flex: 1 },
+  messagesArea: { flex: 1, borderTopColor: colors.line, borderTopWidth: 1 },
   failed: { flex: 1, padding: space(5) },
-  messages: { gap: space(4), paddingHorizontal: space(4), paddingVertical: space(5) },
+  messages: { flexGrow: 1, justifyContent: 'flex-end', gap: space(4), paddingHorizontal: space(5), paddingVertical: space(5) },
   older: { paddingVertical: space(3) },
   title: { flexDirection: 'row', alignItems: 'center', gap: space(2), maxWidth: 220 },
-  titleText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
+  party: { flexShrink: 1 },
+  subtitle: { fontFamily: fonts.sans, color: colors.muted, fontSize: 13 },
+  titleText: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   details: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space(1.5),
-    height: 36,
-    paddingHorizontal: space(3),
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.control,
+    minHeight: 44,
   },
-  detailsText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
+  detailsText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.marine },
   toBottom: {
     position: 'absolute',
     alignSelf: 'center',
@@ -221,11 +228,13 @@ const styles = StyleSheet.create({
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: space(2),
-    paddingHorizontal: space(4),
-    paddingVertical: space(3),
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    marginHorizontal: space(5),
+    marginVertical: space(3),
+    paddingRight: space(1),
+    paddingVertical: space(0.5),
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
   },
   input: {
     flex: 1,
@@ -233,13 +242,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space(4),
     paddingVertical: space(2.5),
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.panel,
     fontFamily: fonts.sans,
     fontSize: 16,
     color: colors.body,
   },
-  send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: colors.primary },
-  sendDisabled: { backgroundColor: colors.tintStrong },
+  send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sendDisabled: { opacity: 0.55 },
 });

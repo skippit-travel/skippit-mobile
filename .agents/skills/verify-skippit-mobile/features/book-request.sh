@@ -51,11 +51,13 @@ ui.sh tap 'desc=Messages'
 ui.sh wait 'text=No messages yet. Conversations start when a booking is requested.' > /dev/null
 app.sh open "$link"
 ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Olympic Marina, Lavrio' 'text=2' > /dev/null
-ui.sh wait "text=$name" 'text=Skipper' 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
+ui.sh wait "text=$name" 'text=Skipper' 'text=Trip total' > /dev/null
+ui.sh wait 'text=Your booking is confirmed once the host accepts your request, within 24 hours.' 'text=You won’t be charged until then.' > /dev/null
+ui.sh scroll 'text=Skippit fees' > /dev/null
+ui.sh wait 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
 ui.sh shot "$EVIDENCE/review.png"
 ui.sh scroll 'text=No refund after '"$partial" > /dev/null
 ui.sh wait 'desc=Message your skipper' 'text=Say hello, share why you are travelling and anything special about your trip.' "text=Full refund until $full" "text=$percent% refund until $partial" > /dev/null
-ui.sh wait 'text=Your booking is confirmed once the host accepts your request, within 24 hours.' 'text=You won’t be charged until then.' > /dev/null
 test "$(ui.sh enabled 'desc=Request to book')" = true
 ui.sh shot "$EVIDENCE/review-policy.png"
 

@@ -1,41 +1,27 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import useSWR from 'swr';
 import { router } from 'expo-router';
-import { SlidersHorizontal } from 'lucide-react-native';
+import { CloudOff, Sailboat, Search, SearchX, ShipWheel, SlidersHorizontal } from 'lucide-react-native';
 import { paths } from '@/actions/paths';
 import type { DateRange } from '@/components/general/date-range-calendar';
-import DatesSheet from '@/components/general/dates-sheet';
-import FieldButton from '@/components/general/field-button';
-import GuestsField from '@/components/general/guests-field';
 import { TextLink } from '@/components/general/typography';
 import FiltersSheet from '@/components/search/filters-sheet';
-import PlaceSearchSheet from '@/components/search/place-search-sheet';
+import SearchSheet from '@/components/search/search-sheet';
 import ResultCard from '@/components/search/result-card';
 import useSearchOptions from '@/hooks/use-search-options';
 import useSearchResults from '@/hooks/use-search-results';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatLongDate, formatMonthYear, formatShortDate } from '@/utils/date';
+import { formatLongDate, formatMonthYear, formatTripDates } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import { activeFilterCount, defaultFilters, isDated, priceBasisOf, searchQuery, type Product } from '@/utils/search';
 import type * as Api from '@/utils/shapes/api-types';
 import type PlaceDef from '@/utils/shapes/place-def';
-import type OfferDef from '@/utils/shapes/offer-def';
 import type { SkipperTeaserDef } from '@/utils/shapes/skipper-def';
 import type { YachtTeaserDef } from '@/utils/shapes/yacht-def';
 
-type Sheet = 'where' | 'dates' | 'filters';
-type Card = {
-  id: number;
-  photo?: string;
-  name: string;
-  details?: string;
-  offer: OfferDef | null;
-  priceBasis?: Api.PriceBasis;
-  stay?: { nights: number; offer: OfferDef | null };
-  onPress: () => void;
-};
+type Card = Omit<ComponentProps<typeof ResultCard>, 'product'> & { id: number };
 
 export default function ExploreScreen() {
   const { t } = useI18n();
@@ -45,22 +31,23 @@ export default function ExploreScreen() {
   const [[from, to], setDates] = useState<DateRange>([null, null]);
   const [guests, setGuests] = useState(1);
   const [filters, setFilters] = useState(defaultFilters);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [sheet, setSheet] = useState<'search' | 'filters' | null>(null);
   const skipper = product === 'SKIPPER';
   const query = searchQuery({ product, place, from, to, guests, filters });
   const crew = useSearchResults<SkipperTeaserDef>(skipper ? paths.searchCrew : null, query);
   const yachts = useSearchResults<YachtTeaserDef>(skipper ? null : paths.searchYachts, query);
   const results = skipper ? crew : yachts;
-  const datedYacht = !skipper && isDated(from, to);
+  const dated = isDated(from, to);
+  const datedYacht = !skipper && dated;
   const { data: nearby } = useSWR<Api.YachtDatesResponse[]>(
     datedYacht && !results.error && results.items?.length === 0 ? [paths.nearbyYachtDates, query] : null
   );
   const filterCount = activeFilterCount(filters, product);
-  const priceBasis = priceBasisOf(product, isDated(from, to));
+  const priceBasis = priceBasisOf(product, dated);
   const withoutPrice = (current: typeof filters) => ({ ...current, priceFrom: '', priceTo: '' });
 
   function chooseProduct(next: Product) {
-    if (priceBasisOf(next, isDated(from, to)) !== priceBasis) setFilters(withoutPrice);
+    if (priceBasisOf(next, dated) !== priceBasis) setFilters(withoutPrice);
     setProduct(next);
   }
 
@@ -69,17 +56,24 @@ export default function ExploreScreen() {
     setDates(range);
   }
 
-  function openOptionsSheet(next: Sheet) {
-    reloadOptions();
-    setSheet(next);
-  }
+  const location = place?.name ?? t('places.anywhere');
+  const summary = [from && to ? formatTripDates(from, to) : t('app.search.anyDates'), t('app.guests.count', { smart_count: guests })].join(
+    ' · '
+  );
+  const emptyLabel = skipper
+    ? dated
+      ? 'public.search.no.result'
+      : 'app.search.noSkippers'
+    : dated
+      ? 'public.search.yachts.unavailable'
+      : 'public.search.yachts.none';
 
   const tripParams = { guests: String(guests), ...(from && to ? { from, to } : {}) };
 
   const cards = skipper
     ? crew.items?.map((item): Card => ({
         id: item.id,
-        photo: item.user?.photo?.medium,
+        photo: item.user?.photo?.large || item.user?.photo?.medium,
         name: item.name,
         details: [
           item.completedTrips
@@ -97,17 +91,18 @@ export default function ExploreScreen() {
       }))
     : yachts.items?.map((item): Card => ({
         id: item.id,
-        photo: item.image?.medium,
+        photo: item.image?.large || item.image?.medium,
         name: item.name,
         details: [
           item.category?.name,
           item.maxPersons && t('yacht.capacity.guests', { smart_count: item.maxPersons }),
-          item.departures?.map(departure => departure.name).join(', '),
+          item.cabins && t('yacht.capacity.cabins', { smart_count: item.cabins }),
         ]
           .filter(Boolean)
           .join(' · '),
         offer: offerInEuros(item.offer),
         priceBasis: item.priceBasis,
+        departures: item.departures?.map(departure => departure.name).join(', '),
         stay: item.stay && { nights: item.stay.nights, offer: offerInEuros(item.stay.offer) },
         onPress: () =>
           router.push({
@@ -116,83 +111,81 @@ export default function ExploreScreen() {
           }),
       }));
 
-  const products: { value: Product; label: string }[] = [
-    { value: 'SKIPPER', label: t('home.search.skippers') },
-    { value: 'YACHT', label: t('home.search.yachts') },
-  ];
+  const products = [
+    { value: 'SKIPPER', label: t('home.search.skippers'), Icon: ShipWheel },
+    { value: 'YACHT', label: t('home.search.yachts'), Icon: Sailboat },
+  ] as const;
 
   const header = (
     <View style={styles.header}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('home.search.product')} style={styles.products}>
-        {products.map(item => (
-          <Pressable
-            key={item.value}
-            accessibilityRole="button"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: product === item.value }}
-            onPress={() => chooseProduct(item.value)}
-            style={[styles.productButton, product === item.value && styles.productChosen]}
-          >
-            <Text style={[styles.productLabel, product === item.value && styles.productLabelChosen]}>{item.label}</Text>
-          </Pressable>
-        ))}
+      <View accessibilityRole="tablist" accessibilityLabel={t('home.search.product')} style={styles.products}>
+        {products.map(({ value, label, Icon }) => {
+          const selected = product === value;
+          return (
+            <Pressable
+              key={value}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => chooseProduct(value)}
+              style={[styles.productButton, selected && styles.productChosen]}
+            >
+              <Icon size={20} color={selected ? colors.ink : colors.muted} />
+              <Text style={[styles.productLabel, selected && styles.productLabelChosen]}>{label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <View style={styles.form}>
-        <FieldButton
-          label={t('public.search.filters.location')}
-          value={place?.name}
-          placeholder={t('home.search.where.placeholder')}
-          onPress={() => setSheet('where')}
-          style={styles.divided}
-        />
-        <View style={[styles.row, styles.divided]}>
-          <FieldButton
-            label={t('public.search.filters.check-in')}
-            value={from && formatShortDate(from)}
-            placeholder={t('home.search.date.placeholder')}
-            onPress={() => setSheet('dates')}
-            style={styles.dividedRight}
-          />
-          <FieldButton
-            label={t('public.search.filters.check-out')}
-            value={to && formatShortDate(to)}
-            placeholder={t('home.search.date.placeholder')}
-            onPress={() => setSheet('dates')}
-          />
-        </View>
-        <GuestsField value={guests} onChange={setGuests} />
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('public.search.filters.toggle')}
-        onPress={() => openOptionsSheet('filters')}
-        style={({ pressed }) => [styles.filters, pressed && styles.filtersPressed]}
-      >
-        <SlidersHorizontal size={18} color={colors.ink} />
-        <Text style={styles.filtersLabel}>{t('public.search.filters.toggle')}</Text>
-        {filterCount > 0 && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{filterCount}</Text>
+      <View style={styles.controls}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('app.search.edit')}
+          accessibilityHint={`${location}, ${summary}`}
+          onPress={() => setSheet('search')}
+          style={({ pressed }) => [styles.search, pressed && styles.pressed]}
+        >
+          <Search size={22} color={colors.ink} />
+          <View style={styles.searchText}>
+            <Text numberOfLines={1} style={styles.location}>
+              {location}
+            </Text>
+            <Text style={styles.summary}>{summary}</Text>
           </View>
-        )}
-      </Pressable>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('public.search.filters.toggle')}
+          onPress={() => {
+            reloadOptions();
+            setSheet('filters');
+          }}
+          style={({ pressed }) => [styles.filters, pressed && styles.pressed]}
+        >
+          <SlidersHorizontal size={22} color={colors.ink} />
+          {filterCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{filterCount}</Text>
+            </View>
+          )}
+        </Pressable>
+      </View>
     </View>
   );
 
   const empty = results.isLoading ? (
-    <ActivityIndicator color={colors.primary} style={styles.loading} />
+    <ActivityIndicator color={colors.marine} style={styles.loading} size="large" />
   ) : (
     <View style={styles.empty}>
       {results.error ? (
         <>
+          <CloudOff size={32} color={colors.marine} />
           <Text style={styles.emptyText}>{t('app.request.failed')}</Text>
           <TextLink onPress={results.retry}>{t('app.retry')}</TextLink>
         </>
       ) : (
         <>
-          <Text style={styles.emptyText}>
-            {t(skipper ? 'public.search.no.result' : datedYacht ? 'public.search.yachts.unavailable' : 'public.search.yachts.none')}
-          </Text>
+          <SearchX size={32} color={colors.marine} />
+          <Text style={styles.emptyText}>{t(emptyLabel)}</Text>
           {!!nearby?.length && (
             <>
               <Text style={styles.nearby}>{t('public.search.yachts.nearby')}</Text>
@@ -203,7 +196,7 @@ export default function ExploreScreen() {
               ))}
             </>
           )}
-          {datedYacht && (
+          {dated && (
             <TextLink style={styles.browse} onPress={() => chooseDates([null, null])}>
               {t(filters.priceFrom || filters.priceTo ? 'public.search.yachts.browse.no.price' : 'public.search.yachts.browse')}
             </TextLink>
@@ -236,24 +229,15 @@ export default function ExploreScreen() {
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={results.refreshing} onRefresh={results.refresh} colors={[colors.primary]} />}
       />
-      <PlaceSearchSheet
-        visible={sheet === 'where'}
-        title={t('public.search.filters.location')}
+      <SearchSheet
+        visible={sheet === 'search'}
         product={product}
-        anyLabel={t('places.anywhere')}
-        selected={place}
+        value={{ place, guests, dates: [from, to] }}
         onClose={() => setSheet(null)}
-        onChange={next => {
-          setPlace(next);
-          setSheet(null);
-        }}
-      />
-      <DatesSheet
-        visible={sheet === 'dates'}
-        value={[from, to]}
-        onClose={() => setSheet(null)}
-        onApply={range => {
-          chooseDates(range);
+        onApply={next => {
+          setPlace(next.place);
+          setGuests(next.guests);
+          chooseDates(next.dates);
           setSheet(null);
         }}
       />
@@ -275,30 +259,48 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space(8), padding: space(5), backgroundColor: colors.white },
+  list: { gap: space(6), paddingHorizontal: space(5), paddingBottom: space(6), backgroundColor: colors.white },
   header: { gap: space(4) },
-  products: { flexDirection: 'row', alignSelf: 'flex-start', padding: space(1), borderRadius: 999, backgroundColor: colors.tint },
-  productButton: { paddingHorizontal: space(5), paddingVertical: space(2), borderRadius: 999 },
-  productChosen: { backgroundColor: colors.white },
-  productLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.muted },
-  productLabelChosen: { color: colors.ink },
-  form: { overflow: 'hidden', borderWidth: 1, borderColor: colors.line, borderRadius: radius.control },
-  row: { flexDirection: 'row' },
-  divided: { borderBottomWidth: 1, borderBottomColor: colors.line },
-  dividedRight: { borderRightWidth: 1, borderRightColor: colors.line },
-  filters: {
+  products: { flexDirection: 'row', gap: space(6), borderBottomWidth: 1, borderBottomColor: colors.line },
+  productButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: space(2),
-    height: 44,
+    minHeight: 46,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.white,
+  },
+  productChosen: { borderBottomColor: colors.primary },
+  productLabel: { fontFamily: fonts.sansBold, fontSize: 17, color: colors.muted },
+  productLabelChosen: { color: colors.ink },
+  controls: { flexDirection: 'row', gap: space(2.5) },
+  search: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space(3),
+    paddingHorizontal: space(3.5),
+    paddingVertical: space(2.5),
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.control,
+    borderRadius: radius.panel,
   },
-  filtersPressed: { backgroundColor: colors.tint },
-  filtersLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
+  searchText: { flex: 1 },
+  location: { fontFamily: fonts.sansBold, fontSize: 16, color: colors.ink },
+  summary: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  filters: {
+    width: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+  },
+  pressed: { backgroundColor: colors.mist },
   badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
     minWidth: 22,
     height: 22,
     borderRadius: 11,
@@ -313,9 +315,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space(2),
     paddingHorizontal: space(6),
-    paddingVertical: space(16),
+    paddingVertical: space(10),
     borderRadius: radius.panel,
-    backgroundColor: colors.tint,
+    backgroundColor: colors.mist,
   },
   nearby: { textAlign: 'center', fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink, marginTop: space(2) },
   dates: { textAlign: 'center', backgroundColor: colors.white, borderRadius: radius.control, padding: space(3) },

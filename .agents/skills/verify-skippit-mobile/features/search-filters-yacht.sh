@@ -31,11 +31,11 @@ wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&categ
 ui.sh wait 'text=2' > /dev/null
 
 step "Price basis" "Choose dates; the price per week is cleared, the boat type stays, and Filters now asks for the trip total."
-ui.sh tap 'desc=Check-in'
+ui.sh tap 'desc=Edit search'
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Done'
+ui.sh tap 'desc=Show results'
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&categories=$sailing&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait 'text=1@2' > /dev/null
+ui.sh wait 'text=1' > /dev/null
 ui.sh tap 'desc=Filters'
 ui.sh wait 'text=Trip total' > /dev/null
 test "$(ui.sh checked 'desc=Sailing yacht')" = true
