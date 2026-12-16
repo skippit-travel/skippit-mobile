@@ -1,4 +1,5 @@
 # Choose a new password from the emailed reset link and log in with it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/forgot/change.tsx src/app/+native-intent.tsx
 # covers: /auth/forgot/change
 # expects: the emailed link opens Choose a new password in the app (change.tsx: ForgotPasswordChangeScreen, +native-intent.tsx: redirectSystemPath) -> Open link

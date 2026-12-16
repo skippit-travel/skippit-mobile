@@ -1,4 +1,5 @@
 # Open a guest's booking request from the business side's Dashboard, read it, and write to the guest.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/bookings/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/business/business-booking-card.tsx src/components/booking/product-summary.tsx src/components/general/avatar.tsx
 # covers: /business/bookings/[id], /messages/[id]
 # expects: a card opens its request, with the number, the statuses, the client with their initial, the listing, the dates, the guests, the refund deadlines, partial refund percentage and price (business-booking-card.tsx: BusinessBookingCard, business/bookings/[id].tsx: BusinessBookingScreen, booking-screen.tsx: BookingScreen) -> Open the request

@@ -1,4 +1,5 @@
 # Log in with Google, as a new person or again, and see why when it does not work.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/social-login.ts src/components/auth/social-login.tsx src/components/auth/social-button.tsx src/app/auth/login.tsx
 # covers: /auth/login
 # expects: the log-in screen lists Google, Facebook and Apple under the form (login.tsx: LoginScreen, social-login.tsx: SocialLogin) -> Cancel

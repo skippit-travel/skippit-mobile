@@ -1,4 +1,5 @@
 # Become a skipper from Profile, and move between the guest side and the business side.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/profile.tsx src/app/business/_layout.tsx src/app/business/(tabs)/_layout.tsx src/hooks/use-create-listing.ts src/hooks/use-saving.ts src/actions/refresh.ts
 # covers: /profile, /business, /business/listings, /business/listings/[id]/setup
 # expects: an account without the business role sees Become a skipper, and a business account Dashboard (profile.tsx: ProfileScreen) -> Become a skipper, Cross sides

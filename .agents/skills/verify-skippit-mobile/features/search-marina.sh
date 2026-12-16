@@ -1,4 +1,5 @@
 # Narrow the yacht search on Explore to a place found by typing its name: a region covers every marina inside it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-sheet.tsx src/components/search/place-search-sheet.tsx src/hooks/use-place-search.ts src/utils/search.ts src/utils/place.ts src/utils/shapes/place-def.ts
 # covers: /
 # expects: Where searches the places with yachts, each with its parent places, offers Anywhere while the search is empty, and says No place matches when none fits (place-sheet.tsx: PlaceList; place-search-sheet.tsx: PlaceSearchSheet; use-place-search.ts: usePlaceSearch) -> Search places

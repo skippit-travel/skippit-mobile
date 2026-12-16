@@ -1,4 +1,5 @@
 # See the backend's reasons when it refuses a sign-up: an email it does not accept, one that has an account, or too many attempts.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/auth/register-form.tsx src/components/general/checkbox-field.tsx src/components/general/alert.tsx
 # covers: /auth/register/user
 # expects: an email the backend's validation refuses shows its message from the 400 errors (register-form.tsx: errorsOf) -> Show server validation

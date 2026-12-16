@@ -1,4 +1,5 @@
 # Submit a complete listing for review, with both sides of your identity card.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/setup-form.tsx src/components/business/setup/identity-card-sheet.tsx src/components/business/document-field.tsx src/components/general/photo-buttons.tsx src/components/business/listing-card.tsx src/utils/photo.ts src/actions/refresh.ts
 # covers: /business/listings/[id]/setup, /business/listings/[id]/availability, /business/listings
 # expects: Submit for Review on a complete listing asks for the identity card, and both sides are required (setup-form.tsx: onSubmit, identity-card-sheet.tsx: IdentityCardForm) -> Ask for the identity card
@@ -6,7 +7,7 @@
 # expects: the sent listing is under review and its company approved, its availability opens, and Listings shows Pending confirmation (setup-form.tsx: SetupForm, listing-card.tsx: ListingCard) -> Send for review
 # deadline: 300
 
-s=verify-business-setup-submit-main
+s=verify-business-setup-submit-1
 owner=$s-owner@example.com
 cleanup() {
   fault.sh stop

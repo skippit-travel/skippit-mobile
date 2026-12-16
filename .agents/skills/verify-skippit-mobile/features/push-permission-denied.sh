@@ -1,4 +1,5 @@
 # Refuse notifications when the app asks after signing in: the device is not registered for push, and the app does not ask again.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/push-device.ts
 # covers: /auth/login, /profile
 # expects: refusing the notification permission registers no push token (push-device.ts: notificationsAllowed, registerPushDevice) -> Refuse

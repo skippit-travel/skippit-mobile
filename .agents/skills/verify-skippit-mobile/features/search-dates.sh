@@ -1,4 +1,5 @@
 # Search yachts for a check-in and check-out date picked on Explore's calendar.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/general/dates-sheet.tsx src/components/general/date-range-calendar.tsx src/components/search/search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
 # expects: Explore opens on Skippers with an empty Where, Check-in, Check-out, one guest and Filters (index.tsx: ExploreScreen) -> Open Explore

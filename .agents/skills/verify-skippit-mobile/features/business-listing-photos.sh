@@ -1,4 +1,5 @@
 # Add and delete the gallery photos of your listing.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/listing-editors.tsx src/components/business/listing-gallery.tsx src/components/general/photo-buttons.tsx src/app/business/listings/[id]/index.tsx src/app/business/listings/[id]/edit/[field].tsx src/utils/photo.ts
 # covers: /business/listings/[id]/edit/[field], /business/listings/[id]
 # expects: a photo added from the library shows in the gallery; a failed upload says so (listing-gallery.tsx: ListingGallery, listing-editors.tsx: PhotosEditor) -> Add a photo

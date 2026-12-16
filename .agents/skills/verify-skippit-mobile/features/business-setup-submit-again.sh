@@ -1,4 +1,5 @@
 # Submit a listing again when the answer to the first try got lost on the way.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/listings/[id]/setup.tsx src/components/business/setup/identity-card-sheet.tsx src/components/business/setup/setup-form.tsx
 # covers: /business/listings/[id]/setup, /business/listings/[id]/availability
 # expects: a try whose answer does not come within 30 seconds counts as failed (identity-card-sheet.tsx: IdentityCardForm) -> Lose the answer

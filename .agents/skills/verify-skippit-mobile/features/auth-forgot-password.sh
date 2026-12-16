@@ -1,4 +1,5 @@
 # Ask for a password reset link by email from the log-in screen.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/forgot/index.tsx src/app/auth/login.tsx src/actions/backend-client.ts
 # covers: /auth/forgot
 # expects: Forgot password? on the log-in form opens Reset your password (login.tsx: LoginScreen) -> Open reset

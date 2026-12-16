@@ -1,4 +1,5 @@
 # See your conversations on the Messages tab, newest first, with who they are with, the booking, the last message and its unread state.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/actions/refresh.ts src/components/general/paged-list.tsx
 # covers: /messages, /messages/[id]
 # expects: Log in on Messages opens the login, and after it Messages shows your conversations (messages.tsx: MessagesScreen) -> Log in from Messages
@@ -11,7 +12,7 @@
 # expects: a card whose last message is mine is not marked Unread (conversation-card.tsx: ConversationCard) -> Last message mine
 # expects: the list loads ten conversations first and the next ten once its end is within half a screen, and stops after the last page (paged-list.tsx: PagedList, PageItems) -> Next page
 
-s=verify-messages-list-main
+s=verify-messages-list-1
 client=$s-client@example.com
 owner=$s-owner@example.com
 

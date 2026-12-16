@@ -1,4 +1,5 @@
 # A listing's owner reads and answers a guest's booking conversation on the same Messages screens.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/app/messages/[id].tsx src/components/general/avatar.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
 # expects: an owner's card shows the guest's initial in place of a photo, the guest's name, the guest's message and the booked dates (conversation-card.tsx: ConversationCard, avatar.tsx: Avatar) -> Owner's list

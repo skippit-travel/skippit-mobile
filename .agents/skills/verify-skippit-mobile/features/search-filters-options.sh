@@ -1,4 +1,5 @@
 # Which filters Explore offers: sort, boat type and price for yachts, and no Languages group when the languages list fails.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/search/filters-sheet.tsx src/hooks/use-search-options.ts src/components/general/sheet.tsx src/utils/search.ts src/app/(tabs)/index.tsx
 # covers: /
 # expects: for yachts the filters offer sort, the boat types and a price per week without dates, and no licence or language filters (filters-sheet.tsx: FiltersSheet, use-search-options.ts: useSearchOptions) -> Yacht filters

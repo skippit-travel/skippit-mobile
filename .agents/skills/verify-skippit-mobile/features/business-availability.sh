@@ -1,4 +1,5 @@
 # Set the days guests can book your listing, with their daily price.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/listings/[id]/availability.tsx src/components/business/daily-price-sheet.tsx src/components/general/date-range-calendar.tsx src/utils/confirm.ts src/utils/date.ts
 # covers: /business/listings/[id]/availability, /business/listings, /book/[product]/[id]
 # expects: the calendar shows the daily price on each day guests can book (availability.tsx: AvailabilityScreen, date-range-calendar.tsx: DateRangeCalendar) -> See the prices

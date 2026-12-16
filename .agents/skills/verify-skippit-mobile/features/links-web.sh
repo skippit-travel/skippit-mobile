@@ -1,4 +1,5 @@
 # Open Skippit's web links in the app: trips, messages, booking requests and profiles, and no other site's.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/+native-intent.tsx src/app/+not-found.tsx src/app/business/_layout.tsx app.config.ts src/utils/config.ts
 # covers: /trips, /trips/[id], /messages, /messages/[id], /business/messages, /business/bookings/[id], /profiles/[id]
 # expects: a link with a query keeps it, so a profile opens with the link's dates and their price (+native-intent.tsx: redirectSystemPath) -> Profile with dates

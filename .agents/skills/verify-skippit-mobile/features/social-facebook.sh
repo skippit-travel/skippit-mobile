@@ -1,4 +1,5 @@
 # Log in with Facebook, also when Facebook gives no email, and give the account an email in settings.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/social-login.ts src/components/auth/social-login.tsx src/app/settings/personal.tsx src/app/settings/email.tsx
 # covers: /auth/login, /settings/email
 # expects: Facebook's access token logs the person in through the backend's Facebook login (social-login.ts: socialLogin) -> Log in without an email

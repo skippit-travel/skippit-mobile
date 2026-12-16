@@ -1,4 +1,5 @@
 # Approve or reject a guest's booking request from the Dashboard, and cancel an approved booking.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/booking-actions.tsx src/components/business/business-booking-card.tsx src/app/business/bookings/[id].tsx src/actions/refresh.ts src/utils/confirm.ts src/hooks/use-saving.ts
 # covers: /business, /business/bookings/[id]
 # expects: Approve asks first, and Cancel keeps the request pending (booking-actions.tsx: BookingActions) -> Keep it pending

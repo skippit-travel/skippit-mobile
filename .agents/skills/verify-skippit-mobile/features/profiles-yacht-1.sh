@@ -1,4 +1,5 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, and the price for the dates the calendar allows.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/product-intro.tsx src/components/product/yacht-equipment.tsx src/components/product/yacht-dimensions.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
@@ -14,7 +15,7 @@
 # expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available
 # expects: a yacht that fails to load says something went wrong, and Try again loads it (product-screen.tsx: ProductLoading) -> Open yacht
 
-y=verify-profiles-yacht-main
+y=verify-profiles-yacht-1
 marina=$(place.sh ref 'Olympic Marina')
 export LC_ALL=C
 from=$(date -d '+42 days' +%F)

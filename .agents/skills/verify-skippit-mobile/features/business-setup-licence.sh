@@ -1,4 +1,5 @@
 # Set up a listing, step 3: the boats you can skipper, your licences and your qualifications.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/licence-step.tsx src/components/business/setup/setup-form.tsx src/components/business/listing-qualifications.tsx src/components/business/document-field.tsx src/components/general/select-field.tsx src/components/general/checkbox-field.tsx src/hooks/use-commons.ts src/utils/photo.ts
 # covers: /business/listings/[id]/setup
 # expects: a left step says a licence type and a qualification are required (licence-step.tsx: LicenceStep) -> Show what is missing

@@ -1,4 +1,5 @@
 # Pay for a booking request in the Braintree Drop-in: the card form, an incomplete card, and a payment that is only authorized until the host approves.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/app/book/success.tsx src/actions/refresh.ts
 # covers: /payments/bank, /book/success
 # expects: when the client token fails to load, Payments are unavailable shows, without the card form or Pay now, and Try again loads the card form (bank.tsx: PaymentScreen, onRetry) -> Token fails, Open payment
@@ -8,7 +9,7 @@
 # expects: a good card is authorized for the booking's total and not charged, and Request sent shows the booking number and amount (bank.tsx: onMessage, success.tsx: BookSuccessScreen) -> Pay
 # expects: View your trip opens the trip, and back leads to the Trips tab with the trip (success.tsx: onView) -> View trip
 
-s=verify-book-payment-main
+s=verify-book-payment-1
 client=$s-client@example.com
 stub=http://localhost:$BRAINTREE_STUB_PORT
 

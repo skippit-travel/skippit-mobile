@@ -1,4 +1,5 @@
 # A trip request that may have gone through, or a refusal while the chosen skipper is still free, keeps the skipper chosen, so trying again cannot book the yacht alone.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx
 # covers: /book/[product]/[id]
 # expects: a trip request with no answer (a 502) says to check the trips and keeps the chosen skipper, so a retry cannot book the yacht alone (book/[product]/[id].tsx: onRequest) -> No answer

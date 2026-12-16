@@ -1,4 +1,5 @@
 # Request to book a skipper: review the trip and the backend's price, write to the skipper and send the request.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts src/utils/shapes/booking-def.ts
 # covers: /book/[product]/[id]
 # expects: Your trip shows check-in and check-out as weekday dates, the departure marina and the guests (book/[product]/[id].tsx: BookScreen) -> Review request
@@ -12,7 +13,7 @@
 # expects: Request to book sends the dates, guests, departure and message; the message opens the conversation with the skipper, and the payment step replaces the booking step (book/[product]/[id].tsx: onRequest) -> Send request
 # expects: a sent request refreshes the Messages tab, so it lists the new conversation without a pull (book/[product]/[id].tsx: onRequest) -> Send request
 
-s=verify-book-request-main
+s=verify-book-request-1
 client=$s-client@example.com
 export LC_ALL=C
 from=$(date -d '+125 days' +%F)

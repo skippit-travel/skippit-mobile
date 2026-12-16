@@ -1,4 +1,5 @@
 # Look through a profile's photos: swipe the gallery, open the full-screen viewer, swipe it, Show all, and close it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/product/gallery.tsx
 # covers: /yachts/[id]
 # expects: the gallery swipes photo by photo and counts the one shown (gallery.tsx: Gallery) -> Swipe photos

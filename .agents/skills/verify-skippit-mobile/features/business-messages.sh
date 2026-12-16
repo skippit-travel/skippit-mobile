@@ -1,4 +1,5 @@
 # Read your guests' conversations on the business side's Messages, and answer a booking request from its chat.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/(tabs)/messages.tsx src/app/business/(tabs)/_layout.tsx src/components/messages/booking-details.tsx src/components/business/booking-actions.tsx src/actions/refresh.ts src/app/messages/[id].tsx src/app/(tabs)/messages.tsx
 # covers: /business/messages, /messages/[id], /business/bookings/[id]
 # expects: the business side's Messages lists the owner's conversations, and a card opens the chat (messages.tsx: MessagesScreen) -> Open a conversation

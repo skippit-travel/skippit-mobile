@@ -1,4 +1,5 @@
 # Stay signed in when the backend refuses an access token: the app refreshes it once and retries, or signs out.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/actions/api.ts src/auth/auth-store.ts
 # covers: /profile
 # expects: a 403 (the backend's answer to a token it does not accept) on an API request refreshes the session once and retries the request with the new token (api.ts: request, auth-store.ts: refreshRejectedToken) -> Retry after 403

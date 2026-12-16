@@ -1,4 +1,5 @@
 # Search yachts by guests and without dates on Explore: more guests than any yacht takes empties the list, and without dates a card shows a from price per week.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/utils/search.ts src/components/general/dates-sheet.tsx src/components/general/guests-field.tsx
 # covers: /
 # expects: the yacht search sends the guests, and with more guests than any yacht takes the list says no yachts match the filters (search.ts: searchQuery, index.tsx: ExploreScreen) -> Too many guests

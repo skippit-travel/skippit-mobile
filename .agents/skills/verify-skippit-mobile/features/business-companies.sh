@@ -1,4 +1,5 @@
 # Add a company from the business side's Settings.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/companies/index.tsx src/app/business/companies/add.tsx src/components/business/company-editor.tsx src/components/business/company-form.tsx src/components/business/settings-list.tsx src/hooks/use-companies.ts src/app/business/(tabs)/settings.tsx src/actions/refresh.ts src/components/general/phone-field.tsx src/components/general/select-field.tsx
 # covers: /business/settings, /business/companies, /business/companies/add
 # expects: an owner without companies sees No companies yet (companies/index.tsx: CompaniesScreen, settings-list.tsx: SettingsList) -> Refuse an empty company

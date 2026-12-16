@@ -1,4 +1,5 @@
 # Get a push notification when a guest asks to book your listing: the Dashboard updates, and a tap opens the request.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/notifications.ts src/app/+native-intent.tsx src/app/trips/[id].tsx src/app/business/bookings/[id].tsx src/actions/refresh.ts src/components/booking/booking-screen.tsx
 # covers: /business, /business/bookings/[id], /trips/[id]
 # expects: a guest's request pushes to the owner, and the open Dashboard shows it without a pull (notifications.ts: refreshFor, refresh.ts: refreshBooking) -> Dashboard updates

@@ -1,4 +1,5 @@
 # Log in with email and password and see your account on the Profile tab.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/login.tsx src/app/(tabs)/profile.tsx src/auth/auth-store.ts src/actions/api.ts src/actions/backend-client.ts
 # covers: /auth/login, /profile
 # expects: signed out, Profile offers Log in, Sign up and Become a skipper (profile.tsx: ProfileScreen) -> Open log in

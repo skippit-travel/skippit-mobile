@@ -1,4 +1,5 @@
 # Change your password from Personal & Security while signed in, and stay signed in on this device.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/password.tsx src/app/settings/personal.tsx src/actions/backend-client.ts src/actions/api.ts src/auth/auth-store.ts
 # covers: /settings/password, /settings/personal
 # expects: Change password on Personal & Security opens the change-password form (personal.tsx: PersonalSettingsScreen) -> Open form

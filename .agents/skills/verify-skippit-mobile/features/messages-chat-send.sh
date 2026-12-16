@@ -1,4 +1,5 @@
 # Open a conversation, send messages and receive the other participant's messages live over the chat connection.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/components/messages/message-bubble.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
 # expects: the chat header shows the other participant's name (messages/[id].tsx: Conversation) -> Open conversation

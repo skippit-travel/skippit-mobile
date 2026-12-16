@@ -1,4 +1,5 @@
 # See the bookings of your listings on the business side's Dashboard, by state.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/(tabs)/index.tsx src/components/business/business-booking-card.tsx src/components/general/paged-list.tsx src/components/booking/booking-tabs.tsx src/components/booking/departure-date.tsx src/components/booking/booking-badges.tsx src/utils/date.ts
 # covers: /business, /business/listings/[id]/availability
 # expects: the dashboard opens on the bookings pending approval, and says Nothing to show when there are none (index.tsx: DashboardScreen) -> Empty

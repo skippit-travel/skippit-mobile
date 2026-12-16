@@ -1,4 +1,5 @@
 # Page back through a long chat history and use the scroll-to-latest arrow and the New messages button.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts
 # covers: /messages/[id]
 # expects: opening a conversation shows its newest ten messages at the bottom, with no arrow (use-chat.ts: loadNewest; messages/[id].tsx: ChatBox) -> Open at the bottom

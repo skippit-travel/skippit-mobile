@@ -1,10 +1,10 @@
 # A trip of a Nausys yacht and a skipper keeps the marina it was booked from after a later sync withdraws the yacht's listing: the skipper's approval push opens the trip, and the trips and the skipper's chat name that marina.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/notifications.ts src/app/+native-intent.tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/messages/booking-details.tsx src/app/messages/[id].tsx
 # covers: /trips/[id], /messages/[id]
 # expects: after a later Nausys sync withdraws the booked yacht's listing, both bookings of the trip still name the marina they were booked from (booking-screen.tsx: BookingScreen) -> After the sync
 # expects: an approval push of the trip opens its booking, which names the booked marina, as does the trip's other side (notifications.ts: pushPath; +native-intent.tsx: redirectSystemPath; trips/[id].tsx: TripScreen) -> Push opens the trip
 # expects: the skipper's chat Booking sheet names the booked marina too (booking-details.tsx: BookingDetails; messages/[id].tsx: Conversation) -> Booking in the chat
-# shares: nausys-data: the stub's switches and reservations, and the Stub Breeze listing, which this feature withdraws and the cleanup sells again
 
 s=verify-departure-sync
 client=$s-client@example.com

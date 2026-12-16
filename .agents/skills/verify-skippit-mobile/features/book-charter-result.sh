@@ -1,7 +1,7 @@
 # See the success screen of a charter booking by what the charter company decided: Payment received while it is pending, Booking not confirmed when it failed.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/success.tsx
 # covers: /book/success
-# shares: nausys: the Nausys stub's price and discount, and the days of Stub Breeze
 # expects: an approved booking the charter company has not confirmed yet shows Payment received with the pending description (success.tsx: BookSuccessScreen) -> Payment received
 # expects: a booking the charter company could not confirm shows Booking not confirmed (success.tsx: BookSuccessScreen) -> Not confirmed
 

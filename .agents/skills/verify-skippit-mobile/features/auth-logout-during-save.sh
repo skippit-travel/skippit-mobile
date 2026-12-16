@@ -1,4 +1,5 @@
 # Log out while a password change is still saving: the device stays signed out when the answer arrives.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/actions/api.ts src/auth/auth-store.ts src/app/settings/password.tsx
 # covers: /settings/password
 # expects: the new tokens in the answer to a request sent before logging out do not sign the device in again (api.ts: request, auth-store.ts: currentSession) -> Stay signed out after a late answer

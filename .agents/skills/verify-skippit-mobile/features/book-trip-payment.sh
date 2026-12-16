@@ -1,4 +1,5 @@
 # Pay a yacht-and-skipper trip: the yacht's payment first, then the skipper's, and Request sent with both bookings.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/payments/bank.tsx src/app/book/success.tsx
 # covers: /payments/bank, /book/success
 # expects: paying the yacht of a trip opens the skipper's payment, each titled with its place in the two (bank.tsx: PaymentForm, PaymentScreen) -> Pay the yacht

@@ -1,4 +1,5 @@
 # A yacht's profile without coordinates or dates, a failed price for new dates, and the way to booking.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: a departure without coordinates shows its name in the departure section (yacht-profile.tsx: YachtProfile) -> Add dates

@@ -1,4 +1,5 @@
 # Set up a listing, step 1: your name, date of birth, phone and languages; leave and come back to the draft.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/setup-form.tsx src/components/business/setup/setup-steps.tsx src/components/business/setup/personal-step.tsx src/components/general/birthday-field.tsx src/components/general/phone-field.tsx src/components/general/select-field.tsx src/components/general/field-frame.tsx src/utils/listing.ts src/app/business/listings/[id]/setup.tsx
 # covers: /business/listings/[id]/setup, /business/listings
 # expects: Back saves the step and returns to the one before (setup-form.tsx: SetupForm) -> Go back a step

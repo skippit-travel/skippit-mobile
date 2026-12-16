@@ -1,4 +1,5 @@
 # Move between the Explore, Trips, Messages and Profile tabs; signed out, Trips and Messages ask to log in.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/_layout.tsx src/app/(tabs)/trips.tsx src/app/(tabs)/messages.tsx src/app/(tabs)/profile.tsx src/components/settings/legal-links.tsx src/components/settings/app-version.tsx
 # covers: /trips, /messages, /profile
 # expects: signed out, Trips shows its title and asks to log in to see your trips (trips.tsx: TripsScreen) -> Switch tabs

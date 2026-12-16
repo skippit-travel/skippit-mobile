@@ -1,4 +1,5 @@
 # Book a skipper who needs no approval: the booking step says that paying confirms it, and it does.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/app/book/success.tsx
 # covers: /book/[product]/[id], /payments/bank, /book/success
 # expects: a listing that takes instant bookings offers Book now, says paying confirms the booking, and never says the card is charged later ([id].tsx: BookScreen) -> Open the booking step

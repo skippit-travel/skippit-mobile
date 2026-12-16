@@ -1,4 +1,5 @@
 # A trip whose skipper was taken while the booking step was open is refused: nothing is booked, the choice goes back to No skipper, and the list no longer offers that skipper.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx
 # covers: /book/[product]/[id]
 # expects: a refused trip request shows the error, keeps the booking step, books nothing, and puts the choice back on No skipper (book/[product]/[id].tsx: onRequest, BookScreen) -> Refused

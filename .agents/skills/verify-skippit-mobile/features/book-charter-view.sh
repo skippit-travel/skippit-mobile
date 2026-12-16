@@ -1,7 +1,7 @@
 # See the booking step of an imported Nausys charter yacht: the stay times, the price breakdown with a supplier discount, and the alert when the terms changed.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/product/offer-breakdown.tsx src/utils/date.ts
 # covers: /book/[product]/[id]
-# shares: nausys: the Nausys stub's price and discount, and the days of Stub Breeze
 # expects: the booking step of a supplier yacht shows check-in and check-out with the times of the quote (book/[product]/[id].tsx: BookScreen, date.ts: formatStayDay) -> Charter breakdown
 # expects: the price lists the trip's list price, the pay-now extras, the Skippit fees, the VAT and the total, then Included and Paid at the marina with the base extras and the refundable deposit (offer-breakdown.tsx: OfferBreakdown) -> Charter breakdown
 # expects: a supplier discount shows as a negative Discount row after the list price (offer-breakdown.tsx: OfferBreakdown) -> Discount row

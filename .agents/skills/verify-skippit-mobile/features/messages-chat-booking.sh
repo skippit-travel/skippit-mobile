@@ -1,4 +1,5 @@
 # Read a conversation's booking beside the chat, open its listing and its trip, and get from a trip back to its conversation.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/messages/booking-details.tsx src/app/messages/[id].tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/product-summary.tsx src/hooks/use-chat.ts
 # covers: /messages/[id], /trips/[id]
 # expects: the chat header's Booking button opens the booking with its number and the book and payment status badges (messages/[id].tsx: Conversation; booking-details.tsx: BookingDetails) -> Open details

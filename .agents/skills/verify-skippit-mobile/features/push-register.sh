@@ -1,4 +1,5 @@
 # Get push notifications on this device: after signing in the app asks once for permission and registers the device, and logging out removes it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/push-device.ts src/auth/auth-store.ts
 # covers: /auth/login, /profile, /settings/password
 # expects: the first sign-in on a device asks for the notification permission (push-device.ts: notificationsAllowed) -> Ask after sign-in

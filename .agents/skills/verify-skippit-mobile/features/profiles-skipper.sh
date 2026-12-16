@@ -1,4 +1,5 @@
 # Open a skipper's profile: photo, facts, bio, photos, languages, licences and qualifications, trips, CV and the departure the booking needs.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/product-intro.tsx src/components/product/gallery.tsx src/actions/paths.ts src/components/search/place-sheet.tsx src/hooks/use-place-search.ts src/hooks/use-check-availability.ts src/utils/place.ts
 # covers: /profiles/[id]
 # expects: an unknown skipper says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown skipper

@@ -1,4 +1,5 @@
 # Keep working after the access token's 10 minutes run out: the app refreshes it before the next request.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/auth-store.ts src/auth/jwt-utils.ts src/app/settings/password.tsx
 # covers: /settings/password
 # expects: an access token past its expiry is refreshed before the request, with no 401 (auth-store.ts: getAccessToken, jwt-utils.ts: isExpired) -> Refresh expired token

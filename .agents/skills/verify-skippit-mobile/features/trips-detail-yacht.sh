@@ -1,4 +1,5 @@
 # Open a yacht trip in high season, and a trip of another guest.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/booking/product-summary.tsx src/app/auth/login.tsx
 # covers: /trips/[id]
 # expects: signed out, a trip link asks to log in, and logging in opens the trip (trips/[id].tsx: TripScreen) -> Yacht trip

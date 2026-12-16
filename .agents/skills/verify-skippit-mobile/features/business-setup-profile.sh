@@ -1,4 +1,5 @@
 # Set up a listing, step 2: your photo, description, gallery, and the places you depart from and cruise around.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/profile-step.tsx src/components/business/setup/setup-form.tsx src/components/business/listing-gallery.tsx src/components/business/listing-section.tsx src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/components/general/places-field.tsx src/components/search/place-search-sheet.tsx src/hooks/use-user-photo.ts src/utils/photo.ts
 # covers: /business/listings/[id]/setup
 # expects: a left step with nothing entered says the photo, the description, a gallery photo and a departure place are required (profile-step.tsx: ProfileStep) -> Show what is missing

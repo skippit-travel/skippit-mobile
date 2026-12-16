@@ -1,4 +1,5 @@
 # Send your yacht for review with a proof of ownership, answer a rejection, then hide, show and rename it once approved, and delete a draft.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/yachts/[id]/index.tsx src/app/business/yachts/[id]/details.tsx src/app/business/yachts/[id]/identity.tsx src/components/business/yachts/owner-review-panel.tsx src/components/business/yachts/yacht-screen.tsx src/components/business/yachts/owner-yachts.tsx src/hooks/use-owner-action.ts src/hooks/use-create-yacht.ts src/components/general/photo-buttons.tsx src/utils/photo.ts
 # covers: /business/yachts/[id], /business/yachts/[id]/details, /business/yachts/[id]/identity, /business/listings
 # expects: Submit for review without a proof shows the backend's reason (owner-review-panel.tsx: OwnerReviewPanel, change; use-owner-action.ts: useOwnerAction) -> Submit without a proof

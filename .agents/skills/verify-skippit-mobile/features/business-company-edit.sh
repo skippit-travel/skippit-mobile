@@ -1,4 +1,5 @@
 # Change a company's details and delete it, from the business side's Settings.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/companies/index.tsx src/app/business/companies/[id].tsx src/components/business/company-editor.tsx src/components/business/settings-list.tsx src/hooks/use-companies.ts src/actions/refresh.ts src/utils/confirm.ts
 # covers: /business/companies, /business/companies/[id]
 # expects: a company opens with its name and its stored details; saving a change shows its new name in the list (companies/[id].tsx: CompanyScreen, company-editor.tsx: CompanyEditor) -> Change the company

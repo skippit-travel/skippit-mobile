@@ -1,4 +1,5 @@
 # Send a booking request the backend does not answer in time.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/actions/backend-client.ts src/app/book/[product]/[id].tsx
 # covers: /book/[product]/[id]
 # expects: a request the backend leaves unanswered for 30 s ends: the booking step says the request could not be confirmed and Back leaves it again (backend-client.ts: backendFetch, book/[product]/[id].tsx: onRequest) -> Backend never answers

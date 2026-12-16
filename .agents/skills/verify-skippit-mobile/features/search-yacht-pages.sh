@@ -1,4 +1,5 @@
 # Scroll yacht results on Explore past the first page, with a failed next page, and open a yacht at its departure with the search's dates and guests.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/hooks/use-search-results.ts src/components/general/guests-field.tsx
 # covers: /
 # expects: scrolling to the end of a full page loads page 1 below it (use-search-results.ts: loadMore, isLastPage) -> Next page
