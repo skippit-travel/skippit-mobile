@@ -6,7 +6,7 @@
 # expects: the sent listing is under review and its company approved, its availability opens, and Listings shows Pending confirmation (setup-form.tsx: SetupForm, listing-card.tsx: ListingCard) -> Send for review
 # deadline: 300
 
-s=verify-business-setup-submit
+s=verify-business-setup-submit-main
 owner=$s-owner@example.com
 cleanup() {
   fault.sh stop

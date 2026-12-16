@@ -8,7 +8,7 @@
 # expects: a good card is authorized for the booking's total and not charged, and Request sent shows the booking number and amount (bank.tsx: onMessage, success.tsx: BookSuccessScreen) -> Pay
 # expects: View your trip opens the trip, and back leads to the Trips tab with the trip (success.tsx: onView) -> View trip
 
-s=verify-book-payment
+s=verify-book-payment-main
 client=$s-client@example.com
 stub=http://localhost:$BRAINTREE_STUB_PORT
 

@@ -8,6 +8,10 @@
 # 3. The box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
 #    and 4 GB (the AVD's 2 cores and 2 GB starve the app); autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
+#    (the app's dev command with VERIFY_APP=dev; with VERIFY_APP=build it serves the production bundle, `--no-dev --minify`, as a release does).
+#    A second up stops Metro and starts it again, because it serves app.config.ts's output (read once at its start), unless VERIFY_KEEP_APP=1:
+#    every file changed since the last up is then one Metro reloads by itself (the skill's reloads file). The backend stack, the emulator, the APK
+#    and the fault proxy are kept: `stack up` recreates only what changed, and the APK is named by the hash of the files the native build reads.
 #    and SKIPPIT_STUB_PUSH_TOKEN set to env.sh's PUSH_TOKEN, so the app registers that token for push without Firebase, and
 #    SKIPPIT_STUB_SOCIAL_PATH set to the fault proxy's stand-in for the Google, Facebook and Apple SDKs (bin/social.sh).
 # 5. The fault proxy (bin/fault-proxy.py) in front of the backend; adbd as root (recipes set the device clock), then
@@ -51,7 +55,7 @@ if ! alive "$RUN/emulator.pid"; then
     exit 1
   fi
   echo "launch: starting the emulator"
-  setsid -f emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
+  setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
     -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null
   for _ in {1..30}; do
     pid=$(emulator_pid)
@@ -65,14 +69,25 @@ if ! alive "$RUN/emulator.pid"; then
   adb shell settings put secure autofill_service null
 fi
 
+app_mode=${VERIFY_APP:-dev}
+if alive "$RUN/metro.pid" && [[ ${VERIFY_KEEP_APP:-} != 1 || $(recorded app-mode) != "$app_mode" ]]; then
+  echo "launch: stopping Metro to start it again"
+  read -r pid _ < "$RUN/metro.pid"
+  kill -TERM -- "-$pid" 2> /dev/null || true
+  for _ in $(seq 20); do alive "$RUN/metro.pid" || break; sleep 0.5; done
+  alive "$RUN/metro.pid" && { echo "launch: Metro of run $VERIFY_RUN_ID did not stop" >&2; exit 1; }
+fi
 if ! alive "$RUN/metro.pid"; then
   port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
   echo "$port" > "$RUN/metro-port"
-  echo "launch: starting Metro on port $port"
+  echo "$app_mode" > "$RUN/app-mode"
+  metro_flags=()
+  [[ $app_mode == build ]] && metro_flags=(--no-dev --minify)
+  echo "launch: starting Metro on port $port ($app_mode)"
   export "$MARKER=$VERIFY_RUN_ID"
   push_token=$(source "$VERIFY_SKILL/bin/env.sh" && echo "$PUSH_TOKEN")
   (exec setsid env SKIPPIT_ENV=local SKIPPIT_API_URL="$SKIPPIT_API_URL" SKIPPIT_STUB_PUSH_TOKEN="$push_token" SKIPPIT_STUB_SOCIAL_PATH=/__proxy/social EXPO_NO_TELEMETRY=1 BROWSER=none \
-    node node_modules/expo/bin/cli start --port "$port" --localhost --max-workers 4) >> "$LOGS/metro.log" 2>&1 < /dev/null &
+    "$VERIFY_SKILL/bin/detach" node node_modules/expo/bin/cli start --port "$port" --localhost --max-workers 4 "${metro_flags[@]}") >> "$LOGS/metro.log" 2>&1 < /dev/null &
   echo "$! $(proc_start $!)" > "$RUN/metro.pid"
 fi
 port=$(cat "$RUN/metro-port")
@@ -87,7 +102,7 @@ if ! alive "$RUN/fault-proxy.pid"; then
   proxy_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
   echo "$proxy_port" > "$RUN/fault-proxy-port"
   : > "$RUN/fault-rules"
-  (exec env "$MARKER=$VERIFY_RUN_ID" setsid python3 "$VERIFY_SKILL/bin/fault-proxy.py" "$proxy_port" "$API_PORT" \
+  (exec env "$MARKER=$VERIFY_RUN_ID" setsid "$VERIFY_SKILL/bin/detach" python3 "$VERIFY_SKILL/bin/fault-proxy.py" "$proxy_port" "$API_PORT" \
     "$RUN/fault-rules" "$RUN/fault-proxy.log" > "$LOGS/fault-proxy.out" 2>&1 < /dev/null &
     echo "$! $(proc_start $!)" > "$RUN/fault-proxy.pid")
 fi

@@ -8,7 +8,7 @@
 # expects: Delete photo removes the logo (company-form.tsx: onDeleteLogo) -> Delete the logo
 # deadline: 300
 
-owner=verify-business-setup-company-${EPOCHSECONDS: -5}@example.com
+owner=verify-business-setup-company-main-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Company > /dev/null
 id=$(api.sh --as "$owner" POST /api/business/listings/skippers | jq -er .id)
 listing=/api/business/listings/skippers/$id

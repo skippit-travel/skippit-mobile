@@ -6,7 +6,7 @@
 # expects: after the host approves, pulling the trip down shows Approved and Payment confirmed, Braintree charged the authorized payment, and Trips shows the same without a pull (booking-screen.tsx: onRefresh, booking-badges.tsx: BookingBadges) -> Host approves
 # expects: tapping the listing opens the skipper's profile with the trip's dates, which the trip itself holds, so Not available, and its guests (product-summary.tsx: ProductSummary) -> Open listing
 
-s=verify-trips-detail
+s=verify-trips-detail-main
 client=$s-client@example.com
 export LC_ALL=C
 stub=http://localhost:$BRAINTREE_STUB_PORT

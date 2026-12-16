@@ -8,7 +8,7 @@
 # expects: Delete photo removes the photo, and the initial shows again (user-photo.tsx: UserPhoto, use-user-photo.ts: useUserPhoto) -> Delete the photo
 # deadline: 240
 
-user=verify-settings-photo-${EPOCHSECONDS: -5}@example.com
+user=verify-settings-photo-main-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Photo > /dev/null
 photo() { api.sh --as "$user" GET /api/settings/image | jq -r '.original // "none"'; }
 pick() {

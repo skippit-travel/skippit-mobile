@@ -6,7 +6,7 @@
 # expects: booking again on the new price stores a pending booking at the new boat price and opens the payment step (book/[product]/[id].tsx: onRequest) -> Book again
 # expects: an approved and paid booking shows the confirmation badge on its trip card and on the trip, with the times and the breakdown of the booking (booking-badges.tsx: BookingBadges, trip-card.tsx: TripCard, booking-screen.tsx: BookingScreen) -> Confirmation badge
 
-s=verify-book-charter
+s=verify-book-charter-main
 client=$s-client@example.com
 admin=verify-fixture-admin@example.com
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"

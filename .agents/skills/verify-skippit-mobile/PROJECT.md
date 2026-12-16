@@ -12,7 +12,7 @@ Read this once before the first command. Paths are relative to
 
 ## Isolation
 
-Level: full. The run owns everything it uses and removes it on `verify down`. It has one to three
+Isolation level: full. The run owns everything it uses and removes it on `verify down`. It has one to three
 environments, `<run>-1` to `<run>-3` (`VERIFY_RUN_ID`), on `emulator-5554`, `-5556` and `-5558`.
 They share the checkout, the APK and the backend worktree; the rest each has of its own:
 
@@ -33,6 +33,15 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
   `VERIFY_RUN_ID=<run>-2` picks another, for a plain `adb` too with `ANDROID_SERIAL=emulator-5556`.
 
 ## Environment
+
+The other repo the app needs is `skippit-travel/skippit-backend`. `launch.sh` takes the clone of it that sits next to
+this repo's main clone, whose `origin` ends in that path (a worktree never counts), and stops when there is none or
+more than one: `SKIPPIT_BACKEND` names the clone to use then. The run records it in `.cache/runs/<run id>/`.
+
+The two app modes: `VERIFY_APP=dev` (the default) runs Metro as developers do (`expo start`, development
+bundle); `VERIFY_APP=build` at the first `up`, and in lanes, serves the production bundle (`--no-dev --minify`) to
+the same dev client APK, as a release bundles it. A native release build (R8) is not part of verification: see
+`AGENTS.md`'s gotchas.
 
 `verify up` runs `bin/launch.sh`:
 
@@ -73,12 +82,22 @@ Measured on this box:
 | First `verify up` (backend images built, APK built) | about 6 min |
 | `verify up` with the APK built, or one more environment | 90 s |
 | `verify up` reusing the run | 25 to 40 s |
+| `verify up` reusing the run when every changed file is under `reloads` (no Metro restart) | 15 to 25 s |
 | Metro's first bundle (3716 modules) | 3 s |
 | One `uiautomator dump` | 2 s |
 | One recipe | 23 to 88 s |
 
 The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
 emulator, the same address as on the host, through adb reverse.
+
+A second `verify up` reuses the run and recreates nothing that did not change: the backend stack (`stack up` keeps
+its containers), the emulator, the fault proxy and the APK (named by the hash of the files the native build reads;
+a native change builds and installs a new one). It stops Metro and starts it again, because Metro reads
+`app.config.ts`'s output once, and `bin/app.sh launch` reopens the app on it. When every file changed since the last
+`up` is a recipe or under a folder of `reloads`, `bin/verify` sets `VERIFY_KEEP_APP=1` and Metro keeps running:
+it reloads those files itself, and the reopened app bundles them. `reloads` lists `src/`, the app's source, which Metro
+serves with fast refresh. `app.config.ts`, `plugins/`, `assets/`, `package.json` and the lockfile are not in it: each
+restarts Metro, and a native input builds a new APK.
 
 ## Sign-in and data
 

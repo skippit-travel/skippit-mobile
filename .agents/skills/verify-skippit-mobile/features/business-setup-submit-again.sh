@@ -49,7 +49,7 @@ submit
 pick_both
 fault.sh start POST "$listing" +32
 ui.sh tap 'desc=Submit'
-wait_for 60 is_pending > /dev/null
+wait_for 60 is_pending > /dev/null # slow: the proxy holds the upload request for 32 s
 ui.sh scroll 'text=The upload failed. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/lost.png"
 

@@ -12,7 +12,7 @@
 # expects: Request to book sends the dates, guests, departure and message; the message opens the conversation with the skipper, and the payment step replaces the booking step (book/[product]/[id].tsx: onRequest) -> Send request
 # expects: a sent request refreshes the Messages tab, so it lists the new conversation without a pull (book/[product]/[id].tsx: onRequest) -> Send request
 
-s=verify-book-request
+s=verify-book-request-main
 client=$s-client@example.com
 export LC_ALL=C
 from=$(date -d '+125 days' +%F)

@@ -7,7 +7,7 @@
 # expects: a notification tap closes the chat's Booking sheet as it opens the trip (messages/[id].tsx: Conversation) -> Tap over the Booking sheet
 # expects: a skippit://trips/<id> link opens the trip (+native-intent.tsx: redirectSystemPath) -> Open a link
 
-s=verify-push-booking
+s=verify-push-booking-main
 client=$s-client@example.com
 
 cleanup() {

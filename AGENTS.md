@@ -117,8 +117,11 @@ Before calling work on skippit-mobile complete, verify it with
 (from a throwaway worktree of `skippit-backend` at `origin/main`), the Android emulator, Metro
 and the app. For a bug, drive the feature that shows it before the fix, and see it fail.
 Update the recipes for behavior the change adds, alters or removes. Drive only that feature
-until it passes. Then run `verify affected` once, and run `verify down` at the end. Run
-`verify all` only when asked. A refactor is verified too.
+until it passes. Then run `verify affected` once, drive by name the features it lists that your
+change alters, fix failures, and run `verify down` at the end. `verify affected` skips validated
+reference-only edits and drives changed recipes and the features that check the code it edited.
+Run `verify all` only when asked. A refactor is verified too, even though it is meant to change
+no behavior.
 
 Never attach to or change services, devices and data the verification did not create. Report
 each driven feature as pass, fail or blocked, include proof for the feature of the change
@@ -129,6 +132,9 @@ Never write tests (unit, integration, regression or end-to-end) unless the user 
 The verify skill's recipes are the project's verification and are kept up to date.
 
 Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
+
+`/verify-skippit-mobile full` drives every feature, repairs the failing ones and records what no
+recipe covers. `/maintain-project-verification-skill` brings this skill up to date with its generator.
 
 ## Code layout
 

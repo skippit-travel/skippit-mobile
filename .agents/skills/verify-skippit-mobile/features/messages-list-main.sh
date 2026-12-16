@@ -11,7 +11,7 @@
 # expects: a card whose last message is mine is not marked Unread (conversation-card.tsx: ConversationCard) -> Last message mine
 # expects: the list loads ten conversations first and the next ten once its end is within half a screen, and stops after the last page (paged-list.tsx: PagedList, PageItems) -> Next page
 
-s=verify-messages-list
+s=verify-messages-list-main
 client=$s-client@example.com
 owner=$s-owner@example.com
 

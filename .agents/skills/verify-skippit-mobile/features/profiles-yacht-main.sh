@@ -14,7 +14,7 @@
 # expects: dates the yacht is not free on show Not available and keep Request to book disabled (product-screen.tsx: ProductScreen) -> Not available
 # expects: a yacht that fails to load says something went wrong, and Try again loads it (product-screen.tsx: ProductLoading) -> Open yacht
 
-y=verify-profiles-yacht
+y=verify-profiles-yacht-main
 marina=$(place.sh ref 'Olympic Marina')
 export LC_ALL=C
 from=$(date -d '+42 days' +%F)

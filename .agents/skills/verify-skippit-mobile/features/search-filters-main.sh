@@ -6,8 +6,8 @@
 # expects: boat types and languages are sent for skippers, and a language no skipper speaks empties the list (filters-sheet.tsx: FiltersSheet, search.ts: searchQuery) -> Boat and language
 # expects: Clear all resets every filter and the search goes back to the default (filters-sheet.tsx: FiltersSheet) -> Clear all
 
-a=verify-search-filters-a
-b=verify-search-filters-b
+a=verify-search-filters-main-a
+b=verify-search-filters-main-b
 from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 none='No one is free for these dates. Try other dates or fewer filters.'
