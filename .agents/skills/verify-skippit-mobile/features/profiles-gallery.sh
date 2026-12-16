@@ -1,7 +1,8 @@
 # Look through a profile's photos: swipe the gallery, open the full-screen viewer, swipe it, Show all, and close it.
 # touches: src/components/product/gallery.tsx
 # covers: /yachts/[id]
-# expects: the gallery swipes photo by photo and counts the one shown (gallery.tsx: Gallery, pageOf) -> Swipe photos
+# expects: the gallery swipes photo by photo and counts the one shown (gallery.tsx: Gallery) -> Swipe photos
+# expects: dragging partway and back does not load a photo beyond the adjacent one (gallery.tsx: Gallery, PhotoViewer) -> Short drag, Open viewer
 # expects: the next photo loads before the swipe on the page and in the viewer (gallery.tsx: Gallery, PhotoViewer) -> Swipe photos, Open viewer
 # expects: tapping a photo opens the viewer full screen on that photo, which swipes and counts too (gallery.tsx: PhotoViewer) -> Open viewer
 # expects: a square photo in the viewer has a square image view (gallery.tsx: ViewerPhoto) -> Fit photo
@@ -13,10 +14,27 @@ g=verify-profiles-gallery
 one=verify-profiles-gallery-one
 requests=$EVIDENCE/photos.log
 
+photo_path() {
+  jq -er --argjson number "$1" '.images[$number - 1].original | sub("^https?://[^/]+"; "")' <<< "$yacht"
+}
+
 wait_for_photo() {
-  local path
-  path=$(jq -er --argjson number "$1" '.images[$number - 1].original | sub("^https?://[^/]+"; "")' <<< "$yacht")
-  wait_for 10 grep -qF "GET $path -> 200" "$requests"
+  wait_for 10 grep -qF "GET $(photo_path "$1") -> 200" "$requests"
+}
+
+short_drag() {
+  local bounds x y distance
+  bounds=$(ui.sh wait "desc=$1")
+  [[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
+  x=$(( (BASH_REMATCH[1] + BASH_REMATCH[3]) / 2 ))
+  y=$(( (BASH_REMATCH[2] + BASH_REMATCH[4]) / 2 ))
+  distance=$(( (BASH_REMATCH[3] - BASH_REMATCH[1]) / 7 ))
+  adb shell input swipe "$x" "$y" "$((x - distance))" "$y" 900
+  ui.sh wait "text=$2 of 4" > /dev/null
+  if grep -F "GET $(photo_path "$(($2 + 2))") " "$requests"; then
+    echo "Short drag loaded a photo beyond the next one"
+    return 1
+  fi
 }
 
 cleanup() {
@@ -37,19 +55,24 @@ python3 "$VERIFY_SKILL/bin/fault-proxy.py" "$port" "$STORAGE_PORT" /dev/null "$r
 proxy=$!
 adb reverse "tcp:$STORAGE_PORT" "tcp:$port" > /dev/null
 
-step "Swipe photos" "Open a yacht with four photos and swipe the gallery left; the counter goes from 1 of 4 to 2 of 4."
+step "Short drag" "Drag partway toward photo 2 and release on photo 1 without loading photo 3."
 app.sh reset
 app.sh open "yachts/$id"
 ui.sh wait "text=$g" 'desc=Open photo 1' 'text=1 of 4' 'desc=Show all 4 photos' > /dev/null
 ui.sh shot "$EVIDENCE/gallery-first.png"
 wait_for_photo 2
+short_drag 'Open photo 1' 1
+
+step "Swipe photos" "Swipe left to photo 2 and wait for photo 3 to load."
 ui.sh swipe 'desc=Open photo 1' left
 ui.sh wait 'text=2 of 4' 'desc=Open photo 2' > /dev/null
+wait_for_photo 3
 ui.sh shot "$EVIDENCE/gallery-second.png"
 
 step "Open viewer" "Tap the second photo; the viewer opens on Photo 2 and swipes to 3 of 4."
 ui.sh tap 'desc=Open photo 2'
 ui.sh wait 'desc=Photo 2' 'text=2 of 4' 'desc=Close photos' > /dev/null
+short_drag 'Photo 2' 2
 ui.sh swipe 'desc=Photo 2' left
 ui.sh wait 'desc=Photo 3' 'text=3 of 4' > /dev/null
 wait_for_photo 4

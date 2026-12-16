@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { FlatList, Image, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import PagerView from 'react-native-pager-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Images, X } from 'lucide-react-native';
 import useSWRImmutable from 'swr/immutable';
@@ -9,19 +10,53 @@ import type ImageDef from '@/utils/shapes/image-def';
 
 type Props = { images: ImageDef[]; rounded?: boolean };
 
-const pageOf = (offset: number, width: number) => Math.round(offset / width);
+type PhotoPagerProps = {
+  images: ImageDef[];
+  width: number;
+  height: number;
+  start?: number;
+  index: number;
+  onSelect: (index: number) => void;
+  renderPhoto: (item: ImageDef, position: number) => ReactElement;
+};
 
-const photoListProps = (images: ImageDef[], width: number) => ({
-  data: images,
-  horizontal: true,
-  pagingEnabled: true,
-  showsHorizontalScrollIndicator: false,
-  initialNumToRender: 2,
-  windowSize: 3,
-  removeClippedSubviews: false,
-  keyExtractor: (image: ImageDef, position: number) => `${position}-${image.original}`,
-  getItemLayout: (_: unknown, index: number) => ({ length: width, offset: width * index, index }),
-});
+const photoKey = (image: ImageDef, position: number) => `${position}-${image.original}`;
+
+const PhotoPager = ({ images, width, height, start = 0, index, onSelect, renderPhoto }: PhotoPagerProps) => {
+  if (Platform.OS === 'android') {
+    return (
+      <PagerView
+        style={{ width, height }}
+        initialPage={start}
+        offscreenPageLimit={1}
+        onPageSelected={event => onSelect(event.nativeEvent.position)}
+      >
+        {images.map((image, position) => (
+          <View key={photoKey(image, position)} collapsable={false}>
+            {Math.abs(position - index) <= 1 && renderPhoto(image, position)}
+          </View>
+        ))}
+      </PagerView>
+    );
+  }
+
+  return (
+    <FlatList
+      data={images}
+      horizontal
+      pagingEnabled
+      showsHorizontalScrollIndicator={false}
+      initialNumToRender={2}
+      initialScrollIndex={start}
+      windowSize={3}
+      removeClippedSubviews={false}
+      keyExtractor={photoKey}
+      getItemLayout={(_, position) => ({ length: width, offset: width * position, index: position })}
+      onMomentumScrollEnd={event => onSelect(Math.round(event.nativeEvent.contentOffset.x / width))}
+      renderItem={({ item, index: position }) => renderPhoto(item, position)}
+    />
+  );
+};
 
 const ViewerPhoto = ({ uri, label }: { uri: string; label: string }) => {
   const { width, height } = useWindowDimensions();
@@ -45,18 +80,19 @@ const ViewerPhoto = ({ uri, label }: { uri: string; label: string }) => {
 
 const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: number; onClose: () => void }) => {
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(start);
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.viewer}>
-        <FlatList
-          {...photoListProps(images, width)}
-          initialScrollIndex={start}
-          onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
-          renderItem={({ item, index: position }) => (
-            <ViewerPhoto uri={item.original} label={t('app.gallery.photo', { index: position + 1 })} />
-          )}
+        <PhotoPager
+          images={images}
+          width={width}
+          height={height}
+          start={start}
+          index={index}
+          onSelect={setIndex}
+          renderPhoto={(item, position) => <ViewerPhoto uri={item.original} label={t('app.gallery.photo', { index: position + 1 })} />}
         />
         <SafeAreaView edges={['top']} style={styles.viewerBar} pointerEvents="box-none">
           <Text style={styles.viewerPosition}>{t('app.gallery.position', { index: index + 1, count: images.length })}</Text>
@@ -78,10 +114,13 @@ const Gallery = ({ images, rounded }: Props) => {
   return (
     <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.gallery, rounded && styles.rounded]}>
       {width > 0 && (
-        <FlatList
-          {...photoListProps(images, width)}
-          onMomentumScrollEnd={event => setIndex(pageOf(event.nativeEvent.contentOffset.x, width))}
-          renderItem={({ item, index: position }) => (
+        <PhotoPager
+          images={images}
+          width={width}
+          height={width * 0.75}
+          index={index}
+          onSelect={setIndex}
+          renderPhoto={(item, position) => (
             <Pressable
               accessibilityRole="imagebutton"
               accessibilityLabel={t('gallery.open', { index: position + 1 })}
