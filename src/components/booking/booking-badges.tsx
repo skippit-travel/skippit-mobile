@@ -48,16 +48,16 @@ const BookingBadges = ({ bookStatus, paymentStatus, confirmation }: Props) => {
 export default BookingBadges;
 
 const styles = StyleSheet.create({
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1.5) },
   badge: {
     overflow: 'hidden',
     paddingHorizontal: space(2.5),
     paddingVertical: space(1),
     borderRadius: radius.control,
-    fontFamily: fonts.sansSemiBold,
+    fontFamily: fonts.sansBold,
     fontSize: 13,
   },
-  warning: { backgroundColor: colors.tintStrong, color: colors.ink },
-  success: { backgroundColor: colors.ink, color: colors.white },
+  warning: { backgroundColor: colors.warningTint, color: colors.warning },
+  success: { backgroundColor: colors.successTint, color: colors.success },
   error: { backgroundColor: colors.dangerTint, color: colors.danger },
 });

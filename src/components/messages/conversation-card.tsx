@@ -20,12 +20,12 @@ const ConversationCard = ({ conversation, me }: Props) => {
       accessibilityRole="button"
       accessibilityLabel={[party.name, unread && t('app.messages.unread')].filter(Boolean).join(', ')}
       onPress={() => router.push({ pathname: '/messages/[id]', params: { id: String(conversation.id) } })}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, unread && styles.unread, pressed && styles.pressed]}
     >
-      <Avatar name={party.name} photo={party.photo} />
+      <Avatar name={party.name} photo={party.photo} size={50} />
       <View style={styles.main}>
         <View style={styles.top}>
-          <Text numberOfLines={1} style={[styles.name, unread && styles.bold]}>
+          <Text numberOfLines={1} style={styles.name}>
             {party.name}
           </Text>
           {lastMessage && <Text style={[styles.time, unread && styles.unreadTime]}>{formatTeaserTime(lastMessage.insertedAt)}</Text>}
@@ -45,14 +45,22 @@ const ConversationCard = ({ conversation, me }: Props) => {
 export default ConversationCard;
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: space(3), padding: space(3), borderRadius: radius.control },
-  pressed: { backgroundColor: colors.tint },
-  main: { flex: 1, gap: space(0.5) },
+  card: {
+    flexDirection: 'row',
+    gap: space(3),
+    alignItems: 'center',
+    paddingVertical: space(4),
+    paddingHorizontal: space(3),
+    borderRadius: radius.panel,
+  },
+  unread: { backgroundColor: colors.tint },
+  pressed: { backgroundColor: colors.tintStrong },
+  main: { flex: 1, gap: space(1) },
   top: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  name: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink },
-  message: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: colors.body },
+  name: { flex: 1, fontFamily: fonts.display, fontSize: 17, color: colors.ink },
+  message: { flex: 1, fontFamily: fonts.sans, fontSize: 15, color: colors.muted },
   bold: { fontFamily: fonts.sansBold, color: colors.ink },
-  time: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
+  time: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
   unreadTime: { fontFamily: fonts.sansBold, color: colors.primary },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
 });
