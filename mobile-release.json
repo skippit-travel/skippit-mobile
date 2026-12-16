@@ -1,4 +1,20 @@
 {
-  "version": "1.0.0",
-  "runtimeVersion": { "android": "0", "ios": "0" }
+  "version": "1.0.1",
+  "runtimeVersion": {
+    "android": "1",
+    "ios": "0"
+  },
+  "release": {
+    "bump": "patch",
+    "delivery": "auto",
+    "channel": "preview",
+    "platform": "android",
+    "plan": {
+      "android": {
+        "delivery": "build",
+        "runtime": 1,
+        "fingerprint": "c9e5fe8145c04d77d0650bd4062aa149dd017265"
+      }
+    }
+  }
 }
