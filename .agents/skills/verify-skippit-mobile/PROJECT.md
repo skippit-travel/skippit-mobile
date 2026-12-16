@@ -37,7 +37,7 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
 `verify up` runs `bin/launch.sh`:
 
 1. `bin/build.sh`: a debug dev client APK (expo-dev-client), built once per fingerprint of
-   `package.json`, `pnpm-lock.yaml`, `app.config.ts`, `assets/` and
+   `package.json`, `pnpm-lock.yaml`, `app.config.ts`, `plugins/`, `assets/` and
    `google-services.stub.json`, and cached as `.cache/apk/app-<fingerprint>.apk`. A JavaScript
    change needs no build: Metro serves it. The build sets `GOOGLE_SERVICES_JSON` to
    `google-services.stub.json`, a placeholder Firebase config (no real project), so the APK has

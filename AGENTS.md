@@ -34,9 +34,11 @@ pnpm format          # Prettier
 pnpm generate:api    # rebuild the backend's types from ../skippit-backend/openapi.json
 pnpm start           # Metro for a development build already on a device
 pnpm android         # prebuild, build and install the development build, then start Metro
+pnpm mobile:release  # publishes a release (only when the user asks; see below)
 ```
 
-`SKIPPIT_ENV` picks the backend: `local` (default, `SKIPPIT_API_URL` or `http://localhost:8080`),
+`SKIPPIT_ENV` picks the backend: `local` (the default, except in a `preview` or `production` variant, whose
+default is `production`; `SKIPPIT_API_URL` or `http://localhost:8080`),
 `staging` or `production`. `app.config.ts` puts the choice in `expo-constants` `extra`;
 `src/utils/config.ts` reads it. In a development build Metro serves the config, so changing it
 needs a Metro restart, not a rebuild.
@@ -70,16 +72,39 @@ that path of the API address in place of the SDK. `app.config.ts` refuses it out
 `SKIPPIT_ENV=local`.
 
 EAS builds the app in the cloud, in the Expo account `app.config.ts` names. `eas.json` has the
-profiles, and the names above are EAS environment variables there:
+profiles, each with its `APP_VARIANT`, and the names above are EAS environment variables there:
 
 - `development`: the dev build, "Skippit Dev" (`gr.skippit.app.dev`, so it installs next to the
   others). It loads its code from Metro: `SKIPPIT_ENV=production pnpm start --dev-client`.
-- `preview`: an APK to install, on the live backend.
-- `production`: the stores. `docs/release/guide.md` tells a person how to publish.
+- `preview`: the release to test, installed from Expo (an APK, or ad hoc on iPhone), on the live
+  backend. It receives over-the-air updates from the `preview` channel.
+- `production`: the stable release, installed the same way. It receives updates from the
+  `production` channel.
+- `store`: the stores. `docs/release/guide.md` tells a person how to publish. Nothing is published to its
+  `store` channel, so it receives no updates.
 
-Start one with `EXPO_TOKEN=... pnpm dlx eas-cli build --platform android --profile preview`, or run the
-workflow of the same name in `.eas/workflows/` from expo.dev. iPhone builds need an Apple Developer
-account. Run `eas build` only when asked; never run `eas submit`.
+`preview`, `production` and `store` share the app ID `gr.skippit.app`, which the push, map and log-in
+credentials are tied to, so a phone has one of them at a time. Their updates stay apart by channel: expo-updates
+drops its cached updates when a build with another channel is installed over it.
+
+`preview` and `production` are released only with two commands, from an up-to-date, clean `main`:
+
+```bash
+pnpm mobile:release [--bump patch|minor|major] [--delivery auto|runtime] [--channel preview|production] [--platform android|ios|both]
+pnpm mobile:promote v1.5.0 [--delivery auto|runtime]
+```
+
+The defaults are `patch`, `auto`, `preview` and `android`. Both run `scripts/mobile-release.mjs` with the settings in
+`mobile-release.config.json`. A release commits the new version to `main` as `chore(release): vX.Y.Z` and pushes it
+before it starts on Expo, chooses between an over-the-air update and a new build, then makes the Git tag and
+GitHub Release on that commit. The Mobile release and Mobile promote to production workflows run the same commands.
+`docs/mobile-releases.md` explains them. The development build has its own workflow in `.eas/workflows/`, run from
+expo.dev. iPhone builds need an Apple Developer account.
+
+Never run `pnpm mobile:release` or `pnpm mobile:promote`, start their workflows, create a release tag, or run
+`eas build`, `eas update` or `eas submit` unless the user asks for that release. Both commands publish to people's
+phones and neither has a dry run. To check a change to them, use a disposable clone with a local Git remote and
+stand-ins for `gh` and EAS.
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm lint` and
 `pnpm typecheck` on every pull request.
@@ -110,7 +135,7 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | Path | Contents |
 | --- | --- |
 | `src/app/` | routes: `_layout.tsx` (fonts, SWR, the root stack), `(tabs)/` (Explore search, Trips, Messages, Profile), `auth/` (login, register, verify, forgot), `settings/` (Personal & Security, name, email, password, account deletion), `profiles/[id]` (skipper), `yachts/[id]`, `book/` (the booking request and Request sent), `payments/bank` (the card payment), `trips/[id]`, `messages/[id]` (the chat), `business/` (the business side: `_layout.tsx` lets only the business role in, `(tabs)/` has Dashboard, Messages, Listings and Settings, `bookings/[id]` a booking request, `listings/[id]/` the setup, profile editor and availability, `companies/` and `payouts/` the companies and bank accounts), `+native-intent.tsx` (routes notification taps and links), `+not-found.tsx` (sends a path with no screen to Explore) |
-| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo, the privacy and terms links), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
+| `src/components/` | UI grouped by area: `auth` (forms and social login buttons), `general` (button, fields, alert, typography, sheet, calendar, dates, guests, select, phone and birthday fields, photo buttons, `paged-list.tsx`), `layout`, `search` (marina and filter sheets, result card), `product` (profile screen frame, gallery, map, price breakdown), `booking` (the booking screen of guests and owners, statuses, listing summary, cancellation policy), `payment` (the Braintree Drop-in in a `react-native-webview`), `trips` (trip card), `settings` (the settings screen frame, rows, the profile photo, the privacy and terms links, the app's version), `messages` (conversation card, message bubble, booking details), `business` (booking and listing cards, the Approve, Reject and Cancel actions, the listing editors, gallery and qualifications, the daily price sheet, the company form, the companies and bank accounts list; `setup/` holds the four setup steps) |
 | `src/actions/` | every backend call: `backend-client.ts` (the only `fetch`), `api.ts` (typed `api` methods, SWR `fetcher`), `paths.ts`, `swr-config.ts`, `refresh.ts` (refetches what a change affects) |
 | `src/auth/` | `auth-store.ts` (session state, single-flight token refresh, session restore), `social-login.ts` (Google, Facebook and Apple SDKs), `jwt-utils.ts` |
 | `src/hooks/` | every hook (`use-form.ts`, `use-search-results.ts`, `use-search-options.ts`, `use-check-availability.ts`, `use-user-photo.ts`, `use-saving.ts` (the pending and failed states of a write), `use-commons.ts` (languages, regions, countries and qualifications), `use-create-listing.ts`, `use-chat.ts`: one STOMP chat store per conversation) |
@@ -118,7 +143,10 @@ Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
 | `src/i18n/` | `useI18n` and the English strings in `lang/i18n.en.ts` |
 | `src/styles/` | `theme.ts` (colors, radii, spacing, font names), `fonts.ts`, `navigation.ts` (the header and tab bar options) |
 | `src/utils/` | `config.ts` (the environment), `search.ts` (filters to query), `date.ts`, `money.ts`, `photo.ts` (shrink and upload), `listing.ts` (the setup steps, the draft it saves), `confirm.ts` (a confirmation dialog), `leave-auth.ts` (where a login returns to), `validation.ts`, shapes (types) |
-| `docs/release/` | the release guide, and the texts and answers for the stores' forms |
+| `plugins/` | the app's own config plugins, which change the generated native project |
+| `scripts/mobile-release.mjs` | `pnpm mobile:release` and `pnpm mobile:promote`; `mobile-release.config.json` has its settings |
+| `docs/mobile-releases.md` | how releases through Expo work, and their one-time setup |
+| `docs/release/` | the store guide, and the texts and answers for the stores' forms |
 | `assets/images/` | app icon, adaptive icon, splash and logo, made from the web app's logo files |
 
 Imports are absolute through the `@/` alias (`@/components/...`, `@/assets/...`). There are no
@@ -184,6 +212,18 @@ barrel files: import each module from its own path.
   the web app's `.well-known` files, and `src/app/+native-intent.tsx` turns a link into a route. Only a
   staging or production build claims them. A local build gets one by name:
   `adb shell am start -a android.intent.action.VIEW -d <url> -n gr.skippit.app/.MainActivity`.
+- `eas update` reads neither `eas.json`'s `env` nor any EAS variable that is Secret or a file. Set
+  `APP_VARIANT` for it, or it bundles an app for the local backend, and never derive a value the app reads at run time from a file variable
+  (`androidPushEnabled` in `app.config.ts` is true in every live build for this reason).
+- `mobile-release.json` holds the version and the runtime of each platform that `app.config.ts` gives the app.
+  `pnpm mobile:release` writes them and the version in `package.json`: never edit them by hand.
+  Its `release` part is the last release's plan, which a retry reads. Keep the version,
+  runtime, commit and date out of `extra` and plugin options: they would change the native fingerprint on every release.
+- Never make a `preview` or `production` build with `eas build`: it takes the last release's runtime, so after a native
+  change it would receive updates it cannot run. `pnpm mobile:release --delivery runtime` gives it its own.
+- The native fingerprint (`fingerprint.config.js`) covers `plugins/`, not `app.config.ts`'s own code: put
+  native changes in a config plugin there. When the app config cannot be evaluated, the fingerprint tool
+  leaves it out without an error.
 - A release build runs R8, which removes code it thinks no one uses, so it can crash where a
   development build works. After a change to native packages, run one on a phone or emulator.
 - Android builds with the full CPU count start one native compiler per CPU; under a memory
@@ -193,5 +233,6 @@ barrel files: import each module from its own path.
 ## Further reading
 
 - `../skippit-backend/docs/routing-and-auth.md`: native client mode, request protection
+- `docs/mobile-releases.md`: how to release, promote and roll back the app that people install from Expo
 - `docs/release/guide.md`: how a person builds the app and takes it to the stores
 - `.plans/`: implementation plans

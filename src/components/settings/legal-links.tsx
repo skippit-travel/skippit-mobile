@@ -17,5 +17,5 @@ const LegalLinks = () => {
 export default LegalLinks;
 
 const styles = StyleSheet.create({
-  links: { flexDirection: 'row', flexWrap: 'wrap', gap: space(5) },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(5) },
 });

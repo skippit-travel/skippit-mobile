@@ -59,7 +59,7 @@ same mode.
    run `verify up`, then `verify <feature>` with that feature, and nothing else.
    - `verify up` reuses the run's environment when it is up. JavaScript changes reach the
      app through Metro, and every recipe restarts the app, so they need no rebuild. A change
-     to `package.json`, `pnpm-lock.yaml`, `app.config.ts` or `assets/` makes `verify up`
+     to `package.json`, `pnpm-lock.yaml`, `app.config.ts`, `plugins/` or `assets/` makes `verify up`
      build and install a new dev client. Keep the environment up for the whole task.
    - The backend runs from a worktree at the backend's `origin/main` made by the first
      `up`, or at `origin/<branch>` when `VERIFY_BACKEND_REF=<branch>` is set for it. To test

@@ -1,4 +1,7 @@
-# Release guide
+# Store guide
+
+This is only for the stores. Releases that people install from Expo are in
+[mobile-releases.md](../mobile-releases.md).
 
 How to take the app from this repository to the App Store and Google Play, for a person who has
 done none of it before. Do the steps in this order. Checked against the consoles' own help pages
@@ -78,7 +81,7 @@ Check: `eas project:info` prints the project's name and ID.
    **Register app**. Click **Download google-services.json** and keep the file. Skip the other steps.
 3. **Settings > Service accounts > Generate new private key > Generate key** saves a second file,
    the *push key*. It is secret: keep it out of the repository and out of email.
-4. Back in the terminal: `eas credentials --platform android`. Choose **production**, then **Google
+4. Back in the terminal: `eas credentials --platform android`. Choose **store**, then **Google
    Service Account > Manage your Google Service Account Key for Push Notifications (FCM V1) > Set
    up a Google Service Account Key for Push Notifications (FCM V1) > Upload a new service account
    key**, and give it the push key file.
@@ -98,19 +101,19 @@ Add each row for the environments **production** and **preview**, with the visib
 | `GOOGLE_SERVICES_JSON` | the file from Part 3, step 2 (type **File**) | Secret |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | the key from Part 3, step 5 | Sensitive |
 
-The log-in buttons come in Part 6. Never add `SKIPPIT_ENV` (it is in `eas.json`),
-`SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (local tests only).
+The log-in buttons come in Part 6. Never add `SKIPPIT_ENV` or `APP_VARIANT` (the build
+profile decides both), `SKIPPIT_STUB_PUSH_TOKEN` or `SKIPPIT_STUB_SOCIAL_PATH` (local tests only).
 
 ## Part 5. First builds
 
-1. **Android:** `eas build --profile production --platform android`. To **Generate a new Android
+1. **Android:** `eas build --profile store --platform android`. To **Generate a new Android
    Keystore?** answer **yes**. It takes 15 to 30 minutes in the cloud; the terminal shows a link.
-2. **iPhone:** `eas build --profile production --platform ios`. Answer **yes** to log in to your Apple
+2. **iPhone:** `eas build --profile store --platform ios`. Answer **yes** to log in to your Apple
    account, to create the distribution certificate and provisioning profile, and to **set up Push
    Notifications**. EAS registers `gr.skippit.app` with Apple by itself.
-3. **An Android build to try before the stores**: `eas build --profile preview --platform android`.
-   Open the link on an Android phone and install it.
-4. Note the Android fingerprints: `eas credentials --platform android`, choose **production**. Copy
+3. **An Android build to try before the stores**: run `pnpm mobile:release`, as
+   [mobile-releases.md](../mobile-releases.md) says, and install it from Expo on an Android phone.
+4. Note the Android fingerprints: `eas credentials --platform android`, choose **store**. Copy
    the keystore's **SHA-1** and **SHA-256**. This is the *upload key*.
 5. Note the Apple **Team ID**: <https://developer.apple.com/account>, **Membership details**.
 
@@ -146,7 +149,7 @@ Apple accepts Google or Facebook log-in in an iPhone app only next to Apple log-
 5. Ask whoever runs the **backend** to set, and restart it:
    - `SKIPPIT_SECURITY_PROVIDER_GOOGLE_AUDIENCES` to the web and the iOS client ID, with a comma between
    - `SKIPPIT_SECURITY_PROVIDER_APPLE_AUDIENCES` to `gr.skippit.app`
-6. Build again, so that the apps have the buttons: `eas build --profile production --platform all`.
+6. Build again, so that the apps have the buttons: `eas build --profile store --platform all`.
 
 ## Part 7. The two test tracks
 
@@ -180,10 +183,10 @@ Check: <https://skippit.gr/.well-known/apple-app-site-association> shows the Tea
       apps; Release to production, exclude devices, and use Play App Signing; Release apps to
       testing tracks; Manage testing tracks and edit tester lists; Manage store presence. **Invite
       user**.
-   5. In the terminal: `eas credentials --platform android` > **production** > **Google Service
+   5. In the terminal: `eas credentials --platform android` > **store** > **Google Service
       Account > Manage your Google Service Account Key for Play Store Submissions > Set up a Google Service
       Account Key for Play Store Submissions**, and give it the file.
-3. Upload: `eas submit --profile production --platform android`, and choose the newest build.
+3. Upload: `eas submit --profile store --platform android`, and choose the newest build.
 4. In Play Console: **Test and release > Testing > Internal testing > Testers > Create email list**,
    add the testers' Google addresses, tick the list, **Save changes**.
 5. On the same page, **Releases**: open the draft release, **Next**, **Start rollout**.
@@ -200,13 +203,13 @@ Check: <https://skippit.gr/.well-known/apple-app-site-association> shows the Tea
 2. **Apps > + > New App**: platform **iOS**, the name from [listing.md](listing.md), English (U.S.),
    bundle ID `gr.skippit.app` (there since Part 5), SKU `skippit`, **Full Access**, **Create**.
 3. **App Information > General Information > Apple ID** is a number. In `eas.json`, under
-   `"submit"` > `"production"`, add it and commit:
+   `"submit"` > `"store"`, add it and commit:
 
    ```json
    "ios": { "ascAppId": "<the number>" }
    ```
 
-4. Upload: `eas submit --profile production --platform ios`, choose the newest build, log in to Apple when
+4. Upload: `eas submit --profile store --platform ios`, choose the newest build, log in to Apple when
    asked, and let EAS create the App Store Connect key. Ten to fifteen minutes later the build is in TestFlight.
 5. **TestFlight > Internal Testing > +**: name the group, **Create**, **Invite Testers**, tick people,
    **Add**. Testers must first be in **Users and Access**. Then **Add Builds**, choose the build.
@@ -238,7 +241,7 @@ Finish the decision and the list under it first.
    2. **App Privacy**: the answers of [privacy.md](privacy.md#app-store-app-privacy), then **Publish**.
    3. **Pricing and Availability**: price 0, and the countries. To sell in the EU, Apple asks for the company's
       **trader status** under **Business**: a name, address, phone and email that the store shows.
-   4. The version **1.0** in the sidebar (make it `1.0.0`): screenshots, the texts, the support URL,
+   4. The version **1.0** in the sidebar (make it the version of your build): screenshots, the texts, the support URL,
       copyright; **Build > +**, choose the build you tested; **App Review Information** from
       [review.md](review.md#app-store-review-notes). **Manually release this version** lets you
       choose the day.
@@ -255,20 +258,21 @@ Finish the decision and the list under it first.
 
 ## The next release
 
-1. For a release that people should notice, raise `version` in `app.config.ts` and `package.json`.
-   EAS raises the build number itself.
-2. `eas build --profile production --platform all --auto-submit` builds both apps and uploads them to
+1. On an up-to-date `main`, look at `version` in `mobile-release.json`: the stores get that version, which is the last
+   release made with `pnpm mobile:release`. If the stores already have it, make a new release first. Do not edit the
+   file by hand. EAS raises the build number itself.
+2. `eas build --profile store --platform all --auto-submit` builds both apps and uploads them to
    TestFlight and internal testing. On Google Play, open the draft release in **Internal testing**
    and click **Next > Start rollout**.
 3. Test, then publish as in Part 8, steps 3.4 and 4.3.
 
-The app has no over-the-air updates: every change goes through a build.
+Store builds receive no over-the-air updates: every change goes through a build. Only the `preview`
+and `production` builds, which people install from Expo, receive them.
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
-| `Your working tree is dirty` or `Commit all changes` | commit, then run the command again |
 | `eas submit` says `Package not found` (Google Play) | on <https://expo.dev>, open the build and **Download** the `.aab`; in Play Console, **Internal testing > Create new release > Upload**, then **Next > Save as draft**. The next upload goes through `eas submit` |
 | The log-in button of Google says it could not log you in, Android | the SHA-1 of the key that signed that build is missing in Google (Part 6). A build from Google Play needs Google Play's SHA-1 |
 | A link opens the browser | the `.well-known` pages (Part 7) must be right **before** the app is installed: fix them, delete the app and install it again |

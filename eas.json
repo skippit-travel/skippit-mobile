@@ -1,8 +1,7 @@
 {
   "cli": {
-    "version": ">=28.0.0",
-    "appVersionSource": "remote",
-    "requireCommit": true
+    "version": ">=28.3.1",
+    "appVersionSource": "remote"
   },
   "build": {
     "base": {
@@ -14,25 +13,36 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "env": { "SKIPPIT_ENV": "local", "APP_VARIANT": "development" }
+      "env": { "APP_VARIANT": "development" }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
+      "channel": "preview",
       "autoIncrement": true,
       "environment": "preview",
-      "env": { "SKIPPIT_ENV": "production" },
+      "env": { "APP_VARIANT": "preview", "SKIPPIT_ENV": "production" },
       "android": { "buildType": "apk" }
     },
     "production": {
       "extends": "base",
+      "distribution": "internal",
+      "channel": "production",
       "autoIncrement": true,
       "environment": "production",
-      "env": { "SKIPPIT_ENV": "production" }
+      "env": { "APP_VARIANT": "production", "SKIPPIT_ENV": "production" },
+      "android": { "buildType": "apk" }
+    },
+    "store": {
+      "extends": "base",
+      "channel": "store",
+      "autoIncrement": true,
+      "environment": "production",
+      "env": { "APP_VARIANT": "production", "SKIPPIT_ENV": "production" }
     }
   },
   "submit": {
-    "production": {
+    "store": {
       "android": {
         "track": "internal",
         "releaseStatus": "draft"

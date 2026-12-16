@@ -8,6 +8,7 @@ import Alert from '@/components/general/alert';
 import Avatar from '@/components/general/avatar';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import AppVersion from '@/components/settings/app-version';
 import LegalLinks from '@/components/settings/legal-links';
 import useCreateListing from '@/hooks/use-create-listing';
 import useCreateYacht from '@/hooks/use-create-yacht';
@@ -48,6 +49,7 @@ export default function ProfileScreen() {
           <Button variant="outline" label={t('header.become.skipper')} onPress={() => router.push('/auth/register/skipper')} />
         </View>
         <LegalLinks />
+        <AppVersion />
       </ScrollView>
     );
   }
@@ -86,6 +88,7 @@ export default function ProfileScreen() {
         <Button label={t('header.user.menu.logout')} onPress={onLogout} disabled={loggingOut} />
       </View>
       <LegalLinks />
+      <AppVersion />
     </ScrollView>
   );
 }

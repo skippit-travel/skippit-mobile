@@ -1,0 +1,51 @@
+name: Mobile promote to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tested preview release to promote, such as v1.4.0
+        type: string
+        required: true
+      delivery:
+        description: auto sends an update when the native app is unchanged, runtime always builds
+        type: choice
+        options: [auto, runtime]
+        default: auto
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Promote
+        run: |
+          gh auth setup-git
+          pnpm mobile:promote "$TAG" --delivery "$DELIVERY"
+        env:
+          TAG: ${{ inputs.tag }}
+          DELIVERY: ${{ inputs.delivery }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
