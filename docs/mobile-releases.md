@@ -47,6 +47,9 @@ The command:
 4. Tags that commit `v1.5.0` and makes the GitHub Release, with the changes, channel, delivery, runtime and links
    to Expo.
 
+You can edit the notes of a GitHub Release, but keep the hidden comments that start with `<!-- mobile-release:` and the
+table between them: the next release reads them. Never delete a GitHub Release.
+
 To install a build, open its link in the GitHub Release, sign in to Expo and choose **Install**. An update is
 downloaded when the app opens, and shows the next time it opens. The Profile tab shows the version and the runtime.
 
@@ -84,10 +87,20 @@ the same commands with the same options, so use whichever suits you. Neither run
   again. It finishes the same version from the same code, even if `main` has moved on, and does not repeat the
   builds and updates that already worked. Do not install a build that has no GitHub Release.
 - **"... is unfinished and was started with ...":** an earlier release did not finish. `pnpm mobile:release` without
-  options finishes it. On GitHub, run the workflow with the options that the message names.
+  options finishes it. On GitHub, use **Re-run jobs** on the failed run, or run the workflow with the options that the
+  message names.
 - **The unfinished version can never work**, for example because its code does not build: a retry uses the same
   code, so a fix on `main` does not reach it. Remove the `release` part from `mobile-release.json`, commit that with
   the fix, push and release again. That version number is skipped.
+- **"... lost its hidden mobile-release comment":** someone replaced the notes of that GitHub Release. Nothing was sent
+  to Expo. Put the comments and the table back from a copy of the old notes. Without a copy:
+  1. Check on Expo that the builds and updates of that version are there. Keep its tag and GitHub Release.
+  2. On `main`, remove the `release` part from `mobile-release.json`, commit and push.
+  3. Add `--delivery runtime` to the next release of the same channel and platforms: the command no longer knows which
+     build those phones have.
+
+  That version can no longer be promoted: promote the next one. If it was already in production, add
+  `--delivery runtime` to that promotion too.
 - **"Another release is running":** wait for it. Only a killed run leaves its lock behind. Make sure that the run is
   over, then `git push origin --delete refs/mobile-release/lock` and run your command again.
 - **"GitHub refused the push to main":** either someone pushed meanwhile, so `git pull` and try again, or a rule

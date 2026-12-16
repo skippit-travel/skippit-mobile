@@ -377,7 +377,12 @@ async function deliver({ dir, channel, profile, plan, delivered, commit, tag }) 
     requireRuntime('build', platform, build.runtime?.version, plan[platform].runtime);
     results[platform].buildUrl = buildPage(build);
   }
-  if (stopped.length > 0) throw new Error(stopped.join('\n'));
+  if (stopped.length > 0) {
+    throw new Error(
+      `${stopped.join('\n')}\nRunning the same command again builds the same commit, without newer fixes from main. ` +
+        'If its code is broken, see how to give up a version in the mobile release docs.',
+    );
+  }
 
   const updateGroups = Object.fromEntries(
     platformsFor('update').map((platform) => [platform, delivered[platform]?.updateGroup]),
@@ -443,8 +448,13 @@ function findPending(state, releases) {
   if (!state.release) return null;
   const tag = `${settings.tagPrefix}${state.version}`;
   const { plan, ...intent } = state.release;
-  const isReleased = releases.some((release) => release.tag === tag && release.channels[intent.channel]);
-  return isReleased ? null : { tag, plan, intent };
+  const existing = releases.find((release) => release.tag === tag);
+  if (!existing) return { tag, plan, intent };
+  if (existing.channels[intent.channel]) return null;
+  throw new Error(
+    `The GitHub Release ${tag} lost its hidden mobile-release comment, so nothing was sent to Expo. ` +
+      'Restore it from a copy of the old notes, or see the mobile release docs.',
+  );
 }
 
 function findReleaseCommit(version) {
@@ -605,6 +615,8 @@ async function promote(options, tag = '') {
   const { main, tags } = fetchRemote();
   const commit = tags.get(tag);
   const releases = listReleases();
+  const mainState = JSON.parse(git('show', `${main}:${releasePath}`));
+  const pending = findPending(mainState, releases);
   const promoted = releases.find((candidate) => candidate.tag === tag);
   const tested = promoted?.channels.preview;
   if (!commit || !tested) throw new Error(`${tag} is not a finished preview release.`);
@@ -621,8 +633,6 @@ async function promote(options, tag = '') {
   if (blocking) {
     throw new Error(`Production already has ${blocking.tag}. To go back, roll back the update on Expo.`);
   }
-  const mainState = JSON.parse(git('show', `${main}:${releasePath}`));
-  const pending = findPending(mainState, releases);
   if (pending?.intent.channel === 'production') {
     throw new Error(`${pending.tag} is an unfinished production release. Finish it with mobile:release first.`);
   }
