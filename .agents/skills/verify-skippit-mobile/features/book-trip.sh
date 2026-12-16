@@ -2,6 +2,7 @@
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx src/hooks/use-search-results.ts
 # covers: /book/[product]/[id], /payments/bank
 # expects: booking a yacht lists the skippers free on the dates at its departure, with No skipper chosen first (skipper-picker.tsx: SkipperPicker) -> Choose a skipper
+# expects: the trip total stays next to the request action and opening the selected skipper’s profile keeps the quote on return (skipper-picker.tsx: SkipperPicker, book/[product]/[id].tsx: BookScreen) -> Choose a skipper
 # expects: choosing a skipper adds the skipper's price, the trip total of both and the paired explanation (book/[product]/[id].tsx: BookScreen) -> Choose a skipper
 # expects: the trip's prices come from one server quote of the yacht and the chosen skipper (book/[product]/[id].tsx: BookScreen) -> Choose a skipper, Price changes
 # expects: a trip quote with no answer keeps the chosen skipper with Request to book off, says so and offers Try again, which fetches the quote again, so a retry cannot book the yacht alone (book/[product]/[id].tsx: BookScreen, isRefused) -> Choose a skipper
@@ -43,7 +44,7 @@ ui.sh type 'desc=Password' "$PASSWORD"
 ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
 app.sh open "$link"
-ui.sh wait "text=$(money "$yacht_total")" > /dev/null
+ui.sh wait 'text=Trip total' "text=$(money "$yacht_total")" > /dev/null
 ui.sh scroll 'text=Add a skipper' > /dev/null
 ui.sh scroll "desc=$skipper_name" > /dev/null
 ui.sh wait 'text=These skippers sail from Olympic Marina and are free on your dates.' 'desc=No skipper' > /dev/null
@@ -52,15 +53,20 @@ fault.sh start GET /api/bookings/overview 503 GET /api/bookings/overview 503
 ui.sh tap "desc=$skipper_name"
 test "$(ui.sh checked "desc=$skipper_name")" = true
 test "$(ui.sh enabled 'desc=Request to book')" = false
-ui.sh scroll 'text=Something went wrong. Please try again.' 8 up > /dev/null
+ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/quote-failed.png"
 ui.sh tap 'text=Try again'
-ui.sh scroll 'text=Trip total' > /dev/null
+ui.sh wait 'text=Trip total' > /dev/null
 ui.sh wait "text=$(money $((yacht_total + skipper_total)))" 30 > /dev/null
 fault.sh log | tee "$EVIDENCE/quote-retry.log" | grep -q 'GET /api/bookings/overview.*skipper=.* -> 503'
 ui.sh scroll "desc=$skipper_name" > /dev/null
 test "$(ui.sh checked "desc=$skipper_name")" = true
+ui.sh scroll "text=Meet $skipper_name →" > /dev/null
 ui.sh shot "$EVIDENCE/trip-total.png"
+ui.sh tap "text=Meet $skipper_name →"
+ui.sh wait "text=$skipper_name" 'text=New member' > /dev/null
+adb shell input keyevent KEYCODE_BACK
+ui.sh wait 'text=Trip total' "text=$(money $((yacht_total + skipper_total)))" > /dev/null
 ui.sh scroll 'text=Your trip is confirmed once the charter company and the skipper both accept, within 24 hours.' > /dev/null
 
 step "Price changes" "The skipper raises their days by 20 €. Choosing No skipper and the skipper again fetches the trip's quote again, and the page shows the trip total going up before any request, with the skipper's new price in their row. The skipper raises them again: Request to book is refused, nothing is booked, and the page shows the next total."

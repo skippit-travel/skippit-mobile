@@ -40,9 +40,11 @@ export default function YachtProfile({ preview = false }: { preview?: boolean })
     { icon: CalendarCheck, label: t('yacht.check.in.time'), time: schedule?.checkInTime },
     { icon: Clock, label: t('yacht.check.out.time'), time: schedule?.checkOutTime },
   ];
+  const weekdays = (days?: string[]) =>
+    days?.length === 7 ? t('app.product.everyDay') : days?.map(day => t(`app.weekday.${day}`)).join(', ');
   const terms = [
-    { label: t('yacht.check.in.days'), value: schedule?.checkInDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
-    { label: t('yacht.check.out.days'), value: schedule?.checkOutDays?.map(day => t(`app.weekday.${day}`)).join(', ') },
+    { label: t('yacht.check.in.days'), value: weekdays(schedule?.checkInDays) },
+    { label: t('yacht.check.out.days'), value: weekdays(schedule?.checkOutDays) },
     {
       label: t('yacht.check.return'),
       value: schedule?.returnPoint && schedule.returnPoint.ref !== point.ref ? placeLabel(schedule.returnPoint) : undefined,

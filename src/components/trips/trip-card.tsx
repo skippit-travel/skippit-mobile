@@ -91,10 +91,10 @@ const TripCard = ({ booking }: { booking: BookingDef }) => {
 export default TripCard;
 
 const styles = StyleSheet.create({
-  card: { marginTop: space(5), borderWidth: 1, borderColor: colors.line, borderRadius: space(4), overflow: 'hidden' },
+  card: { marginTop: space(3), borderWidth: 1, borderColor: colors.line, borderRadius: space(4), overflow: 'hidden' },
   pressed: { opacity: 0.8 },
-  photo: { width: '100%', aspectRatio: 2 },
-  body: { padding: space(4), gap: space(2.5) },
+  photo: { width: '100%', aspectRatio: 2.3 },
+  body: { paddingHorizontal: space(4), paddingVertical: space(3), gap: space(1.5) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   flex: { flex: 1 },
   place: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, letterSpacing: -0.5 },
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   dates: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
   details: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
   total: { fontFamily: fonts.sansBold, fontSize: 17, color: colors.ink },
-  checkIn: { borderTopColor: colors.line, borderTopWidth: 1, paddingTop: space(3), marginTop: space(1) },
+  checkIn: { borderTopColor: colors.line, borderTopWidth: 1, paddingTop: space(2), marginTop: space(1) },
   actions: { flexDirection: 'row', gap: space(3), paddingHorizontal: space(4), paddingBottom: space(4) },
   open: {
     flex: 1,

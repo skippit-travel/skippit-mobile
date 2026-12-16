@@ -32,7 +32,7 @@ export const DatesPicker = ({ value, onApply, isDayDisabled, onDraftChange, chil
   ];
   return (
     <>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={[styles.body, !!children && styles.searchBody]}>
         {children}
         <View style={styles.summary}>
           {ends.map(end => (
@@ -71,6 +71,7 @@ export default DatesSheet;
 
 const styles = StyleSheet.create({
   body: { gap: space(5), padding: space(5) },
+  searchBody: { paddingVertical: space(2), gap: space(3) },
   summary: { flexDirection: 'row', borderWidth: 1, borderColor: colors.line, borderRadius: radius.control },
   end: { flex: 1, gap: space(0.5), paddingHorizontal: space(4), paddingVertical: space(3) },
   label: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.ink },

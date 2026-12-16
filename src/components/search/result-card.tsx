@@ -21,8 +21,9 @@ type Props = {
 
 const ResultCard = ({ product, photo, name, details, departures, offer, priceBasis, stay, onPress }: Props) => {
   const { t } = useI18n();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const skipper = product === 'SKIPPER';
+  const photoHeight = Math.min((width - space(10)) / (skipper ? 1.06 : 1.65), height * 0.39);
   const Placeholder = skipper ? CircleUser : Sailboat;
   const basis = t(`public.search.tile.basis.${priceBasis}`);
   const from = priceBasis !== 'TRIP' && t('public.search.tile.from');
@@ -35,7 +36,7 @@ const ResultCard = ({ product, photo, name, details, departures, offer, priceBas
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={[styles.photo, { aspectRatio: skipper ? 1.06 : 1.65, maxHeight: height * 0.4 }]}>
+      <View style={[styles.photo, { height: photoHeight }]}>
         <Placeholder size={58} color={colors.marine} strokeWidth={1.2} />
         {photo && <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
       </View>

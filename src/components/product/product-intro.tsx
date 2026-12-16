@@ -45,8 +45,8 @@ const styles = StyleSheet.create({
   type: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.marine, textTransform: 'uppercase', letterSpacing: 1.5 },
   place: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   location: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.muted },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space(2), marginTop: space(4) },
-  fact: { flexShrink: 1, gap: space(1.5) },
+  facts: { flexDirection: 'row', gap: space(2), marginTop: space(4) },
+  fact: { flex: 1, gap: space(1.5) },
   label: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.ink },
   description: { marginTop: space(3), fontFamily: fonts.sans, fontSize: 16, lineHeight: 26, color: colors.body },
 });

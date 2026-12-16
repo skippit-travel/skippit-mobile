@@ -45,6 +45,7 @@ ui.sh tap 'desc=Log in'
 ui.sh wait 'desc=Log out' > /dev/null
 app.sh open "$link"
 ui.sh wait 'text=Sat, 5 Jun 2027, 17:00' 'text=Sat, 12 Jun 2027, 09:00' 'text=Alimos Marina, Athens' > /dev/null
+ui.sh scroll 'text=Skippit fees' > /dev/null
 ui.sh wait 'text=7 days trip' "text=$(money "$(jq .quote.breakdown.listPrice "$EVIDENCE/overview.json")")" 'text=Transit log' "text=$(money 15000)" "text=$(money "$(jq .offer.commission "$EVIDENCE/overview.json")")" "text=$(money "$(jq .offer.vat "$EVIDENCE/overview.json")")" "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
 ui.sh gone 'text=Discount' > /dev/null
 ui.sh scroll 'text=Refundable security deposit' > /dev/null
@@ -56,6 +57,7 @@ nausys-stub.sh post discount/10 > /dev/null
 overview > "$EVIDENCE/discounted.json"
 app.sh restart
 app.sh open "$link"
+ui.sh scroll 'text=Skippit fees' > /dev/null
 ui.sh wait 'text=7 days trip' 'text=Discount' "text=-$(money "$(jq .quote.breakdown.discount "$EVIDENCE/discounted.json")")" "text=$(money "$(jq .offer.total "$EVIDENCE/discounted.json")")" > /dev/null
 ui.sh shot "$EVIDENCE/discount.png"
 nausys-stub.sh post discount/0 > /dev/null
@@ -63,6 +65,7 @@ nausys-stub.sh post discount/0 > /dev/null
 step "Terms changed" "The yacht's terms change after the booking step loaded, at the same price. Request to book answers 409 quote.changed; the alert says the terms of this trip were updated, the total stays the same, and no booking is stored."
 app.sh restart
 app.sh open "$link"
+ui.sh scroll 'text=Skippit fees' > /dev/null
 ui.sh wait 'text=7 days trip' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
 db.sh "update skp_yacht set terms_version = terms_version + 1 where id = $breeze" > /dev/null
 ui.sh tap 'desc=Request to book'

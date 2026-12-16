@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space(3),
     paddingHorizontal: space(4),
-    paddingVertical: space(3),
+    paddingVertical: space(2),
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },

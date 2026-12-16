@@ -4,7 +4,7 @@
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
 # expects: the profile shows the name, the departure marina with its parent places, the boat type, the charter type and the guests, cabins, berths and bathrooms (yacht-profile.tsx: YachtProfile) -> Open yacht
 # expects: equipment opens and closes by category (yacht-equipment.tsx: Group) -> Open yacht
-# expects: check-in and check-out show the departure's times in 12-hour form and its days by name (yacht-profile.tsx: YachtProfile, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
+# expects: check-in and check-out show the departure's times in 12-hour form and whether both allow every day (yacht-profile.tsx: YachtProfile, date.ts: formatTime, fact-list.tsx: FactList) -> Open yacht
 # expects: on Android without a Google Maps key the location of a departure with coordinates shows the marina name in place of the map (yacht-profile.tsx: YachtProfile, location-map.tsx: LocationMap) -> Open yacht
 # expects: with a Google Maps key Android shows the marina on a map (location-map.tsx: LocationMap) -> not driven: needs a Google Maps Android API key, which the run does not have
 # expects: iOS shows the marina on an Apple map (location-map.tsx: LocationMap) -> not driven: needs an iOS simulator, which this Linux box cannot run
@@ -64,7 +64,7 @@ ui.sh gone 'text=GPS' > /dev/null
 ui.sh tap 'desc=Navigation'
 ui.sh wait 'text=GPS' > /dev/null
 ui.sh scroll 'text=Check-in days' > /dev/null
-ui.sh wait 'text=Departure & return' 'text=Olympic Marina' 'text=5:00 pm' 'text=9:00 am' 'text=Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday' > /dev/null
+ui.sh wait 'text=Departure & return' 'text=Olympic Marina' 'text=5:00 pm' 'text=9:00 am' 'text=Every day@2' > /dev/null
 ui.sh shot "$EVIDENCE/map-fallback.png"
 ui.sh scroll 'text=Price for your dates' > /dev/null
 ui.sh scroll 'text=Total' > /dev/null

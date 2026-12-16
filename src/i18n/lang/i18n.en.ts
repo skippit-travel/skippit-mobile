@@ -582,6 +582,7 @@ const en = {
   'app.product.litres': '%{value} L',
   'app.product.skipper': 'Need a skipper?',
   'app.product.skipperHelp': 'Check for available skippers when you request to book.',
+  'app.product.everyDay': 'Every day',
   'app.product.schedule': 'Departure & return',
   'app.product.baths': '%{smart_count} bath |||| %{smart_count} baths',
   'app.product.not.found': 'We could not find this listing.',

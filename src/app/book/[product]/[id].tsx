@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Anchor, CalendarDays, Users } from 'lucide-react-native';
@@ -15,7 +15,7 @@ import ProductSummary from '@/components/booking/product-summary';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import TextField from '@/components/general/text-field';
-import { Heading, Paragraph, TextLink } from '@/components/general/typography';
+import { Paragraph, TextLink } from '@/components/general/typography';
 import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import { refreshAvailability } from '@/hooks/use-check-availability';
@@ -173,8 +173,8 @@ export default function BookScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <Stack.Screen options={{ title: t(`${texts}.title`), headerTitleStyle: styles.heading }} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Heading>{t(`${texts}.title`)}</Heading>
         {unavailable && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailability.not-available')}</Text>}
         {!unavailable && error && (
           <View style={styles.failedLoad}>
@@ -188,15 +188,15 @@ export default function BookScreen() {
             <View style={styles.itinerary}>
               <Text style={styles.kicker}>{t('BookRequest.details.title')}</Text>
               <ProductSummary product={overview.product} query={{ from, to, guests, departure }} disabled={sending} />
-              <View style={styles.row}>
+              <View style={[styles.row, styles.dates]}>
                 <CalendarDays size={18} color={colors.marine} />
                 <View style={styles.cell}>
                   <Text style={styles.caption}>{t('BookRequest.details.checkIn')}</Text>
-                  <Text style={styles.value}>{formatStayDay(overview.requestParams.from, overview.quote?.checkInTime)}</Text>
+                  <Text style={styles.day}>{formatStayDay(overview.requestParams.from, overview.quote?.checkInTime)}</Text>
                 </View>
                 <View style={styles.cell}>
                   <Text style={styles.caption}>{t('BookRequest.details.checkOut')}</Text>
-                  <Text style={styles.value}>{formatStayDay(overview.requestParams.to, overview.quote?.checkOutTime)}</Text>
+                  <Text style={styles.day}>{formatStayDay(overview.requestParams.to, overview.quote?.checkOutTime)}</Text>
                 </View>
               </View>
               <View style={styles.row}>
@@ -310,11 +310,14 @@ const styles = StyleSheet.create({
   loading: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(6), gap: space(2) },
+  heading: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
   kicker: { fontFamily: fonts.sansBold, fontSize: 15, letterSpacing: 0.4, color: colors.marine },
-  itinerary: { gap: space(4), paddingVertical: space(3) },
+  itinerary: { gap: space(3), paddingVertical: space(2) },
   row: { flexDirection: 'row', gap: space(2), alignItems: 'center' },
+  dates: { alignItems: 'flex-start' },
   cell: { flex: 1 },
   caption: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  day: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.ink },
   value: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(3) },
   submit: { flexGrow: 1, flexBasis: 172 },
