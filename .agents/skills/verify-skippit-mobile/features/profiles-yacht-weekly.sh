@@ -27,8 +27,8 @@ day() { echo "desc=$(date -d "$1" '+%A, %B %-d, %Y')"; }
 
 step "Saturday arrivals" "Open the yacht without dates and tap Add dates; in July 2027 the calendar refuses Friday 2, Sunday 4 and Wednesday 7 as arrivals and offers Saturday 3 and Saturday 10."
 app.sh open "yachts/$id"
-ui.sh scroll 'text=Add dates' 8 up > /dev/null
-ui.sh tap 'text=Add dates'
+ui.sh wait 'desc=Add dates' > /dev/null
+ui.sh tap 'desc=Add dates'
 ui.sh wait 'text=Choose your dates' > /dev/null
 for _ in $(seq 1 12); do
   ui.sh has "$(day 2027-07-03)" && break

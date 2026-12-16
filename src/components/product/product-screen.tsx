@@ -80,6 +80,7 @@ const ProductScreen = ({
   const guestCount = Number(guests) || 1;
   const chosen = skipper ? (departures.find(item => item.ref === wanted) ?? (departures.length === 1 ? departures[0] : undefined)) : point;
   const departure = chosen?.ref;
+  const needsDates = offer === undefined && !checking && !checkFailed;
   const choosesDeparture = skipper || points.length > 1;
 
   function openDates() {
@@ -104,8 +105,8 @@ const ProductScreen = ({
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        {header}
         <View style={styles.body}>
+          {header && <View style={styles.cover}>{header}</View>}
           {children}
           <ProductSection
             title={offer ? t('BusinessProfileCheckAvailability.price.title') : t('BusinessProfileCheckAvailability.add-dates')}
@@ -148,18 +149,20 @@ const ProductScreen = ({
         <View style={styles.barPrice}>
           {checking && <ActivityIndicator color={colors.primary} />}
           {checkFailed && <TextLink onPress={retryCheck}>{t('app.retry')}</TextLink>}
-          {offer === undefined && !checking && !checkFailed && (
-            <TextLink onPress={openDates}>{t('BusinessProfileCheckAvailabilityMobile.add-dates')}</TextLink>
-          )}
+          {needsDates && <Text style={styles.dates}>{t('BusinessProfileCheckAvailability.add-dates')}</Text>}
           {offer === null && <Text style={styles.unavailable}>{t('BusinessProfileCheckAvailabilityMobile.not-available')}</Text>}
           {offer && (
             <>
               <Text style={styles.total}>{formatCurrency(offer.total)}</Text>
-              {from && to && <Text style={styles.dates}>{`${shortDay(from)} – ${shortDay(to)}`}</Text>}
+              {from && to && <TextLink style={styles.dates} onPress={openDates}>{`${shortDay(from)} – ${shortDay(to)}`}</TextLink>}
             </>
           )}
         </View>
-        <Button label={t('BusinessProfileCheckAvailabilityMobile.request')} disabled={!offer} onPress={onBook} />
+        {needsDates ? (
+          <Button label={t('BusinessProfileCheckAvailabilityMobile.add-dates')} onPress={openDates} />
+        ) : (
+          <Button label={t('BusinessProfileCheckAvailabilityMobile.request')} disabled={!offer} onPress={onBook} />
+        )}
       </SafeAreaView>
       <DatesSheet
         visible={sheet === 'dates'}
@@ -204,6 +207,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingBottom: space(6) },
   body: { paddingHorizontal: space(5), paddingTop: space(5) },
+  cover: { marginBottom: space(5) },
   form: { overflow: 'hidden', borderWidth: 1, borderColor: colors.line, borderRadius: radius.control },
   row: { flexDirection: 'row' },
   divided: { borderBottomWidth: 1, borderBottomColor: colors.line },
@@ -223,6 +227,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   barPrice: { flex: 1 },
-  total: { fontFamily: fonts.sansBold, fontSize: 18, color: colors.ink },
+  total: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
   dates: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
 });

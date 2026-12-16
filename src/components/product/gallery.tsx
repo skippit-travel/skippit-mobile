@@ -8,7 +8,7 @@ import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
 import type ImageDef from '@/utils/shapes/image-def';
 
-type Props = { images: ImageDef[]; rounded?: boolean };
+type Props = { images: ImageDef[]; portrait?: boolean };
 
 type PhotoPagerProps = {
   images: ImageDef[];
@@ -105,40 +105,53 @@ const PhotoViewer = ({ images, start, onClose }: { images: ImageDef[]; start: nu
   );
 };
 
-const Gallery = ({ images, rounded }: Props) => {
+const Gallery = ({ images, portrait }: Props) => {
   const { t } = useI18n();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
   if (!images.length) return null;
+  const pair = portrait && images.length > 1;
+  const height = width * (portrait ? 0.87 : 0.66);
   return (
-    <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.gallery, rounded && styles.rounded]}>
-      {width > 0 && (
-        <PhotoPager
-          images={images}
-          width={width}
-          height={width * 0.75}
-          index={index}
-          onSelect={setIndex}
-          renderPhoto={(item, position) => (
+    <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.gallery}>
+      {pair ? (
+        <View style={styles.pair}>
+          {images.slice(0, 2).map((photo, position) => (
             <Pressable
+              key={photoKey(photo, position)}
               accessibilityRole="imagebutton"
               accessibilityLabel={t('gallery.open', { index: position + 1 })}
               onPress={() => setViewer(position)}
+              style={styles.tile}
             >
-              <Image
-                source={{ uri: item.large ?? item.original }}
-                style={{ width, height: width * 0.75 }}
-                resizeMethod="resize"
-                resizeMode="cover"
-              />
+              <Image source={{ uri: photo.large ?? photo.original }} style={StyleSheet.absoluteFill} resizeMethod="resize" />
             </Pressable>
-          )}
-        />
+          ))}
+        </View>
+      ) : (
+        width > 0 && (
+          <PhotoPager
+            images={images}
+            width={width}
+            height={height}
+            index={index}
+            onSelect={setIndex}
+            renderPhoto={(item, position) => (
+              <Pressable
+                accessibilityRole="imagebutton"
+                accessibilityLabel={t('gallery.open', { index: position + 1 })}
+                onPress={() => setViewer(position)}
+              >
+                <Image source={{ uri: item.large ?? item.original }} style={{ width, height }} resizeMethod="resize" resizeMode="cover" />
+              </Pressable>
+            )}
+          />
+        )
       )}
       {images.length > 1 && (
         <>
-          <Text style={styles.position}>{t('app.gallery.position', { index: index + 1, count: images.length })}</Text>
+          {!pair && <Text style={styles.position}>{t('app.gallery.position', { index: index + 1, count: images.length })}</Text>}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('gallery.show.all', { smart_count: images.length })}
@@ -146,7 +159,7 @@ const Gallery = ({ images, rounded }: Props) => {
             style={styles.showAll}
           >
             <Images size={16} color={colors.ink} />
-            <Text style={styles.showAllText}>{t('gallery.show.all', { smart_count: images.length })}</Text>
+            <Text style={styles.showAllText}>{t('app.product.photoCount', { smart_count: images.length })}</Text>
           </Pressable>
         </>
       )}
@@ -158,8 +171,9 @@ const Gallery = ({ images, rounded }: Props) => {
 export default Gallery;
 
 const styles = StyleSheet.create({
-  gallery: { overflow: 'hidden', backgroundColor: colors.tint },
-  rounded: { borderRadius: radius.panel },
+  gallery: { overflow: 'hidden', backgroundColor: colors.mist, borderRadius: radius.panel },
+  pair: { flexDirection: 'row', gap: space(2), backgroundColor: colors.white, aspectRatio: 1.55 },
+  tile: { flex: 1, backgroundColor: colors.mist },
   position: {
     position: 'absolute',
     left: space(3),
@@ -180,7 +194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space(2),
-    height: 36,
+    height: 44,
     paddingHorizontal: space(3),
     borderRadius: radius.control,
     borderWidth: 1,
