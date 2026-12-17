@@ -12,7 +12,10 @@ account.sh create "$user" user Verify Logout > /dev/null
 skipper.sh create verify-auth-logout-1 > /dev/null
 id=$(account.sh id "$user")
 newest() { db.sh "select token from skp_refresh_token where user_fk = $id order by expiration desc limit 1"; }
-cleanup() { fault.sh stop; }
+cleanup() {
+  fault.sh stop
+  skipper.sh delete verify-auth-logout-1 > /dev/null || true
+}
 
 log_in() {
   app.sh reset
@@ -33,6 +36,7 @@ ui.sh wait 'text=Log in to see your trips, messages and account.' 'desc=Log in' 
 ui.sh shot "$EVIDENCE/logged-out.png"
 wait_for 10 test "$(db.sh "select count(*) from skp_refresh_token where token = '$token'")" = 0
 ui.sh tap 'desc=Explore'
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh wait 'desc=Attica, Greece' > /dev/null
 test "$(fault.sh log | grep -c 'GET /api/search/crew')" = 0
