@@ -30,51 +30,211 @@ sales() { curl -fsS "$stub/sales" | jq --arg b "$booking" '[.[] | select(.orderI
 
 step "Token fails" "Log in and open the payment step while the client token fails once; Payments are unavailable shows, with no card form and no Pay now."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow token-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start GET /api/payments/braintree/client_token 500
 app.sh open "payments/bank?bookingId=$booking"
-ui.sh wait 'text=Payment' 'text=Payments are unavailable right now. Please try again later.' > /dev/null
-ui.sh gone 'desc=Pay now' > /dev/null
-ui.sh shot "$EVIDENCE/unavailable.png"
+maestro.sh flow token-fails-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Payment'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Payments are unavailable right now\\. Please try again later\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Pay now'
+    timeout: 20000
+- takeScreenshot: unavailable
+EOF
+mv "$VERIFY_DIR/unavailable.png" "$EVIDENCE/unavailable.png"
 
 step "Open payment" "Tap Try again; the Drop-in shows the card form with Cardholder Name, and Pay now with the secure note."
-ui.sh tap 'text=Try again'
-ui.sh wait 'id=cardholder-name' 'id=credit-card-number' 'id=expiration' 'id=cvv' 'text=Cardholder Name' 'desc=Pay now' 'text=Payments are processed securely by Braintree.' 30 > /dev/null
-test "$(ui.sh enabled 'desc=Pay now')" = true
-ui.sh shot "$EVIDENCE/drop-in.png"
+maestro.sh flow open-payment <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      id: 'cardholder-name'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'credit-card-number'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'expiration'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'cvv'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Cardholder Name'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Payments are processed securely by Braintree\\.'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+      enabled: true
+    timeout: 20000
+- takeScreenshot: drop-in
+EOF
+mv "$VERIFY_DIR/drop-in.png" "$EVIDENCE/drop-in.png"
 
 step "Incomplete card" "Tap Pay now with the card form empty; the Drop-in marks the fields, nothing reaches the backend or Braintree, and Pay now works again."
 fault.sh start
 cards=$(curl -fsS "$stub/cards" | jq length)
-ui.sh tap 'desc=Pay now'
-ui.sh wait 'text=Please fill out a card number.' > /dev/null
-wait_for 10 test "$(ui.sh enabled 'desc=Pay now')" = true
+maestro.sh flow incomplete-card <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'Please fill out a card number\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+      enabled: true
+    timeout: 10000
+EOF
 test "$(curl -fsS "$stub/cards" | jq length)" = "$cards"
 test "$(fault.sh log | grep -c checkout || true)" = 0
-ui.sh shot "$EVIDENCE/incomplete.png"
+maestro.sh flow incomplete-card-2 <<EOF
+- takeScreenshot: incomplete
+EOF
+mv "$VERIFY_DIR/incomplete.png" "$EVIDENCE/incomplete.png"
 
 step "Pay" "Pay with a good card while the backend answers late; Pay now is disabled and Back does nothing meanwhile, Request sent shows the booking and amount, and Braintree authorized the total once without charging it."
 card.sh 4111111111111111
 settles=$(curl -fsS "$stub/settles" | jq length)
 fault.sh start POST /api/payments/braintree/checkout +5
-ui.sh tap 'desc=Pay now'
-test "$(ui.sh enabled 'desc=Pay now')" = false
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'desc=Pay now' > /dev/null
-ui.sh wait 'text=Request sent' "text=#$booking" "text=€$total" 30 > /dev/null
-ui.sh shot "$EVIDENCE/request-sent.png"
+maestro.sh flow pay <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+      enabled: false
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request sent'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: '#$booking'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: '€$total'
+    timeout: 30000
+- takeScreenshot: request-sent
+EOF
+mv "$VERIFY_DIR/request-sent.png" "$EVIDENCE/request-sent.png"
 sales | tee "$EVIDENCE/sales.json" | jq -e --arg t "$total" 'length == 1 and .[0].amount == $t' > /dev/null
 test "$(curl -fsS "$stub/settles" | jq length)" = "$settles"
 test "$(db.sh "select payment_status || ' ' || (braintree_id is not null) from skp_booking where id = $booking")" = 'PAYMENT_PENDING true'
 
 step "View trip" "Tap View your trip; the trip opens, and back shows the Trips tab with the trip."
-ui.sh tap 'desc=View your trip'
-ui.sh wait "text=Booking #$booking" 'text=Pending approval' 'text=Pending payment' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait "desc=$name #$booking" > /dev/null
-test "$(ui.sh selected 'desc=Trips')" = true
+maestro.sh flow view-trip <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'View your trip'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending payment'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: '$name #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Trips'
+      selected: true
+    timeout: 20000
+EOF

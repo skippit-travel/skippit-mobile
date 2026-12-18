@@ -28,18 +28,71 @@ account.sh create "$client" user Verify Client > /dev/null
 
 step "Signed out" "Open Messages signed out; it asks to log in to see your messages."
 app.sh reset
-ui.sh tap 'desc=Messages'
-ui.sh wait 'text=Log in to see your messages.' 'desc=Log in' > /dev/null
-ui.sh shot "$EVIDENCE/signed-out.png"
+maestro.sh flow signed-out <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your messages\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+- takeScreenshot: signed-out
+EOF
+mv "$VERIFY_DIR/signed-out.png" "$EVIDENCE/signed-out.png"
 
 step "Log in from Messages" "Tap Log in and log in with an account that has no conversation; Messages says conversations start with a booking request."
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'text=No messages yet. Conversations start when a booking is requested.' > /dev/null
-test "$(ui.sh selected 'desc=Messages')" = true
-ui.sh shot "$EVIDENCE/empty.png"
+maestro.sh flow log-in-from-messages <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'No messages yet\\. Conversations start when a booking is requested\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Messages'
+      selected: true
+    timeout: 20000
+- takeScreenshot: empty
+EOF
+mv "$VERIFY_DIR/empty.png" "$EVIDENCE/empty.png"
 
 older=$(for n in $(seq 1 10); do
   id=$(conversation.sh create "$client" "$owner")
@@ -59,35 +112,156 @@ time=$(adb shell "date -d @$(date -d "$(jq -er .lastMessage.insertedAt <<< "$tea
 
 step "Pull to refresh" "Pull Messages down after a booking started a conversation; it comes first, marked Unread, with the owner's name, the reply, its time and the booked dates."
 fault.sh start
-ui.sh swipe 'text=No messages yet. Conversations start when a booking is requested.' down
-ui.sh wait "desc=$name, Unread" 'text=See you on board' "text=$time" "text=$dates" > /dev/null
-ui.sh shot "$EVIDENCE/unread.png"
+maestro.sh flow pull-to-refresh <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'No messages yet\\. Conversations start when a booking is requested\\.'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'No messages yet\\. Conversations start when a booking is requested\\.'
+    direction: DOWN
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      text: '$name, Unread'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'See you on board'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$time'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$dates'
+    timeout: 20000
+- takeScreenshot: unread
+EOF
+mv "$VERIFY_DIR/unread.png" "$EVIDENCE/unread.png"
 ui.sh dump "$EVIDENCE/list.xml"
 test "$(grep -o 'text="See you on board"\|text="Conversation 10, message 1"' "$EVIDENCE/list.xml" | head -1)" = 'text="See you on board"'
 api.sh --as "$client" GET '/api/conversations?page=0' | jq -e --argjson id "$conversation" '.content[0].id == $id and .content[0].lastMessage.status == "SENT"' > /dev/null
 
 step "Open and come back" "Open the unread card and go back; the card is no longer Unread and the owner's reply is stored as READ."
-ui.sh tap "desc=$name, Unread"
-ui.sh wait 'text=See you on board' 'text=Hello from the client' 'desc=Write a message' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait "desc=$name" 'text=See you on board' > /dev/null
+maestro.sh flow open-and-come-back <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$name, Unread'
+- extendedWaitUntil:
+    visible:
+      text: 'See you on board'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Hello from the client'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'See you on board'
+    timeout: 20000
+EOF
 test "$(db.sh "select status from msg_message where conversation_fk = $conversation order by inserted_at desc limit 1")" = READ
-ui.sh shot "$EVIDENCE/read.png"
+maestro.sh flow open-and-come-back-2 <<EOF
+- takeScreenshot: read
+EOF
+mv "$VERIFY_DIR/read.png" "$EVIDENCE/read.png"
 
 step "Last message mine" "Send a reply from the chat and go back; the card shows the reply and is not marked Unread."
-ui.sh tap "desc=$name"
-ui.sh type 'desc=Write a message' 'Thanks, see you'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Sent' > /dev/null
-ui.sh hide-keyboard
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait "desc=$name" 'text=Thanks, see you' > /dev/null
-ui.sh shot "$EVIDENCE/mine.png"
+maestro.sh flow last-message-mine <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$name'
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Thanks, see you'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Thanks, see you'
+    timeout: 20000
+- takeScreenshot: mine
+EOF
+mv "$VERIFY_DIR/mine.png" "$EVIDENCE/mine.png"
 
 step "Next page" "Fling to the end of the list; the eleventh, oldest conversation came with the second page and no third page was asked for."
-ui.sh fling 4
-ui.sh scroll 'text=Conversation 1, message 1' 4
+maestro.sh flow next-page <<EOF
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Conversation 1, message 1'
+    direction: DOWN
+    timeout: 20000
+EOF
 fault.sh log > "$EVIDENCE/requests.txt"
 grep -q 'GET /api/conversations?page=1' "$EVIDENCE/requests.txt"
 test "$(grep -c 'GET /api/conversations?page=2' "$EVIDENCE/requests.txt")" = 0
-ui.sh shot "$EVIDENCE/next-page.png"
+maestro.sh flow next-page-2 <<EOF
+- takeScreenshot: next-page
+EOF
+mv "$VERIFY_DIR/next-page.png" "$EVIDENCE/next-page.png"

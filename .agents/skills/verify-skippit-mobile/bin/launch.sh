@@ -5,7 +5,8 @@
 #    own checkout), which every environment of the run shares, and the backend's local stack from it: `local-stack/stack up --app --stubs --name <run id>`
 #    (Spring, PostgreSQL, MinIO, Mailpit and the fakes of every outside API). A second up runs `stack up` again, which
 #    keeps what did not change.
-# 3. The box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
+# 3. The run's own ADB server (adb -P <spare port> server nodaemon, marked, port in $RUN/adb-port; never the default server, which would
+#    also take a phone someone connects) and the box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
 #    and 4 GB (the AVD's 2 cores and 2 GB starve the app); autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
 #    (the app's dev command with VERIFY_APP=dev; with VERIFY_APP=build it serves the production bundle, `--no-dev --minify`, as a release does).
@@ -52,12 +53,19 @@ source "$RUN/stack.env"
 [[ -n ${LOCAL_STACK_PROJECT:-} ]] || { echo "launch: stack env names no LOCAL_STACK_PROJECT" >&2; exit 1; }
 echo "$LOCAL_STACK_PROJECT" > "$RUN/backend-project"
 
+if ! alive "$RUN/adb.pid"; then
+  adb_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  echo "launch: starting the run's ADB server on port $adb_port"
+  (exec env "$MARKER=$VERIFY_RUN_ID" setsid "$VERIFY_SKILL/bin/detach" adb -P "$adb_port" server nodaemon > "$LOGS/adb.log" 2>&1 < /dev/null &
+    echo "$! $(proc_start $!)" > "$RUN/adb.pid")
+  echo "$adb_port" > "$RUN/adb-port"
+fi
+export ANDROID_ADB_SERVER_PORT=$(cat "$RUN/adb-port")
+until (exec 3<> "/dev/tcp/127.0.0.1/$ANDROID_ADB_SERVER_PORT") 2> /dev/null; do
+  alive "$RUN/adb.pid" || { echo "launch: the run's ADB server exited:" >&2; cat "$LOGS/adb.log" >&2; exit 1; }
+  sleep 0.5
+done
 if ! alive "$RUN/emulator.pid"; then
-  world_pgrep -x adb > /dev/null || touch "$VERIFY_SKILL/.cache/adb-server"
-  if adb devices 2> /dev/null | grep -q "^$DEVICE"; then
-    echo "launch: $DEVICE is running, but this run did not start it; stop it with 'adb emu kill' if it is yours, then run up again" >&2
-    exit 1
-  fi
   echo "launch: starting the emulator"
   setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
     -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null

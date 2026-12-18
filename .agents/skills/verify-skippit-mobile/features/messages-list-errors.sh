@@ -23,17 +23,68 @@ account.sh create "$owner" business Verify Owner > /dev/null
 
 step "List load fails" "Log in and open Messages while the conversations fail to load once; the failure shows, and Try again shows the empty list."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow list-load-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start GET /api/conversations 500
-ui.sh tap 'desc=Messages'
+maestro.sh flow list-load-fails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Messages'
+EOF
 ui.sh wait "$failed" 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/load-failed.png"
-ui.sh tap 'text=Try again'
+maestro.sh flow list-load-fails-3 <<EOF
+- takeScreenshot: load-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+EOF
+mv "$VERIFY_DIR/load-failed.png" "$EVIDENCE/load-failed.png"
 ui.sh wait "$empty" > /dev/null
 ui.sh gone "$failed" > /dev/null
 
@@ -41,8 +92,18 @@ step "Empty refresh fails" "Pull the empty list down while the conversations fai
 fault.sh start GET /api/conversations 500
 ui.sh swipe "$empty" down
 ui.sh wait "$failed" 'text=Try again' "$empty" > /dev/null
-ui.sh shot "$EVIDENCE/empty-refresh-failed.png"
-ui.sh tap 'text=Try again'
+maestro.sh flow empty-refresh-fails <<EOF
+- takeScreenshot: empty-refresh-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+EOF
+mv "$VERIFY_DIR/empty-refresh-failed.png" "$EVIDENCE/empty-refresh-failed.png"
 ui.sh gone "$failed" > /dev/null
 
 conversations=$(for n in $(seq 1 11); do
@@ -54,21 +115,108 @@ done)
 step "Next page fails" "With eleven conversations started, pull the list down while the second page fails once; the failure shows at the end of the list, and Try again shows the oldest conversation."
 fault.sh start GET '/api/conversations?page=1' 500
 ui.sh swipe "$empty" down
-ui.sh wait 'text=Conversation 11, message 1' > /dev/null
-ui.sh fling 4
-ui.sh scroll 'text=Try again' 4
+maestro.sh flow next-page-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Conversation 11, message 1'
+    timeout: 20000
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Try again'
+    direction: DOWN
+    timeout: 20000
+EOF
 ui.sh wait "$failed" > /dev/null
-ui.sh shot "$EVIDENCE/page-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh scroll 'text=Conversation 1, message 1' 4
+maestro.sh flow next-page-fails-2 <<EOF
+- takeScreenshot: page-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- scrollUntilVisible:
+    element:
+      text: 'Conversation 1, message 1'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/page-failed.png" "$EVIDENCE/page-failed.png"
 ui.sh gone "$failed" > /dev/null
 
 step "List refresh fails" "Back at the top, pull down while the first page fails once; the conversations stay with the failure above them, and Try again removes it."
-ui.sh scroll 'text=Conversation 11, message 1' 6 up
+maestro.sh flow list-refresh-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Conversation 11, message 1'
+    direction: UP
+    timeout: 20000
+EOF
 fault.sh start GET '/api/conversations?page=0' 500
-ui.sh swipe 'text=Conversation 11, message 1' down
+maestro.sh flow list-refresh-fails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'Conversation 11, message 1'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'Conversation 11, message 1'
+    direction: DOWN
+    duration: 400
+EOF
 ui.sh wait "$failed" 'text=Try again' 'text=Conversation 11, message 1' > /dev/null
-ui.sh shot "$EVIDENCE/refresh-failed.png"
-ui.sh tap 'text=Try again'
+maestro.sh flow list-refresh-fails-3 <<EOF
+- takeScreenshot: refresh-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+EOF
+mv "$VERIFY_DIR/refresh-failed.png" "$EVIDENCE/refresh-failed.png"
 ui.sh gone "$failed" > /dev/null
-ui.sh wait 'text=Conversation 11, message 1' > /dev/null
+maestro.sh flow list-refresh-fails-4 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Conversation 11, message 1'
+    timeout: 20000
+EOF

@@ -30,28 +30,127 @@ link="book/yachts/$yacht?from=$from&to=$to&guests=4&departure=${marina/:/%3A}"
 
 step "Refused" "Choose a skipper; their days are taken before Request to book, which is refused: the error shows, nothing is booked, No skipper is chosen again, and only the other skipper is offered."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow refused <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "$link"
-ui.sh scroll 'text=Add a skipper' > /dev/null
-ui.sh scroll "desc=$taken_name" > /dev/null
-ui.sh wait "desc=$free_name" > /dev/null
-ui.sh tap "desc=$taken_name"
-test "$(ui.sh checked "desc=$taken_name")" = true
+maestro.sh flow refused-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Add a skipper'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$taken_name'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$free_name'
+    timeout: 20000
+- tapOn:
+    text: '$taken_name'
+- extendedWaitUntil:
+    visible:
+      text: '$taken_name'
+      checked: true
+    timeout: 20000
+EOF
 db.sh "delete from skp_availability_date where availability_fk = (select id from skp_availability where product_fk = $taken)" > /dev/null
 fault.sh start
-ui.sh scroll 'desc=Request to book' > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh scroll 'text=We could not send your booking request. Please try again.' > /dev/null
+maestro.sh flow refused-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Request to book'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: 'We could not send your booking request\\. Please try again\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
 fault.sh log | tee "$EVIDENCE/requests.log" | grep -q 'POST /api/bookings/trips -> 4'
 test "$(db.sh "select count(*) from ($mine) b")" = 0
-ui.sh scroll 'desc=No skipper' 8 up > /dev/null
-test "$(ui.sh checked 'desc=No skipper')" = true
-ui.sh wait "desc=$free_name" > /dev/null
-ui.sh gone "desc=$taken_name" 5
+maestro.sh flow refused-4 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'No skipper'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'No skipper'
+      checked: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$free_name'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$taken_name'
+    timeout: 5000
+EOF
 test "$(fault.sh log | grep -c "GET /api/product/yachts/$yacht/skippers?.* -> 200")" -ge 1
-ui.sh shot "$EVIDENCE/refused.png"
+maestro.sh flow refused-5 <<EOF
+- takeScreenshot: refused
+EOF
+mv "$VERIFY_DIR/refused.png" "$EVIDENCE/refused.png"

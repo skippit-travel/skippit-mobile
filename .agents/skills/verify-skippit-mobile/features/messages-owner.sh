@@ -33,33 +33,158 @@ reply_from_owner() {
 
 step "Owner's list" "Log in as the owner and open Messages; the card shows the guest's initial, name and message, marked Unread."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
-ui.sh tap 'desc=Messages'
-ui.sh wait "desc=$name, Unread" "text=${name:0:1}" 'text=Do you have life jackets?' 'text~=^[0-9]{2} - [0-9]{2} [A-Z][a-z]{2}, [0-9]{4}$' > /dev/null
-ui.sh shot "$EVIDENCE/owner-list.png"
+maestro.sh flow owner-s-list <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: '$name, Unread'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '${name:0:1}'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Do you have life jackets\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '^[0-9]{2} - [0-9]{2} [A-Z][a-z]{2}, [0-9]{4}\$'
+    timeout: 20000
+- takeScreenshot: owner-list
+EOF
+mv "$VERIFY_DIR/owner-list.png" "$EVIDENCE/owner-list.png"
 
 step "Owner's chat" "Open the conversation and reply; the header names the guest, the guest's message shows with their initial, and the reply is stored as the owner's."
-ui.sh tap "desc=$name, Unread"
-ui.sh wait "text=$name" 'text=Do you have life jackets?' "text=${name:0:1}" > /dev/null
-ui.sh type 'desc=Write a message' 'Yes, for everyone'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Yes, for everyone' 'text=Sent' > /dev/null
+maestro.sh flow owner-s-chat <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$name, Unread'
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Do you have life jackets\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '${name:0:1}'
+    timeout: 20000
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Yes, for everyone'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Yes, for everyone'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+EOF
 wait_for 10 reply_from_owner
-ui.sh shot "$EVIDENCE/owner-chat.png"
+maestro.sh flow owner-s-chat-2 <<EOF
+- takeScreenshot: owner-chat
+EOF
+mv "$VERIFY_DIR/owner-chat.png" "$EVIDENCE/owner-chat.png"
 
 step "Back to a scrolled-back chat" "Scroll back, open another screen over the chat and come back, then the guest writes; the chat is still scrolled back and New messages shows."
-ui.sh scroll 'text=Earlier question 1' 8 up
+maestro.sh flow back-to-a-scrolled-back-chat <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Earlier question 1'
+    direction: UP
+    timeout: 20000
+EOF
 app.sh open settings/password
-ui.sh wait 'desc=Current password' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Earlier question 1' > /dev/null
+maestro.sh flow back-to-a-scrolled-back-chat-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Current password'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier question 1'
+    timeout: 20000
+EOF
 chat.mjs "$client" "$conversation" "One more question" > /dev/null
-ui.sh wait 'desc=New messages' > /dev/null
-ui.sh shot "$EVIDENCE/new-messages-after-return.png"
-ui.sh tap 'desc=New messages'
-ui.sh wait 'text=One more question' > /dev/null
+maestro.sh flow back-to-a-scrolled-back-chat-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'New messages'
+    timeout: 20000
+- takeScreenshot: new-messages-after-return
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'New messages'
+- extendedWaitUntil:
+    visible:
+      text: 'One more question'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/new-messages-after-return.png" "$EVIDENCE/new-messages-after-return.png"

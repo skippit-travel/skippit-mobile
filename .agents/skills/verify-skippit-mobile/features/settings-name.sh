@@ -16,35 +16,160 @@ cleanup() { fault.sh stop; }
 
 step "Refuse bad names" "Log in and open Name; it shows Verify Before. An empty first name and a one-letter last name say why they are refused."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Personal & Security'
-ui.sh tap 'desc~=^Name,'
-ui.sh wait 'desc=First name' > /dev/null
+maestro.sh flow refuse-bad-names <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Personal & Security'
+- tapOn:
+    text: '^Name,.*'
+- extendedWaitUntil:
+    visible:
+      text: 'First name'
+    timeout: 20000
+EOF
 test "$(ui.sh text 'desc=First name')|$(ui.sh text 'desc=Last name')" = 'Verify|Before'
-ui.sh type 'desc=First name' ' '
-ui.sh type 'desc=Last name' B
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Enter your first name' 'text=Use at least 2 characters' > /dev/null
-ui.sh shot "$EVIDENCE/bad-names.png"
+maestro.sh flow refuse-bad-names-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'First name'
+- eraseText: 50
+- inputText: ' '
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Last name'
+- eraseText: 50
+- inputText: 'B'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Enter your first name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Use at least 2 characters'
+    timeout: 20000
+- takeScreenshot: bad-names
+EOF
+mv "$VERIFY_DIR/bad-names.png" "$EVIDENCE/bad-names.png"
 test "$(stored)" = 'Verify|Before'
 
 step "Show failure" "Save a valid name while the backend answers 500; Your change could not be saved shows."
 fault.sh start PUT /api/settings/personal/name 500
-ui.sh type 'desc=First name' ' Changed '
-ui.sh type 'desc=Last name' After
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Your change could not be saved. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
+maestro.sh flow show-failure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'First name'
+- eraseText: 50
+- inputText: ' Changed '
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Last name'
+- eraseText: 50
+- inputText: 'After'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Your change could not be saved\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: failed
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
 fault.sh stop
 
 step "Change name" "Save again; Personal & Security and Profile show Changed After."
-ui.sh tap 'desc=Save'
-ui.sh wait 'desc=Name, Changed After' > /dev/null
+maestro.sh flow change-name <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Changed After'
+    timeout: 20000
+EOF
 test "$(stored)" = 'Changed|After'
-ui.sh shot "$EVIDENCE/changed.png"
-ui.sh tap 'desc=Navigate up'
-ui.sh wait 'text=Changed After' > /dev/null
+maestro.sh flow change-name-2 <<EOF
+- takeScreenshot: changed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Navigate up'
+- extendedWaitUntil:
+    visible:
+      text: 'Changed After'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/changed.png" "$EVIDENCE/changed.png"

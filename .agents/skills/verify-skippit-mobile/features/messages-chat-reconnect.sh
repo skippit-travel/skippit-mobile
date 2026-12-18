@@ -30,22 +30,71 @@ newest_is() {
 
 step "Lost connection" "In the open chat, cut the connection while the first reconnect is refused, and let the owner write meanwhile; the chat reconnects on its own and shows the owner's message."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow lost-connection <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Welcome aboard 1' 'desc=Write a message' > /dev/null
+maestro.sh flow lost-connection-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Welcome aboard 1'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 wait_for 10 newest_is "Welcome aboard 1|$owner"
 fault.sh start GET /chat/native 503
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
 chat.mjs "$owner" "$conversation" "Written while you were away" > /dev/null
-ui.sh wait 'text=Written while you were away' > /dev/null
+maestro.sh flow lost-connection-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Written while you were away'
+    timeout: 20000
+EOF
 test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> 503|GET /chat/native -> websocket opened'
-ui.sh shot "$EVIDENCE/reconnected.png"
+maestro.sh flow lost-connection-4 <<EOF
+- takeScreenshot: reconnected
+EOF
+mv "$VERIFY_DIR/reconnected.png" "$EVIDENCE/reconnected.png"
 
 step "Background and back" "Send the app to the background, let the owner write, and bring it back; the chat closed its connection meanwhile and shows the owner's message."
 fault.sh start
@@ -53,7 +102,12 @@ adb shell input keyevent KEYCODE_HOME
 wait_for 10 logged 'GET /chat/native -> websocket closed'
 chat.mjs "$owner" "$conversation" "Written while in the background" > /dev/null
 adb shell monkey -p gr.skippit.app -c android.intent.category.LAUNCHER 1 > /dev/null
-ui.sh wait 'text=Written while in the background' > /dev/null
+maestro.sh flow background-and-back <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Written while in the background'
+    timeout: 20000
+EOF
 test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> websocket opened'
 
 step "Expired session" "Move the clock past the access token's expiry and cut the connection; the chat refreshes the token before it reconnects."
@@ -63,7 +117,12 @@ fault.sh cut
 wait_for 20 logged 'GET /chat/native -> websocket opened'
 test "$(chat_events | cut -d '|' -f 1-3)" = 'GET /chat/native -> websocket closed|POST /authentication/refresh -> 200|GET /chat/native -> websocket opened'
 chat.mjs "$owner" "$conversation" "After the refresh" > /dev/null
-ui.sh wait 'text=After the refresh' > /dev/null
+maestro.sh flow expired-session <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'After the refresh'
+    timeout: 20000
+EOF
 clock.sh reset
 
 step "Refused token" "Cut the connection while the next connect is refused for its token; the chat refreshes the token and reconnects."
@@ -72,5 +131,11 @@ fault.sh cut
 wait_for 20 logged 'GET /chat/native -> websocket opened'
 test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> STOMP ERROR|POST /authentication/refresh -> 200|GET /chat/native -> websocket opened'
 chat.mjs "$owner" "$conversation" "After the refused token" > /dev/null
-ui.sh wait 'text=After the refused token' > /dev/null
-ui.sh shot "$EVIDENCE/after-refused.png"
+maestro.sh flow refused-token <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'After the refused token'
+    timeout: 20000
+- takeScreenshot: after-refused
+EOF
+mv "$VERIFY_DIR/after-refused.png" "$EVIDENCE/after-refused.png"

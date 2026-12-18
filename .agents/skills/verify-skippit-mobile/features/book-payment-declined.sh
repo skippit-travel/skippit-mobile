@@ -23,28 +23,110 @@ paid() { db.sh "select payment_status || ' ' || (braintree_id is not null) from 
 
 step "Declined" "Log in, open the payment step and pay with the card Braintree declines; the decline shows, the card form is empty again and the booking stays unpaid."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow declined <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "payments/bank?bookingId=$booking"
 card.sh 4000111111111115
-ui.sh tap 'desc=Pay now'
-ui.sh wait 'text=The payment didn’t go through. Check your card details and try again.' 30 > /dev/null
-wait_for 10 test "$(ui.sh enabled 'desc=Pay now')" = true
-ui.sh gone 'text=Ann Lee' > /dev/null
-ui.sh shot "$EVIDENCE/declined.png"
+maestro.sh flow declined-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'The payment didn’t go through\\. Check your card details and try again\\.'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+      enabled: true
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Ann Lee'
+    timeout: 20000
+- takeScreenshot: declined
+EOF
+mv "$VERIFY_DIR/declined.png" "$EVIDENCE/declined.png"
 test "$(paid)" = 'PAYMENT_PENDING false'
 
 step "Pay after decline" "Pay the same booking with a good card while the booking fails to load once; Request sent offers Try again, which shows the booking, and Braintree authorized it."
 card.sh 4111111111111111
 fault.sh start GET "/api/bookings/$booking" 500
-ui.sh tap 'desc=Pay now'
-ui.sh wait 'text=Something went wrong. Please try again.' 30 > /dev/null
+maestro.sh flow pay-after-decline <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 30000
+EOF
 test "$(paid)" = 'PAYMENT_PENDING true'
-ui.sh shot "$EVIDENCE/success-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Request sent' "text=#$booking" > /dev/null
-ui.sh shot "$EVIDENCE/paid.png"
+maestro.sh flow pay-after-decline-2 <<EOF
+- takeScreenshot: success-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Request sent'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '#$booking'
+    timeout: 20000
+- takeScreenshot: paid
+EOF
+mv "$VERIFY_DIR/success-failed.png" "$EVIDENCE/success-failed.png"
+mv "$VERIFY_DIR/paid.png" "$EVIDENCE/paid.png"

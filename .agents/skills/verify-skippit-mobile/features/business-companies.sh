@@ -6,62 +6,206 @@
 # expects: an empty form says what each required field needs and saves nothing (company-editor.tsx: missingFields) -> Refuse an empty company
 # expects: a message goes once its field is filled; when the company cannot be saved, the form says so and stays open (company-editor.tsx: onSave) -> Add a company
 # expects: saving stores every field and returns to the list, which shows the company (company-editor.tsx: onSave) -> Add a company
-# deadline: 240
+# deadline: 420
 
 owner=verify-companies-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Companies > /dev/null
 cleanup() { fault.sh stop; }
 companies() { api.sh --as "$owner" GET /api/companies; }
-field() { ui.sh scroll "desc=$1" > /dev/null; ui.sh type "desc=$1" "$2"; }
+field() {
+  printf '%s' "- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$1'
+    direction: ${3:-DOWN}
+    timeout: 20000
+- tapOn:
+    text: '$1'
+    index: 1
+- eraseText: 50
+- inputText: '$2'
+"
+}
 
 step "Refuse an empty company" "Log in, open Companies from the business side's Settings and save an empty company; every required field says what it needs, and nothing is stored."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Dashboard' > /dev/null
-ui.sh tap 'desc=Dashboard'
-ui.sh tap 'desc=Settings'
-ui.sh tap 'desc~=^Companies,'
-ui.sh wait 'text=No companies yet.' > /dev/null
-ui.sh shot "$EVIDENCE/empty.png"
-ui.sh tap 'desc=Add company'
-ui.sh scroll 'desc=Save' 12 > /dev/null
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Enter the VAT country code' 'text=Enter the VAT number' 'text=Enter the director’s name' > /dev/null
-ui.sh shot "$EVIDENCE/empty-form-end.png"
+maestro.sh flow refuse-an-empty-company <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- tapOn:
+    text: 'Dashboard'
+- tapOn:
+    text: 'Settings'
+- tapOn:
+    text: '^Companies,.*'
+- extendedWaitUntil:
+    visible:
+      text: 'No companies yet\\.'
+    timeout: 20000
+- takeScreenshot: empty
+- tapOn:
+    text: 'Add company'
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Enter the VAT country code'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Enter the VAT number'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Enter the director’s name'
+    timeout: 20000
+- takeScreenshot: empty-form-end
+EOF
+mv "$VERIFY_DIR/empty.png" "$EVIDENCE/empty.png"
+mv "$VERIFY_DIR/empty-form-end.png" "$EVIDENCE/empty-form-end.png"
+errors=
 for error in 'Enter an email address' 'Phone is required' 'Company address is required' 'Enter the postcode' 'Enter the city' 'Choose a country' 'Enter the brand name' 'Enter the registered name'; do
-  ui.sh scroll "text=$error" 8 up > /dev/null
+  errors+="- scrollUntilVisible:
+    element:
+      text: '$error'
+    direction: UP
+    timeout: 20000
+"
 done
-ui.sh shot "$EVIDENCE/empty-form.png"
+maestro.sh flow refuse-an-empty-company-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+$errors- takeScreenshot: empty-form
+EOF
+mv "$VERIFY_DIR/empty-form.png" "$EVIDENCE/empty-form.png"
 test "$(companies | jq length)" = 0
 
 step "Add a company" "Fill the form and save it while the backend fails, then again; the form says the company could not be saved, then the list shows it with every field stored."
-field 'Registered name' 'Aegean Sailing Ltd'
-ui.sh gone 'text=Enter the registered name' > /dev/null
-field 'Brand name' 'Aegean Sailing'
-ui.sh scroll 'desc=Country, Select a country' > /dev/null
-ui.sh tap 'desc=Country, Select a country'
-ui.sh tap 'desc=Greece'
-field City Athens
-field 'Zip code' 10431
-field 'Main address' '1 Harbour Street'
-field Phone 6912345678
-field Email office@example.com
-field Website example.com
-field 'VAT code' EL
-field 'VAT number' 123456789
-field 'Director name' 'Nikos Sailor'
+maestro.sh flow add-a-company <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+$(field 'Registered name' 'Aegean Sailing Ltd' UP)
+- extendedWaitUntil:
+    notVisible:
+      text: 'Enter the registered name'
+    timeout: 20000
+$(field 'Brand name' 'Aegean Sailing')
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Country, Select a country'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Country, Select a country'
+- tapOn:
+    text: 'Greece'
+$(field City Athens)
+$(field 'Zip code' 10431)
+$(field 'Main address' '1 Harbour Street')
+$(field Phone 6912345678)
+$(field Email office@example.com)
+$(field Website example.com)
+$(field 'VAT code' EL)
+$(field 'VAT number' 123456789)
+$(field 'Director name' 'Nikos Sailor')
+EOF
 fault.sh start POST /api/companies 500
-ui.sh scroll 'desc=Save' > /dev/null
-ui.sh tap 'desc=Save'
-ui.sh scroll 'text=The company could not be saved. Check the details and try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
-ui.sh scroll 'desc=Save' > /dev/null
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Companies' 'desc=Aegean Sailing Ltd' > /dev/null
-ui.sh shot "$EVIDENCE/added.png"
+maestro.sh flow add-a-company-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Save'
+- scrollUntilVisible:
+    element:
+      text: 'The company could not be saved\\. Check the details and try again\\.'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: failed
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Companies'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Aegean Sailing Ltd'
+    timeout: 20000
+- takeScreenshot: added
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
+mv "$VERIFY_DIR/added.png" "$EVIDENCE/added.png"
 companies | tee "$EVIDENCE/companies.json" | jq -e '.[0] | [.status, .registeredName, .brandName, .country.name, .city, .zip, .address, .phone.rawValue, .email, .website, .vatCode, .vatNumber, .directorName]
   == ["ACTIVE", "Aegean Sailing Ltd", "Aegean Sailing", "Greece", "Athens", "10431", "1 Harbour Street", "6912345678", "office@example.com", "example.com", "EL", "123456789", "Nikos Sailor"]' > /dev/null

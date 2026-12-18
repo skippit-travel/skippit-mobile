@@ -12,24 +12,98 @@ cleanup() { fault.sh stop; }
 
 step "Lose the new access" "Log in and choose Become a skipper while the token refresh fails; the listing is made, but Profile says it could not be created and still offers it."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Become a skipper' > /dev/null
+maestro.sh flow lose-the-new-access <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Become a skipper'
+    timeout: 20000
+EOF
 fault.sh start POST /authentication/refresh 500
-ui.sh tap 'desc=Become a skipper'
+maestro.sh flow lose-the-new-access-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Become a skipper'
+EOF
 wait_for 20 logged 'POST /authentication/refresh -> 500'
-ui.sh wait 'desc=Become a skipper' 'text=Your listing could not be created. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
+maestro.sh flow lose-the-new-access-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Become a skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Your listing could not be created\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: failed
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
 fault.sh stop
 
 step "Try again" "Choose it again; Dashboard takes its place, and its Listings tab shows the draft."
-ui.sh tap 'desc=Become a skipper'
-ui.sh wait 'desc=Dashboard' > /dev/null
-ui.sh shot "$EVIDENCE/profile.png"
-ui.sh tap 'desc=Dashboard'
-ui.sh tap 'desc=Listings'
-ui.sh wait 'text=Verify Retry' 'text=Draft' > /dev/null
-ui.sh shot "$EVIDENCE/listings.png"
+maestro.sh flow try-again <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Become a skipper'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- takeScreenshot: profile
+- tapOn:
+    text: 'Dashboard'
+- tapOn:
+    text: 'Listings'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Retry'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Draft'
+    timeout: 20000
+- takeScreenshot: listings
+EOF
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
+mv "$VERIFY_DIR/listings.png" "$EVIDENCE/listings.png"

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# doctor.sh: read-only check that one environment (VERIFY_RUN_ID) is this run's and healthy: its record, the emulator it
+# doctor.sh: read-only check that one environment (VERIFY_RUN_ID) is this run's and healthy: its record, its ADB server, what
+# Maestro needs (Java, socat, user namespaces), the emulator it
 # started (booted, the app installed, both ports reversed), the fault proxy and Metro of this run answering, the backend
 # stack's services running, the backend API and Mailpit answering. Never adopts anything.
 set -uo pipefail
@@ -10,6 +11,8 @@ project=$(recorded backend-project)
 port=$(recorded metro-port)
 proxy_port=$(recorded fault-proxy-port)
 failed=0
+alive "$RUN/adb.pid" && echo "doctor: ok: ADB server of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the ADB server this run started is gone" >&2; failed=1; }
+probe "Maestro's needs: Java 17 or newer, socat, unprivileged user namespaces" bash -c 'java -version 2>&1 | grep -qE "version \"(1[7-9]|[2-9][0-9])" && command -v socat && unshare --user --map-root-user --net true' || failed=1
 alive "$RUN/emulator.pid" && echo "doctor: ok: emulator of run $VERIFY_RUN_ID" || { echo "doctor: FAIL: the emulator this run started is gone" >&2; failed=1; }
 probe "emulator booted" device_ready || failed=1
 probe "app $PACKAGE installed" adb shell pm path "$PACKAGE" || failed=1

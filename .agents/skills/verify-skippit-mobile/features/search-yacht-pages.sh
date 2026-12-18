@@ -25,26 +25,145 @@ api.sh GET "/api/search/yachts?from=$from&to=$to&guests=2&page=0" | tee "$EVIDEN
 
 step "Next page" "Search yachts for three nights, set two guests (Fewer guests stops at one), and scroll to the end while page 1 fails once; Try again loads the eleventh yacht from page 1."
 app.sh reset
-ui.sh tap 'desc=Yachts'
-ui.sh tap 'desc=Edit search'
+maestro.sh flow next-page <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+- tapOn:
+    text: 'Edit search'
+EOF
 dates.sh "$from" "$to"
-test "$(ui.sh enabled 'desc=Fewer guests')" = false
-ui.sh tap 'desc=More guests'
-ui.sh tap 'desc=More guests'
-ui.sh tap 'desc=Fewer guests'
-ui.sh wait 'desc=2 guests' > /dev/null
-ui.sh tap 'desc=Show results'
+maestro.sh flow next-page-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Fewer guests'
+      enabled: false
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'More guests'
+- tapOn:
+    text: 'More guests'
+- tapOn:
+    text: 'Fewer guests'
+- extendedWaitUntil:
+    visible:
+      text: '2 guests'
+    timeout: 20000
+- tapOn:
+    text: 'Show results'
+EOF
 fault.sh start GET "/api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=2&page=1" 500
-ui.sh fling 8
-ui.sh scroll 'text=Something went wrong. Please try again.' 14 > /dev/null
-ui.sh scroll 'text=Try again' 4 > /dev/null
-ui.sh tap 'text=Try again'
-ui.sh scroll "desc=$last" 10 > /dev/null
+maestro.sh flow next-page-3 <<EOF
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Something went wrong\\. Please try again\\.'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Try again'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Try again'
+- scrollUntilVisible:
+    element:
+      text: '$last'
+    direction: DOWN
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=2&page=1 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh shot "$EVIDENCE/next-page.png"
+maestro.sh flow next-page-4 <<EOF
+- takeScreenshot: next-page
+EOF
+mv "$VERIFY_DIR/next-page.png" "$EVIDENCE/next-page.png"
 
 step "Open a yacht" "Tap the last card; its profile opens at Olympic Marina with the search's dates in the price bar and two guests."
-ui.sh tap "desc=$last"
-ui.sh wait "text=$last" 'text=Olympic Marina, Lavrio, Attica, Greece' "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
-ui.sh fling 3
-ui.sh scroll 'desc=2 guests' 6 > /dev/null
+maestro.sh flow open-a-yacht <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$last'
+- extendedWaitUntil:
+    visible:
+      text: '$last'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio, Attica, Greece'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(date -d "$from" ''+%-d %b'') – $(date -d "$to" ''+%-d %b'')'
+    timeout: 20000
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- scrollUntilVisible:
+    element:
+      text: '2 guests'
+    direction: DOWN
+    timeout: 20000
+EOF

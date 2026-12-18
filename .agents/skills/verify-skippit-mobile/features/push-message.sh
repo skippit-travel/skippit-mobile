@@ -41,20 +41,73 @@ past_dev_client() {
 }
 tap_notification() {
   adb shell cmd statusbar expand-notifications
-  ui.sh tap "text=$1"
+  maestro.sh flow step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$1'
+EOF
 }
 
 step "Push sent" "Log in, then the owner writes; the backend pushes to this device with type message, the conversation id, the owner's first name and the text."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow push-sent <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 wait_for 10 registered
-ui.sh tap 'desc=Messages'
-ui.sh wait 'text=First note 1' > /dev/null
+maestro.sh flow push-sent-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: 'First note 1'
+    timeout: 20000
+EOF
 send "Are you on your way?"
 push.sh sent "$PUSH_TOKEN" | tee "$EVIDENCE/push.json" |
   jq -e --argjson id "$conversation" 'last | .data == {type: "message", conversationId: $id} and .title == "Verify" and .body == "Are you on your way?"' > /dev/null
@@ -62,27 +115,60 @@ push.sh sent "$PUSH_TOKEN" | tee "$EVIDENCE/push.json" |
 step "Shown in the foreground" "Deliver the push while Messages is open; a notification shows, the card shows the new message without a pull, and tapping the notification opens the conversation."
 push.sh deliver "$PUSH_TOKEN" > /dev/null
 wait_for 10 notified "Are you on your way?"
-ui.sh wait 'text=Are you on your way?' > /dev/null
-ui.sh shot "$EVIDENCE/foreground.png"
+maestro.sh flow shown-in-the-foreground <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Are you on your way\\?'
+    timeout: 20000
+- takeScreenshot: foreground
+EOF
+mv "$VERIFY_DIR/foreground.png" "$EVIDENCE/foreground.png"
 tap_notification "Are you on your way?"
-ui.sh wait 'text=Are you on your way?' 'desc=Write a message' > /dev/null
+maestro.sh flow shown-in-the-foreground-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Are you on your way\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 
 step "Hidden in the open chat" "In the open conversation, deliver the owner's next message; it shows in the chat, and no notification is posted."
 send "Nearly there"
 push.sh deliver "$PUSH_TOKEN" > /dev/null
-ui.sh wait 'text=Nearly there' > /dev/null
+maestro.sh flow hidden-in-the-open-chat <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Nearly there'
+    timeout: 20000
+EOF
 if notified "Nearly there"; then echo "a notification showed for the open chat" >&2; exit 1; fi
 
 step "Tap in the background" "From Explore, send the app to the background and deliver a new message; tapping its notification opens the conversation."
-adb shell input keyevent KEYCODE_BACK
-ui.sh tap 'desc=Explore'
+maestro.sh flow tap-in-the-background <<EOF
+- back
+- tapOn:
+    text: 'Explore'
+EOF
 adb shell input keyevent KEYCODE_HOME
 send "Docked at pier 3"
 push.sh deliver "$PUSH_TOKEN" > /dev/null
 wait_for 10 notified "Docked at pier 3"
 tap_notification "Docked at pier 3"
-ui.sh wait 'text=Docked at pier 3' 'desc=Write a message' > /dev/null
-ui.sh shot "$EVIDENCE/background-tap.png"
+maestro.sh flow tap-in-the-background-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Docked at pier 3'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- takeScreenshot: background-tap
+EOF
+mv "$VERIFY_DIR/background-tap.png" "$EVIDENCE/background-tap.png"
 
 step "Tap when closed" "Close the app the way Android ends a background app and deliver a new message; tapping the notification starts the app on the conversation."
 adb shell input keyevent KEYCODE_HOME
@@ -92,11 +178,33 @@ push.sh deliver --data-only "$PUSH_TOKEN" > /dev/null
 wait_for 10 notified "Walking up now"
 tap_notification "Walking up now"
 past_dev_client 'text=Walking up now'
-ui.sh wait 'text=Walking up now' 'desc=Write a message' > /dev/null
-ui.sh shot "$EVIDENCE/cold-tap.png"
+maestro.sh flow tap-when-closed <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Walking up now'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- takeScreenshot: cold-tap
+EOF
+mv "$VERIFY_DIR/cold-tap.png" "$EVIDENCE/cold-tap.png"
 
 step "Open a link" "From the Messages tab, open the conversation's skippit:// link; the conversation opens."
-adb shell input keyevent KEYCODE_BACK
-ui.sh tap 'desc=Messages'
+maestro.sh flow open-a-link <<EOF
+- back
+- tapOn:
+    text: 'Messages'
+EOF
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Walking up now' 'desc=Write a message' > /dev/null
+maestro.sh flow open-a-link-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Walking up now'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF

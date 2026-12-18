@@ -35,41 +35,177 @@ details=$(jq -er --arg a "$a" '.content[] | select(.name == $a) | [.category.nam
 
 step "Open results" "Search yachts for three nights; the first card shows its photo, name, boat type, guests, departure and trip total, the second the placeholder photo, and the search asked for page 0 with one guest."
 app.sh reset
-ui.sh tap 'desc=Yachts'
-ui.sh tap 'desc=Edit search'
+maestro.sh flow open-results <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+- tapOn:
+    text: 'Edit search'
+EOF
 fault.sh start
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Show results'
-ui.sh scroll "desc=$a" > /dev/null
-ui.sh scroll "text=$total" 4 > /dev/null
-ui.sh wait "text=$a" "text=$total" 'text=trip total' "text=$details" 'text=Olympic Marina' > /dev/null
+maestro.sh flow open-results-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+- scrollUntilVisible:
+    element:
+      text: '$a'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$total'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$a'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$details'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina'
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh shot "$EVIDENCE/yacht-card.png"
-ui.sh scroll "desc=$b" > /dev/null
-ui.sh shot "$EVIDENCE/placeholder-card.png"
+maestro.sh flow open-results-3 <<EOF
+- takeScreenshot: yacht-card
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$b'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: placeholder-card
+EOF
+mv "$VERIFY_DIR/yacht-card.png" "$EVIDENCE/yacht-card.png"
+mv "$VERIFY_DIR/placeholder-card.png" "$EVIDENCE/placeholder-card.png"
 
 step "Pull to refresh" "Scroll back to the top and pull the list down; the first page is fetched again."
-ui.sh scroll 'desc=Yachts' 14 up > /dev/null
+maestro.sh flow pull-to-refresh <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Yachts'
+    direction: UP
+    timeout: 20000
+EOF
 fault.sh start
-ui.sh swipe 'desc=Yachts' down
+maestro.sh flow pull-to-refresh-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'Yachts'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'Yachts'
+    direction: DOWN
+    duration: 400
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 
 step "Show error" "With the next yacht search failing, search Where for Kos Marina and choose it; Something went wrong and Try again show in place of the results."
 fault.sh start GET /api/search/yachts 500
-ui.sh tap 'desc=Edit search'
-ui.sh tap 'desc=Where'
-ui.sh type 'desc=Search islands, regions and marinas' Kos
-ui.sh tap 'desc=Kos Marina, Kos, Dodecanese, Greece'
-ui.sh tap 'desc=Show results'
-ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/search-error.png"
+maestro.sh flow show-error <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: 'Where'
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'Kos'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Kos Marina, Kos, Dodecanese, Greece'
+- tapOn:
+    text: 'Show results'
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- takeScreenshot: search-error
+EOF
+mv "$VERIFY_DIR/search-error.png" "$EVIDENCE/search-error.png"
 
 step "Retry" "Tap Try again; the search now succeeds and shows the Nausys stub's yacht at Kos Marina, without the run's yachts at Olympic Marina."
-ui.sh tap 'text=Try again'
-ui.sh wait 'desc=Stub Kos' > /dev/null
-ui.sh gone 'text=Something went wrong. Please try again.' > /dev/null
-ui.sh gone "desc=$a" > /dev/null
-ui.sh shot "$EVIDENCE/search-retried.png"
+maestro.sh flow retry <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Stub Kos'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$a'
+    timeout: 20000
+- takeScreenshot: search-retried
+EOF
+mv "$VERIFY_DIR/search-retried.png" "$EVIDENCE/search-retried.png"
 
 step "Weekly equivalent" "Without dates, a third yacht that takes only 3-night stays shows from its weekly equivalent, labelled so, with its 3-night stay and that stay's total."
 id_c=$(yacht.sh id "$c")
@@ -79,8 +215,37 @@ jq -e --argjson id "$id_c" '.content[] | select(.id == $id) | .priceBasis == "FR
 week_c=$(money "$(jq -er --argjson id "$id_c" '.content[] | select(.id == $id) | .offer.total' <<< "$undated")")
 stay_c=$(money "$(jq -er --argjson id "$id_c" '.content[] | select(.id == $id) | .stay.offer.total' <<< "$undated")")
 app.sh reset
-ui.sh tap 'desc=Yachts'
-ui.sh scroll "desc=$c" 30 > /dev/null
-ui.sh scroll "text=Shortest stay: 3 nights for $stay_c" 2 > /dev/null
-ui.sh wait "text=$week_c" 'text=per week, as a weekly equivalent' "text=Shortest stay: 3 nights for $stay_c" > /dev/null
-ui.sh shot "$EVIDENCE/weekly-equivalent-card.png"
+maestro.sh flow weekly-equivalent <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+- scrollUntilVisible:
+    element:
+      text: '$c'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Shortest stay: 3 nights for $stay_c'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$week_c'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'per week, as a weekly equivalent'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Shortest stay: 3 nights for $stay_c'
+    timeout: 20000
+- takeScreenshot: weekly-equivalent-card
+EOF
+mv "$VERIFY_DIR/weekly-equivalent-card.png" "$EVIDENCE/weekly-equivalent-card.png"

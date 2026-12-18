@@ -20,28 +20,116 @@ pushed() { push.sh sent "$PUSH_TOKEN" | jq -e 'any(.data.type == "booking")' > /
 
 step "Dashboard updates" "Log in and open the empty Dashboard; a guest asks to book and the push arrives, and the request shows without a pull."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Dashboard' > /dev/null
+maestro.sh flow dashboard-updates <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+EOF
 wait_for 10 registered
-ui.sh tap 'desc=Dashboard'
-ui.sh wait 'text=Nothing to show' > /dev/null
+maestro.sh flow dashboard-updates-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Dashboard'
+- extendedWaitUntil:
+    visible:
+      text: 'Nothing to show'
+    timeout: 20000
+EOF
 push.sh reset
 id=$(booking.sh create "$s" --offset 20 | jq -er .bookingId)
 wait_for 10 pushed
 body=$(push.sh deliver "$PUSH_TOKEN" booking | jq -er .body)
-ui.sh wait "text=#$id" 'desc=Approve' > /dev/null
+maestro.sh flow dashboard-updates-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '#$id'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+EOF
 wait_for 10 notified "$body"
-ui.sh shot "$EVIDENCE/dashboard.png"
+maestro.sh flow dashboard-updates-4 <<EOF
+- takeScreenshot: dashboard
+EOF
+mv "$VERIFY_DIR/dashboard.png" "$EVIDENCE/dashboard.png"
 
 step "Tap the notification" "From another app, tap the notification; the request opens with Approve and Reject, and Back shows the Dashboard."
 adb shell input keyevent KEYCODE_HOME
 adb shell cmd statusbar expand-notifications
-ui.sh tap "text=$body"
-ui.sh wait "text=Booking #$id" 'text=Client' 'desc=Approve' 'desc=Reject' > /dev/null
-ui.sh shot "$EVIDENCE/request.png"
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'desc=Pending approval' "text=#$id" > /dev/null
+maestro.sh flow tap-the-notification <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$body'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$id'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Client'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Reject'
+    timeout: 20000
+- takeScreenshot: request
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '#$id'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/request.png" "$EVIDENCE/request.png"

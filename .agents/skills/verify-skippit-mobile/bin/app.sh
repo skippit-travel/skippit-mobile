@@ -26,7 +26,12 @@ connect() {
 launch() {
   adb shell am force-stop "$package"
   connect
-  "$VERIFY_SKILL/bin/ui.sh" wait 'desc=Explore' 90 > /dev/null # slow: the first launch after Metro starts bundles the app
+  # slow: the first launch after Metro starts bundles the app
+  "$VERIFY_SKILL/bin/maestro.sh" flow app-launch > /dev/null <<'EOF'
+- extendedWaitUntil:
+    visible: Explore
+    timeout: 90000
+EOF
 }
 
 case ${1:?$usage} in

@@ -31,50 +31,173 @@ reloaded() { fault.sh log | grep -q "^GET /api/conversations/$conversation/messa
 step "Signed out link" "Open the conversation's link signed out; it asks to log in, and after logging in the conversation fails to load once and Try again shows it."
 app.sh reset
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Log in to see your messages.' 'desc=Log in' > /dev/null
-ui.sh shot "$EVIDENCE/signed-out.png"
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
+maestro.sh flow signed-out-link <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your messages\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+- takeScreenshot: signed-out
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+EOF
+mv "$VERIFY_DIR/signed-out.png" "$EVIDENCE/signed-out.png"
 fault.sh start GET "/api/conversations/$conversation" 500
-ui.sh tap 'desc=Log in'
+maestro.sh flow signed-out-link-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+EOF
 ui.sh wait "$failed" 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/conversation-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Earlier 15' 'desc=Write a message' > /dev/null
+maestro.sh flow signed-out-link-3 <<EOF
+- takeScreenshot: conversation-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier 15'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/conversation-failed.png" "$EVIDENCE/conversation-failed.png"
 
 step "Unknown conversation" "Open a conversation that does not exist, then one between other accounts; both say it could not be found."
 app.sh open "messages/999999999"
-ui.sh wait 'text=We could not find this conversation.' > /dev/null
+maestro.sh flow unknown-conversation <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this conversation\\.'
+    timeout: 20000
+EOF
 app.sh open "messages/$foreign"
-ui.sh wait 'text=We could not find this conversation.' > /dev/null
-ui.sh gone 'desc=Write a message' > /dev/null
-ui.sh shot "$EVIDENCE/not-found.png"
+maestro.sh flow unknown-conversation-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this conversation\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Write a message'
+    timeout: 20000
+- takeScreenshot: not-found
+EOF
+mv "$VERIFY_DIR/not-found.png" "$EVIDENCE/not-found.png"
 
 step "History fails" "Reopen the app and the conversation while its messages fail to load, both on opening and on the chat connection's reload; the failure shows above the composer, Send keeps what was typed, and Try again shows the messages."
 app.sh restart
 fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500
 app.sh open "messages/$conversation"
 ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' > /dev/null
-ui.sh type 'desc=Write a message' 'Too early'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Too early' > /dev/null
-ui.sh shot "$EVIDENCE/history-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Earlier 15' > /dev/null
+maestro.sh flow history-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Too early'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Too early'
+    timeout: 20000
+- takeScreenshot: history-failed
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier 15'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/history-failed.png" "$EVIDENCE/history-failed.png"
 ui.sh gone "$failed" > /dev/null
 test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Too early'")" = 0
 
 step "Older page fails" "Scroll to the top while the older page fails once; the failure shows at the top and stays after the chat reconnects, and Try again shows the oldest message."
 fault.sh start GET "/api/conversations/$conversation/messages?cursor=" 500
-ui.sh scroll 'text=Try again' 8 up
+maestro.sh flow older-page-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Try again'
+    direction: UP
+    timeout: 20000
+EOF
 ui.sh wait "$failed" 'text=Earlier 6' > /dev/null
-ui.sh shot "$EVIDENCE/older-failed.png"
+maestro.sh flow older-page-fails-2 <<EOF
+- takeScreenshot: older-failed
+EOF
+mv "$VERIFY_DIR/older-failed.png" "$EVIDENCE/older-failed.png"
 fault.sh start
 fault.sh cut
 wait_for 10 reloaded
 ui.sh wait "$failed" 'text=Try again' > /dev/null
 test "$(fault.sh log | grep -c 'messages?cursor=')" = 0
-ui.sh tap 'text=Try again'
-ui.sh scroll 'text=Earlier 1' 6 up
+maestro.sh flow older-page-fails-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- scrollUntilVisible:
+    element:
+      text: 'Earlier 1'
+    direction: UP
+    timeout: 20000
+EOF
 ui.sh gone "$failed" > /dev/null

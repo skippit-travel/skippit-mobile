@@ -17,38 +17,144 @@ cleanup() { fault.sh stop; named "'Verify'" "'Personal'" "'$user'"; }
 step "Ask to log in" "Signed out, open skippit://settings/personal; the screen asks to log in."
 app.sh reset
 app.sh open settings/personal
-ui.sh wait 'text=Log in to see your account.' 'desc=Log in' > /dev/null
-ui.sh shot "$EVIDENCE/signed-out.png"
+maestro.sh flow ask-to-log-in <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your account\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+- takeScreenshot: signed-out
+EOF
+mv "$VERIFY_DIR/signed-out.png" "$EVIDENCE/signed-out.png"
 
 step "Log in from it" "Log in from that screen; Personal & Security opens and lists the name, the email and the password's date."
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Name, Verify Personal' "desc=Email, $user" 'desc~=^Change password, Last changed [0-9]{1,2} [A-Z][a-z]{2} 20[0-9]{2}$' 'desc=Delete account' > /dev/null
-ui.sh shot "$EVIDENCE/personal.png"
+maestro.sh flow log-in-from-it <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Verify Personal'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Email, $user'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '^Change password, Last changed [0-9]{1,2} [A-Z][a-z]{2} 20[0-9]{2}\$'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Delete account'
+    timeout: 20000
+- takeScreenshot: personal
+EOF
+mv "$VERIFY_DIR/personal.png" "$EVIDENCE/personal.png"
 
 step "Open it from Profile" "Go back and open Profile; it shows the initial, name and email, and Personal & Security opens from it."
-ui.sh tap 'desc=Navigate up'
-ui.sh tap 'desc=Profile'
-ui.sh wait 'text=V' 'text=Verify Personal' "text=$user" > /dev/null
-ui.sh shot "$EVIDENCE/profile.png"
-ui.sh tap 'desc=Personal & Security'
-ui.sh wait 'desc=Name, Verify Personal' > /dev/null
+maestro.sh flow open-it-from-profile <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Navigate up'
+- tapOn:
+    text: 'Profile'
+- extendedWaitUntil:
+    visible:
+      text: 'V'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Personal'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$user'
+    timeout: 20000
+- takeScreenshot: profile
+- tapOn:
+    text: 'Personal & Security'
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Verify Personal'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
 
 step "Show missing values" "With no name and no email on the account, reopen the screen; both rows say Not set."
 named null null null
 app.sh restart
 app.sh open settings/personal
-ui.sh wait 'desc=Name, Not set' 'desc=Email, Not set' > /dev/null
-ui.sh shot "$EVIDENCE/missing.png"
+maestro.sh flow show-missing-values <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Not set'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Email, Not set'
+    timeout: 20000
+- takeScreenshot: missing
+EOF
+mv "$VERIFY_DIR/missing.png" "$EVIDENCE/missing.png"
 named "'Verify'" "'Personal'" "'$user'"
 
 step "Recover from a failure" "Open the screen while the account fails to load; it says something went wrong, and Try again shows the account."
 fault.sh start GET /api/settings/personal 500
 app.sh restart
 app.sh open settings/personal
-ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'desc=Name, Verify Personal' > /dev/null
+maestro.sh flow recover-from-a-failure <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Verify Personal'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"

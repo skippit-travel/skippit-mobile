@@ -31,41 +31,149 @@ skipper_booking=$(jq -er .skipperBookingId <<< "$created")
 
 login() {
   app.sh reset
-  ui.sh tap 'desc=Profile'
-  ui.sh tap 'desc=Log in'
-  ui.sh type 'desc=Email' "$client"
-  ui.sh type 'desc=Password' "$PASSWORD"
-  ui.sh tap 'desc=Log in'
-  ui.sh wait 'desc=Log out' > /dev/null
+  maestro.sh flow step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 }
 
 step "Paired trip" "Log in and open the yacht trip; it shows Olympic Marina, and Also on this trip names the skipper with the pending status and the ends-together note, linking to the skipper's trip."
 login
 app.sh open "trips/$yacht_booking"
-ui.sh wait "text=Booking #$yacht_booking" > /dev/null
-ui.sh scroll 'text=Also on this trip' > /dev/null
-ui.sh scroll 'text=Nothing is charged until both the charter company and the skipper accept. Until then, if one of them says no or the trip is canceled, both bookings end.' > /dev/null
-ui.sh wait "text=Skipper: $skipper_name" > /dev/null
-ui.sh shot "$EVIDENCE/paired-trip.png"
-ui.sh tap "text=Skipper: $skipper_name"
-ui.sh wait "text=Booking #$skipper_booking" > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait "text=Booking #$yacht_booking" > /dev/null
+maestro.sh flow paired-trip <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$yacht_booking'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Also on this trip'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Nothing is charged until both the charter company and the skipper accept\\. Until then, if one of them says no or the trip is canceled, both bookings end\\.'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Skipper: $skipper_name'
+    timeout: 20000
+- takeScreenshot: paired-trip
+- tapOn:
+    text: 'Skipper: $skipper_name'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$skipper_booking'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$yacht_booking'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/paired-trip.png" "$EVIDENCE/paired-trip.png"
 
 step "Pay now" "The unpaid trip offers Pay now; it opens the trip's payment."
-ui.sh scroll 'desc=Pay now' > /dev/null
-ui.sh tap 'desc=Pay now'
-ui.sh wait 'text=Payment' 'id=credit-card-number' 30 > /dev/null
-adb shell input keyevent KEYCODE_BACK
+maestro.sh flow pay-now <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Pay now'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'Payment'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'credit-card-number'
+    timeout: 30000
+- back
+EOF
 
 step "Cancel the trip" "Tap Cancel booking and confirm; the dialog asks to cancel the whole trip, and both bookings are canceled."
-ui.sh scroll 'desc=Cancel booking' > /dev/null
-ui.sh tap 'desc=Cancel booking'
-ui.sh wait 'text=Cancel the whole trip, both the yacht and the skipper? Your cards will not be charged.' > /dev/null
-ui.sh shot "$EVIDENCE/cancel-trip.png"
-ui.sh tap 'text=CANCEL BOOKING'
+maestro.sh flow cancel-the-trip <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Cancel booking'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Cancel booking'
+- extendedWaitUntil:
+    visible:
+      text: 'Cancel the whole trip, both the yacht and the skipper\\? Your cards will not be charged\\.'
+    timeout: 20000
+- takeScreenshot: cancel-trip
+- tapOn:
+    text: 'CANCEL BOOKING'
+EOF
+mv "$VERIFY_DIR/cancel-trip.png" "$EVIDENCE/cancel-trip.png"
 canceled() { api.sh --as "$client" GET "/api/bookings/$1" | jq -e '.bookStatus == "CANCELED"' > /dev/null; }
 wait_for 15 canceled "$yacht_booking"
 canceled "$skipper_booking"
-ui.sh gone 'desc=Cancel booking' > /dev/null
-ui.sh gone 'desc=Pay now' > /dev/null
+maestro.sh flow cancel-the-trip-2 <<EOF
+- extendedWaitUntil:
+    notVisible:
+      text: 'Cancel booking'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Pay now'
+    timeout: 20000
+EOF

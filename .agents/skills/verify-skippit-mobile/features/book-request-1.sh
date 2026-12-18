@@ -1,5 +1,6 @@
 # Request to book a skipper: review the trip and the backend's price, write to the skipper and send the request.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 400
 # touches: src/app/book/[product]/[id].tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/components/general/text-field.tsx src/actions/refresh.ts src/utils/date.ts src/utils/shapes/booking-def.ts
 # covers: /book/[product]/[id]
 # expects: Your trip shows check-in and check-out as weekday dates, the departure marina and the guests (book/[product]/[id].tsx: BookScreen) -> Review request
@@ -42,57 +43,283 @@ link="book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
 
 step "Review request" "Log in as a guest and open the booking step; it shows the trip, the skipper with the overview's price, the message field, the refund dates, percentage and note."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
-ui.sh tap 'desc=Messages'
-ui.sh wait 'text=No messages yet. Conversations start when a booking is requested.' > /dev/null
+maestro.sh flow review-request <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: 'No messages yet\\. Conversations start when a booking is requested\\.'
+    timeout: 20000
+EOF
 app.sh open "$link"
-ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Olympic Marina, Lavrio' 'text=2' > /dev/null
-ui.sh wait "text=$name" 'text=Skipper' 'text=Trip total' > /dev/null
-ui.sh wait 'text=Your booking is confirmed once the host accepts your request, within 24 hours.' 'text=You won’t be charged until then.' > /dev/null
-ui.sh scroll 'text=Skippit fees' > /dev/null
-ui.sh wait 'text=3 days trip' "text=$(euros .offer.amount)" "text=$(euros .offer.commission)" "text=$(euros .offer.vat)" "text=$(euros .offer.total)" > /dev/null
-ui.sh shot "$EVIDENCE/review.png"
-ui.sh scroll 'text=No refund after '"$partial" > /dev/null
-ui.sh wait 'desc=Message your skipper' 'text=Say hello, share why you are travelling and anything special about your trip.' "text=Full refund until $full" "text=$percent% refund until $partial" > /dev/null
-test "$(ui.sh enabled 'desc=Request to book')" = true
-ui.sh shot "$EVIDENCE/review-policy.png"
+maestro.sh flow review-request-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$(date -d "$from" ''+%a, %-d %b %Y'')'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(date -d "$to" ''+%a, %-d %b %Y'')'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Your booking is confirmed once the host accepts your request, within 24 hours\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'You won’t be charged until then\\.'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '3 days trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(euros .offer.amount)'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(euros .offer.commission)'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(euros .offer.vat)'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(euros .offer.total)'
+    timeout: 20000
+- takeScreenshot: review
+- scrollUntilVisible:
+    element:
+      text: 'No refund after $partial'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Message your skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Say hello, share why you are travelling and anything special about your trip\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Full refund until $full'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$percent% refund until $partial'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+      enabled: true
+      index: 1
+    timeout: 20000
+- takeScreenshot: review-policy
+EOF
+mv "$VERIFY_DIR/review.png" "$EVIDENCE/review.png"
+mv "$VERIFY_DIR/review-policy.png" "$EVIDENCE/review-policy.png"
 
 step "Request fails" "Write a message and send the request while the backend refuses it once; the failure shows and the screen stays."
-ui.sh type 'desc=Message your skipper' "$message"
-ui.sh shot "$EVIDENCE/message-keyboard.png"
-ui.sh hide-keyboard
+maestro.sh flow request-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Message your skipper'
+- eraseText: 50
+- inputText: '$message'
+- takeScreenshot: message-keyboard
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+EOF
+mv "$VERIFY_DIR/message-keyboard.png" "$EVIDENCE/message-keyboard.png"
 fault.sh start POST /api/bookings 400
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=We could not send your booking request. Please try again.' 'desc=Message your skipper' > /dev/null
-ui.sh shot "$EVIDENCE/request-failed.png"
+maestro.sh flow request-fails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'We could not send your booking request\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Message your skipper'
+    timeout: 20000
+- takeScreenshot: request-failed
+EOF
+mv "$VERIFY_DIR/request-failed.png" "$EVIDENCE/request-failed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
 step "Request unconfirmed" "Send the request while the backend fails it once with a server error; the screen says the request could not be confirmed and stays."
 fault.sh start POST /api/bookings 500
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=We couldn’t confirm your booking request. Check your trips before you try again.' 'desc=Message your skipper' > /dev/null
-ui.sh shot "$EVIDENCE/request-unconfirmed.png"
+maestro.sh flow request-unconfirmed <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'We couldn’t confirm your booking request\\. Check your trips before you try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Message your skipper'
+    timeout: 20000
+- takeScreenshot: request-unconfirmed
+EOF
+mv "$VERIFY_DIR/request-unconfirmed.png" "$EVIDENCE/request-unconfirmed.png"
 test "$(db.sh "select count(*) from skp_booking where product_fk = $id")" = 0
 
 step "Send request" "Send the request again while the backend answers late and press Back meanwhile; the booking step stays until the payment step shows, the booking has the dates, guests and Lavrio, the message starts the conversation, back leaves the payment step for Explore, and the Messages tab lists the conversation without a pull."
-ui.sh scroll "desc=$name" 8 up > /dev/null
+maestro.sh flow send-request <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$name'
+    direction: UP
+    timeout: 20000
+EOF
 fault.sh start POST /api/bookings +12
-ui.sh tap 'desc=Request to book'
-ui.sh tap "desc=$name"
-adb shell input keyevent KEYCODE_BACK
-ui.sh scroll 'text=Your trip' 4 up > /dev/null
-ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
-ui.sh shot "$EVIDENCE/payment.png"
+maestro.sh flow send-request-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- tapOn:
+    text: '$name'
+- back
+- scrollUntilVisible:
+    element:
+      text: 'Your trip'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Payment'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+    timeout: 30000
+- takeScreenshot: payment
+EOF
+mv "$VERIFY_DIR/payment.png" "$EVIDENCE/payment.png"
 booking=$(db.sh "select date_from::date || ' ' || date_to::date || ' ' || guests || ' ' || departure_fk || ' ' || book_status || ' ' || payment_status || ' ' || conversation_fk from skp_booking where product_fk = $id" | tee "$EVIDENCE/booking.txt")
 test "$(cut -d' ' -f1-6 <<< "$booking")" = "$from $to 2 ${marina#place:} APPROVAL_PENDING PAYMENT_PENDING"
 test "$(db.sh "select content from msg_message where conversation_fk = $(cut -d' ' -f7 <<< "$booking")")" = "$message"
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'desc=Explore' > /dev/null
-ui.sh gone 'text=Your trip' > /dev/null
-ui.sh tap 'desc=Messages'
-ui.sh wait "text=$message" > /dev/null
+maestro.sh flow send-request-3 <<EOF
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Explore'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Your trip'
+    timeout: 20000
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: '$message'
+    timeout: 20000
+EOF

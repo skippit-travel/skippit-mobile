@@ -23,44 +23,184 @@ yacht.sh create "$b" --departure 'Kos Marina' "${window[@]}" > /dev/null
 step "Open yachts" "Open Explore and choose Yachts; with no dates the search sends no from or to, and both yachts free today show."
 app.sh reset
 fault.sh start
-ui.sh tap 'desc=Yachts'
+maestro.sh flow open-yachts <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+EOF
 wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh scroll "desc=$a" 16 > /dev/null
-ui.sh scroll "desc=$b" 16 > /dev/null
+maestro.sh flow open-yachts-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$a'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$b'
+    direction: DOWN
+    timeout: 20000
+EOF
 
 step "Search places" "Open Where; it offers Anywhere and Attica with its country, zzz shows No place matches, and att leaves Attica without Anywhere."
-ui.sh scroll 'desc=Edit search' 16 up > /dev/null
-ui.sh tap 'desc=Edit search'
-ui.sh tap 'desc=Where'
-ui.sh wait 'desc=Search islands, regions and marinas' 'desc=Anywhere' 'desc=Attica, Greece' > /dev/null
-ui.sh type 'desc=Search islands, regions and marinas' zzz
-ui.sh wait 'text=No place matches' > /dev/null
-ui.sh gone 'desc=Attica, Greece' > /dev/null
-ui.sh type 'desc=Search islands, regions and marinas' att
-ui.sh wait 'desc=Attica, Greece' > /dev/null
-ui.sh gone 'desc=Anywhere' > /dev/null
-ui.sh shot "$EVIDENCE/where-sheet.png"
+maestro.sh flow search-places <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Edit search'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: 'Where'
+- extendedWaitUntil:
+    visible:
+      text: 'Search islands, regions and marinas'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Anywhere'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Attica, Greece'
+    timeout: 20000
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'zzz'
+- extendedWaitUntil:
+    visible:
+      text: 'No place matches'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Attica, Greece'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'att'
+- extendedWaitUntil:
+    visible:
+      text: 'Attica, Greece'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Anywhere'
+    timeout: 20000
+- takeScreenshot: where-sheet
+EOF
+mv "$VERIFY_DIR/where-sheet.png" "$EVIDENCE/where-sheet.png"
 
 step "Filter by region" "Choose Attica; the sheet closes, Where shows Attica, and the search sends its place ref, which only the yacht at Olympic Marina matches."
 fault.sh start
-ui.sh tap 'desc=Attica, Greece'
-ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
-ui.sh tap 'desc=Show results'
-ui.sh wait 'text=Attica' > /dev/null
-ui.sh scroll "desc=$a" 16 > /dev/null
+maestro.sh flow filter-by-region <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Attica, Greece'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Search islands, regions and marinas'
+    timeout: 20000
+- tapOn:
+    text: 'Show results'
+- extendedWaitUntil:
+    visible:
+      text: 'Attica'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$a'
+    direction: DOWN
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "$EVIDENCE/attica.json" | jq -e --arg a "$a" '[.content[].name | select(startswith("verify-search-marina-"))] == [$a]' > /dev/null
-ui.sh shot "$EVIDENCE/attica-results.png"
+maestro.sh flow filter-by-region-2 <<EOF
+- takeScreenshot: attica-results
+EOF
+mv "$VERIFY_DIR/attica-results.png" "$EVIDENCE/attica-results.png"
 
 step "Anywhere" "Open Where and choose Anywhere; Where shows its placeholder again, the search sends no place and the other yacht is back."
-ui.sh scroll 'desc=Edit search' 16 up > /dev/null
-ui.sh tap 'desc=Edit search'
-ui.sh tap 'desc=Where'
-ui.sh wait 'desc=Anywhere' > /dev/null
+maestro.sh flow anywhere <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Edit search'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: 'Where'
+- extendedWaitUntil:
+    visible:
+      text: 'Anywhere'
+    timeout: 20000
+EOF
 fault.sh start
-ui.sh tap 'desc=Anywhere'
-ui.sh tap 'desc=Show results'
-ui.sh wait 'text=Anywhere' > /dev/null
+maestro.sh flow anywhere-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Anywhere'
+- tapOn:
+    text: 'Show results'
+- extendedWaitUntil:
+    visible:
+      text: 'Anywhere'
+    timeout: 20000
+EOF
 wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh scroll "desc=$b" 16 > /dev/null
+maestro.sh flow anywhere-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$b'
+    direction: DOWN
+    timeout: 20000
+EOF
 test "$(grep -c 'place=' "$VERIFY_RUN_DIR/fault-proxy.log" || true)" = 0

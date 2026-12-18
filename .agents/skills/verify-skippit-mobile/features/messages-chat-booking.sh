@@ -38,37 +38,161 @@ is_read() { test "$(status_of "$1")" = READ; }
 
 step "Open details" "Log in, open the conversation and tap Booking; the booking shows its number, Pending approval, the listing, the dates, the guests and the total, and no owner actions."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow open-details <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "messages/$conversation"
-ui.sh tap 'desc=Booking'
+maestro.sh flow open-details-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+EOF
 ui.sh wait "text=Booking #$booking" 'text=Pending approval' "desc=$name" 'text=Check-in' "text=$(long "$(jq -er .from <<< "$trip")")" \
   'text=Check-out' "text=$(long "$(jq -er .to <<< "$trip")")" 'text=Guests' "text=$(jq -er .guests <<< "$trip")" > /dev/null
-ui.sh shot "$EVIDENCE/details.png"
-ui.sh scroll 'desc=View booking' 4 > /dev/null
-ui.sh wait 'text=Price details' 'text=Total' "text=$total" > /dev/null
-ui.sh gone 'desc~=^(Approve|Reject|Cancel booking)$' > /dev/null
-ui.sh shot "$EVIDENCE/details-price.png"
+maestro.sh flow open-details-3 <<EOF
+- takeScreenshot: details
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'View booking'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Price details'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$total'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '^(Approve|Reject|Cancel booking)\$'
+    timeout: 20000
+- takeScreenshot: details-price
+EOF
+mv "$VERIFY_DIR/details.png" "$EVIDENCE/details.png"
+mv "$VERIFY_DIR/details-price.png" "$EVIDENCE/details-price.png"
 
 step "Open the listing" "Tap the listing in the booking; the skipper's profile opens, and going back shows the chat without the booking."
-ui.sh scroll "desc=$name" 4 up > /dev/null
-ui.sh tap "desc=$name"
-ui.sh wait "text=$name" 'desc=Request to book' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Hello about the booking' 'desc=Write a message' > /dev/null
-ui.sh gone "text=Booking #$booking" > /dev/null
+maestro.sh flow open-the-listing <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$name'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: '$name'
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Hello about the booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Booking #$booking'
+    timeout: 20000
+EOF
 
 step "View booking" "Open the booking again and tap View booking; the trip opens and the booking is closed."
-ui.sh tap 'desc=Booking'
-ui.sh scroll 'desc=View booking' 4 > /dev/null
-ui.sh tap 'desc=View booking'
-ui.sh wait "text=Booking #$booking" 'desc=Message' > /dev/null
-ui.sh gone 'desc=View booking' > /dev/null
-ui.sh shot "$EVIDENCE/trip.png"
+maestro.sh flow view-booking <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+- scrollUntilVisible:
+    element:
+      text: 'View booking'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'View booking'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Message'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'View booking'
+    timeout: 20000
+- takeScreenshot: trip
+EOF
+mv "$VERIFY_DIR/trip.png" "$EVIDENCE/trip.png"
 
 step "Covered chat" "With the trip over the chat, the owner writes; the message stays unread and its push shows a notification, and going back to the chat marks it read."
 push.sh reset
@@ -77,16 +201,58 @@ wait_for 10 pushed "Written while you read the trip"
 push.sh deliver "$PUSH_TOKEN" > /dev/null
 wait_for 10 notified "Written while you read the trip"
 test "$(status_of 'Written while you read the trip')" = SENT
-ui.sh gone 'text=Written while you read the trip' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Written while you read the trip' 'desc=Write a message' > /dev/null
+maestro.sh flow covered-chat <<EOF
+- extendedWaitUntil:
+    notVisible:
+      text: 'Written while you read the trip'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Written while you read the trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 wait_for 10 is_read 'Written while you read the trip'
-ui.sh shot "$EVIDENCE/back-to-chat.png"
+maestro.sh flow covered-chat-2 <<EOF
+- takeScreenshot: back-to-chat
+EOF
+mv "$VERIFY_DIR/back-to-chat.png" "$EVIDENCE/back-to-chat.png"
 
 step "Message from the trip" "Open the trip again from the booking and tap Message on it; its conversation opens."
-ui.sh tap 'desc=Booking'
-ui.sh scroll 'desc=View booking' 4 > /dev/null
-ui.sh tap 'desc=View booking'
-ui.sh tap 'desc=Message'
-ui.sh wait 'text=Hello about the booking' 'desc=Write a message' 'desc=Booking' > /dev/null
-ui.sh shot "$EVIDENCE/chat-from-trip.png"
+maestro.sh flow message-from-the-trip <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+- scrollUntilVisible:
+    element:
+      text: 'View booking'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'View booking'
+- tapOn:
+    text: 'Message'
+- extendedWaitUntil:
+    visible:
+      text: 'Hello about the booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Booking'
+    timeout: 20000
+- takeScreenshot: chat-from-trip
+EOF
+mv "$VERIFY_DIR/chat-from-trip.png" "$EVIDENCE/chat-from-trip.png"

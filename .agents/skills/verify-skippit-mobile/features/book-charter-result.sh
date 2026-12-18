@@ -35,22 +35,76 @@ booking=$(api.sh --as "$client" POST /api/bookings "$(jq -nc --argjson p "$breez
 
 step "Payment received" "Open the success screen of the booking while the charter company has not confirmed it; it shows Payment received, not Booking confirmed."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow payment-received <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 db.sh "update skp_booking set book_status = 'APPROVED', supplier_status = 'HOLDING' where id = $booking" > /dev/null
 app.sh open "book/success?bookingId=$booking"
-ui.sh wait 'text=Payment received' "text=#$booking" 30 > /dev/null
-ui.sh gone 'text=Booking confirmed' > /dev/null
-ui.sh shot "$EVIDENCE/payment-received.png"
+maestro.sh flow payment-received-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Payment received'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: '#$booking'
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Booking confirmed'
+    timeout: 20000
+- takeScreenshot: payment-received
+EOF
+mv "$VERIFY_DIR/payment-received.png" "$EVIDENCE/payment-received.png"
 
 step "Not confirmed" "The charter company fails the booking; the success screen shows Booking not confirmed."
 db.sh "update skp_booking set book_status = 'CANCELED', supplier_status = 'FAILED' where id = $booking" > /dev/null
 app.sh restart
 app.sh open "book/success?bookingId=$booking"
-ui.sh wait 'text=Booking not confirmed' 30 > /dev/null
-ui.sh gone 'text=Payment received' > /dev/null
-ui.sh shot "$EVIDENCE/not-confirmed.png"
+maestro.sh flow not-confirmed <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking not confirmed'
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Payment received'
+    timeout: 20000
+- takeScreenshot: not-confirmed
+EOF
+mv "$VERIFY_DIR/not-confirmed.png" "$EVIDENCE/not-confirmed.png"

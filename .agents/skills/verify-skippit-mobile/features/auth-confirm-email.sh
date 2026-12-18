@@ -20,21 +20,77 @@ step "Confirm email" "Open the link in the email signed out while the first conf
 app.sh reset
 fault.sh start PUT /authentication/confirm 500
 app.sh link "$link"
-ui.sh wait 'text=We could not verify your email' 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/confirm-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Email verified' 'text=Thanks for confirming your email. Your account is ready.' > /dev/null
-ui.sh shot "$EVIDENCE/verified.png"
+maestro.sh flow confirm-email <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not verify your email'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- takeScreenshot: confirm-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Email verified'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Thanks for confirming your email\\. Your account is ready\\.'
+    timeout: 20000
+- takeScreenshot: verified
+EOF
+mv "$VERIFY_DIR/confirm-failed.png" "$EVIDENCE/confirm-failed.png"
+mv "$VERIFY_DIR/verified.png" "$EVIDENCE/verified.png"
 test "$(db.sh "select status || ' ' || confirmed_email from skp_user where id = $id")" = "ACTIVE $user"
 test "$(tokens)" = $((before + 1))
 
 step "Continue" "Choose Continue to Skippit; the tabs show and Profile has Verify Confirm."
-ui.sh tap 'desc=Continue to Skippit'
-ui.sh tap 'desc=Profile'
-ui.sh wait 'text=Verify Confirm' "text=$user" > /dev/null
+maestro.sh flow continue <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue to Skippit'
+- tapOn:
+    text: 'Profile'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Confirm'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$user'
+    timeout: 20000
+EOF
 
 step "Refuse used link" "Reopen the app and open the same link again; We could not verify your email shows."
 app.sh restart
 app.sh link "$link"
-ui.sh wait 'text=We could not verify your email' 'text=The link may have expired or already been used.' > /dev/null
-ui.sh shot "$EVIDENCE/used-link.png"
+maestro.sh flow refuse-used-link <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not verify your email'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'The link may have expired or already been used\\.'
+    timeout: 20000
+- takeScreenshot: used-link
+EOF
+mv "$VERIFY_DIR/used-link.png" "$EVIDENCE/used-link.png"

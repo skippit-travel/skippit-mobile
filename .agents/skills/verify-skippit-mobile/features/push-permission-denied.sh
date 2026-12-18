@@ -14,11 +14,40 @@ cleanup() { fault.sh stop; }
 account.sh create "$user" user Verify Denied > /dev/null
 calls() { fault.sh log | grep -c '/api/push-devices' || true; }
 log_in() {
-  ui.sh tap 'desc=Profile'
-  ui.sh tap 'desc=Log in'
-  ui.sh type 'desc=Email' "$user"
-  ui.sh type 'desc=Password' "$PASSWORD"
-  ui.sh tap 'desc=Log in'
+  maestro.sh flow step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+EOF
 }
 
 step "Refuse" "On a fresh install, log in and refuse notifications; the backend holds no push token for the account."
@@ -27,16 +56,38 @@ fault.sh start
 log_in
 ui.sh wait "$deny" > /dev/null
 ui.sh tap "$deny"
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow refuse <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 ui.sh gone "$allow" > /dev/null
 test -z "$(push.sh devices "$user")"
 test "$(calls)" = 0
-ui.sh shot "$EVIDENCE/refused.png"
+maestro.sh flow refuse-2 <<EOF
+- takeScreenshot: refused
+EOF
+mv "$VERIFY_DIR/refused.png" "$EVIDENCE/refused.png"
 
 step "Sign in again" "Log out and log in again; no permission dialog shows and still no push token is registered."
-ui.sh tap 'desc=Log out'
+maestro.sh flow sign-in-again <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+EOF
 log_in
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow sign-in-again-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 ui.sh gone "$deny" > /dev/null
 test -z "$(push.sh devices "$user")"
 test "$(calls)" = 0

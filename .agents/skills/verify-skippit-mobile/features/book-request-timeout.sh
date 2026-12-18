@@ -19,21 +19,88 @@ account.sh create "$client" user Verify Client > /dev/null
 
 step "Backend never answers" "Log in, open the booking step and send the request while the backend holds it for 35 s, pressing Back meanwhile; after 30 s the step says the request could not be confirmed, Back leaves it, and the held request still made the booking."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow backend-never-answers <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 marina=$(place.sh ref 'Olympic Marina')
 app.sh open "book/skippers/$id?from=$from&to=$to&guests=2&departure=${marina/:/%3A}"
-ui.sh wait 'text=Your trip' 'text=Price details' 'text=Total' > /dev/null
-test "$(ui.sh enabled 'desc=Request to book')" = true
+maestro.sh flow backend-never-answers-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Your trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Price details'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+      enabled: true
+      index: 1
+    timeout: 20000
+EOF
 fault.sh start POST /api/bookings +35
-ui.sh tap 'desc=Request to book'
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=We couldn’t confirm your booking request. Check your trips before you try again.' 40 > /dev/null
-ui.sh shot "$EVIDENCE/request-timed-out.png"
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'desc=Explore' > /dev/null
+maestro.sh flow backend-never-answers-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'We couldn’t confirm your booking request\\. Check your trips before you try again\\.'
+    timeout: 40000 # slow: the client gives up on a request the backend holds after 30 s
+- takeScreenshot: request-timed-out
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Explore'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/request-timed-out.png" "$EVIDENCE/request-timed-out.png"
 wait_for 20 sh -c "test \"\$(db.sh 'select count(*) from skp_booking where product_fk = $id')\" = 1"

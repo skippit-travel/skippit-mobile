@@ -25,11 +25,40 @@ unregistered() { test -z "$(push.sh devices "$user")"; }
 logged() { fault.sh log | grep -q "$1"; }
 calls() { fault.sh log | grep -E '/api/push-devices|/authentication/revoke' | paste -sd '|'; }
 log_in() {
-  ui.sh tap 'desc=Profile'
-  ui.sh tap 'desc=Log in'
-  ui.sh type 'desc=Email' "$user"
-  ui.sh type 'desc=Password' "$1"
-  ui.sh tap 'desc=Log in'
+  maestro.sh flow step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$1'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+EOF
 }
 
 step "Ask after sign-in" "On a fresh install, log in; Android asks to allow notifications, and after Allow the backend holds the device's push token."
@@ -37,22 +66,47 @@ app.sh reset-unasked
 fault.sh start
 log_in "$PASSWORD"
 ui.sh wait "$allow" > /dev/null
-ui.sh shot "$EVIDENCE/permission.png"
+maestro.sh flow ask-after-sign-in <<EOF
+- takeScreenshot: permission
+EOF
+mv "$VERIFY_DIR/permission.png" "$EVIDENCE/permission.png"
 ui.sh tap "$allow"
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow ask-after-sign-in-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 wait_for 10 registered
 test "$(calls)" = 'POST /api/push-devices -> 204'
 
 step "Log out" "Log out; the device's push token is deleted from the backend before the session is revoked."
 fault.sh start
-ui.sh tap 'desc=Log out'
-ui.sh wait 'desc=Log in' > /dev/null
+maestro.sh flow log-out <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+EOF
 wait_for 10 unregistered
 test "$(calls)" = 'DELETE /api/push-devices -> 204|POST /authentication/revoke -> 200'
 
 step "Sign in again" "Log in again; no permission dialog shows, and the device is registered again."
 log_in "$PASSWORD"
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow sign-in-again <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 ui.sh gone "$allow" > /dev/null
 wait_for 10 registered
 
@@ -62,15 +116,59 @@ app.sh restart
 wait_for 15 registered
 
 step "Change password" "Change the password; the backend drops the account's devices and the app registers this one again."
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Personal & Security'
-ui.sh tap 'desc~=^Change password'
-ui.sh type 'desc=Current password' "$PASSWORD"
-ui.sh type 'desc=New password' "$new_password"
-ui.sh type 'desc=Repeat new password' "$new_password"
+maestro.sh flow change-password <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Personal & Security'
+- tapOn:
+    text: '^Change password.*'
+- tapOn:
+    text: 'Current password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'New password'
+- eraseText: 50
+- inputText: '$new_password'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Repeat new password'
+- eraseText: 50
+- inputText: '$new_password'
+EOF
 fault.sh start
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Your password is changed.' > /dev/null
+maestro.sh flow change-password-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Your password is changed\\.'
+    timeout: 20000
+EOF
 wait_for 10 registered
 test "$(calls)" = 'POST /api/push-devices -> 204'
 test "$(db.sh "select password_last_changed = current_date from skp_user where email = '$user'")" = t
@@ -79,8 +177,21 @@ step "Log out after a failed registration" "Reopen the app while its registratio
 fault.sh start POST /api/push-devices 500
 app.sh restart
 wait_for 15 logged 'POST /api/push-devices -> 500'
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log out'
-ui.sh wait 'desc=Log in' > /dev/null
+maestro.sh flow log-out-after-a-failed-registr <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log out'
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+EOF
 wait_for 10 unregistered
 test "$(calls)" = 'POST /api/push-devices -> 500 (answered by the proxy)|DELETE /api/push-devices -> 204|POST /authentication/revoke -> 200'

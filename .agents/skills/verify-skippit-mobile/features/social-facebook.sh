@@ -15,26 +15,106 @@ cleanup() { social.sh stop; forget_fiona; }
 step "Refuse a bad token" "Choose Facebook with a token the backend refuses; the app says the login failed."
 forget_fiona
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
+maestro.sh flow refuse-a-bad-token <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+EOF
 social.sh facebook raw '{"fbAccessToken": "stub-facebook-no-profile"}'
-ui.sh tap 'desc=Continue with Facebook'
-ui.sh wait 'text=We could not log you in with Facebook. Please try again.' > /dev/null
+maestro.sh flow refuse-a-bad-token-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue with Facebook'
+- extendedWaitUntil:
+    visible:
+      text: 'We could not log you in with Facebook\\. Please try again\\.'
+    timeout: 20000
+EOF
 
 step "Log in without an email" "Choose Facebook as a person whose profile has no email; Profile shows Fiona Facebook, and Personal & Security says the email is not set."
 social.sh facebook raw '{"fbAccessToken": "stub-facebook-no-email"}'
 fault.sh start
-ui.sh tap 'desc=Continue with Facebook'
-ui.sh wait 'text=Fiona Facebook' 'desc=Log out' > /dev/null
+maestro.sh flow log-in-without-an-email <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue with Facebook'
+- extendedWaitUntil:
+    visible:
+      text: 'Fiona Facebook'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh log | grep -q 'POST /authentication/facebook/login -> 200'
-ui.sh tap 'desc=Personal & Security'
-ui.sh wait 'desc=Name, Fiona Facebook' 'desc=Email, Not set' > /dev/null
-ui.sh shot "$EVIDENCE/no-email.png"
+maestro.sh flow log-in-without-an-email-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Personal & Security'
+- extendedWaitUntil:
+    visible:
+      text: 'Name, Fiona Facebook'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Email, Not set'
+    timeout: 20000
+- takeScreenshot: no-email
+EOF
+mv "$VERIFY_DIR/no-email.png" "$EVIDENCE/no-email.png"
 
 step "Give it an email" "Open Email, type one and save; Personal & Security shows it."
-ui.sh tap 'desc~=^Email,'
-ui.sh type 'desc=Email' "$new"
-ui.sh tap 'desc=Save'
-ui.sh wait "desc=Email, $new" > /dev/null
+maestro.sh flow give-it-an-email <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '^Email,.*'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$new'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Email, $new'
+    timeout: 20000
+EOF
 test "$(db.sh "select email from skp_user where facebook_id = '$FIONA'")" = "$new"
-ui.sh shot "$EVIDENCE/email.png"
+maestro.sh flow give-it-an-email-2 <<EOF
+- takeScreenshot: email
+EOF
+mv "$VERIFY_DIR/email.png" "$EVIDENCE/email.png"

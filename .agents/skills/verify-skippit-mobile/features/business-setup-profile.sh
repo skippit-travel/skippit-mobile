@@ -6,7 +6,7 @@
 # expects: the profile photo is uploaded at once (profile-step.tsx: ProfileStep, user-photo.tsx: UserPhoto) -> Choose the profile photo
 # expects: gallery photos show as they upload and can be deleted; a failed upload or deletion says so (listing-gallery.tsx: ListingGallery) -> Fill the gallery
 # expects: departure and cruising places are found by typing a name and show with their parent places; with the description and a departure place chosen the step is marked Complete and the draft has them (profile-step.tsx: ProfileStep, places-field.tsx: PlacesField, place-search-sheet.tsx: PlaceSearchSheet, setup-form.tsx: open) -> Complete the step
-# deadline: 300
+# deadline: 520
 
 owner=verify-business-setup-profile-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Profile > /dev/null
@@ -15,78 +15,334 @@ listing=/api/business/listings/skippers/$id
 cleanup() { fault.sh stop; photo.sh remove; }
 saved() { api.sh --as "$owner" GET "$listing" | jq -e ".values | $1" > /dev/null; }
 pick() {
-  ui.sh tap "desc=Choose a photo$1"
-  ui.sh tap 'desc~=^Photo taken on'
+  maestro.sh flow step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Choose a photo$1'
+    index: 0
+- tapOn:
+    text: '^Photo taken on.*'
+EOF
 }
 
 step "Show what is missing" "Log in, open the setup's Profile step, leave it for Licence and come back; it says which fields are required."
 photo.sh add
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Personal & Security' > /dev/null
+maestro.sh flow show-what-is-missing <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Personal & Security'
+    timeout: 20000
+EOF
 app.sh open "business/listings/$id/setup"
-ui.sh tap 'desc=Profile'
-ui.sh wait 'text=Profile photo' > /dev/null
-ui.sh tap 'desc=Licence'
-ui.sh wait 'text=Licence Type' > /dev/null
-ui.sh tap 'desc=Profile, This step has errors'
-ui.sh wait 'text=The profile photo is required' > /dev/null
-ui.sh scroll 'text=A short description of yourself is required' > /dev/null
-ui.sh scroll 'text=Upload at least one photo' > /dev/null
-ui.sh shot "$EVIDENCE/missing.png"
-ui.sh scroll 'text=Choose at least one place you depart from' > /dev/null
+maestro.sh flow show-what-is-missing-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- extendedWaitUntil:
+    visible:
+      text: 'Profile photo'
+    timeout: 20000
+- tapOn:
+    text: 'Licence'
+- extendedWaitUntil:
+    visible:
+      text: 'Licence Type'
+    timeout: 20000
+- tapOn:
+    text: 'Profile, This step has errors'
+- extendedWaitUntil:
+    visible:
+      text: 'The profile photo is required'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'A short description of yourself is required'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Upload at least one photo'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: missing
+- scrollUntilVisible:
+    element:
+      text: 'Choose at least one place you depart from'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/missing.png" "$EVIDENCE/missing.png"
 
 step "Choose the profile photo" "Choose a photo and crop it; it shows on the step, and the account has it."
-ui.sh scroll 'desc=Choose a photo' 8 up > /dev/null
+maestro.sh flow choose-the-profile-photo <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Profile photo'
+    direction: UP
+    timeout: 20000
+EOF
 pick ''
-ui.sh tap 'desc=Crop'
-ui.sh wait 'desc=Delete photo' > /dev/null
-ui.sh gone 'text=The profile photo is required' > /dev/null
-ui.sh shot "$EVIDENCE/photo.png"
+maestro.sh flow choose-the-profile-photo-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Crop'
+- extendedWaitUntil:
+    visible:
+      text: 'Delete photo'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'The profile photo is required'
+    timeout: 20000
+- takeScreenshot: photo
+EOF
+mv "$VERIFY_DIR/photo.png" "$EVIDENCE/photo.png"
 test "$(api.sh --as "$owner" GET /api/settings/image | jq -r '.original // "none"')" != none
 
 step "Fill the gallery" "Add a photo while the backend fails, then add two, then delete one, the first time while the backend fails; the step says what failed, and one photo is left."
-ui.sh scroll 'desc=Choose a photo: Photos' > /dev/null
+maestro.sh flow fill-the-gallery <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Choose a photo: Photos'
+    direction: DOWN
+    timeout: 20000
+EOF
 fault.sh start POST /api/media 500
 pick ': Photos'
-ui.sh wait 'desc=Choose a photo: Photos' > /dev/null
-ui.sh scroll 'text=The upload failed. Please try again.' > /dev/null
+maestro.sh flow fill-the-gallery-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Choose a photo: Photos'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'The upload failed\\. Please try again\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
 pick ': Photos'
-ui.sh wait 'desc=Gallery 1' > /dev/null
-ui.sh scroll 'desc=Choose a photo: Photos' > /dev/null
+maestro.sh flow fill-the-gallery-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Gallery 1'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Choose a photo: Photos'
+    direction: DOWN
+    timeout: 20000
+EOF
 pick ': Photos'
-ui.sh wait 'desc=Gallery 2' > /dev/null
-ui.sh shot "$EVIDENCE/gallery.png"
+maestro.sh flow fill-the-gallery-4 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Gallery 2'
+    timeout: 20000
+- takeScreenshot: gallery
+EOF
+mv "$VERIFY_DIR/gallery.png" "$EVIDENCE/gallery.png"
 fault.sh start DELETE /api/media/ 500
-ui.sh tap 'desc=Delete photo 1'
-ui.sh wait 'text=The image could not be deleted. Please try again.' 'desc=Gallery 2' > /dev/null
-ui.sh tap 'desc=Delete photo 1'
-ui.sh gone 'desc=Gallery 2' > /dev/null
-ui.sh wait 'desc=Gallery 1' > /dev/null
+maestro.sh flow fill-the-gallery-5 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete photo 1'
+- scrollUntilVisible:
+    element:
+      text: 'The image could not be deleted\\. Please try again\\.'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Gallery 2'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Delete photo 1'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Gallery 2'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Gallery 1'
+    timeout: 20000
+EOF
 saved '.galleryPhotos | length == 1'
 
 step "Complete the step" "Enter the description, add Lavrio as a departure place and the Cyclades as a cruising place, and choose Next; Profile is marked Complete and the draft has the values."
-ui.sh scroll 'desc=Description' 8 up > /dev/null
-ui.sh type 'desc=Description' 'Ten years in the Cyclades'
-ui.sh scroll 'desc=Add a departure area' > /dev/null
-ui.sh tap 'desc=Add a departure area'
-ui.sh type 'desc=Search islands, regions and marinas' Lavr
-ui.sh shot "$EVIDENCE/departure-search.png"
-ui.sh tap 'desc=Lavrio, Attica, Greece'
-ui.sh wait 'desc=Remove Lavrio' 'text=Attica, Greece' > /dev/null
-ui.sh gone 'text=Choose at least one place you depart from' > /dev/null
-ui.sh scroll 'desc=Add a cruising area' > /dev/null
-ui.sh tap 'desc=Add a cruising area'
-ui.sh type 'desc=Search islands, regions and marinas' Cycl
-ui.sh tap 'desc=Cyclades, Greece'
-ui.sh wait 'desc=Remove Cyclades' > /dev/null
-ui.sh shot "$EVIDENCE/areas.png"
-ui.sh scroll 'desc=Next' > /dev/null
-ui.sh shot "$EVIDENCE/filled.png"
-ui.sh tap 'desc=Next'
-ui.sh wait 'desc=Profile, Complete' 'text=Licence Type' > /dev/null
+maestro.sh flow complete-the-step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Description'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Description'
+- eraseText: 50
+- inputText: 'Ten years in the Cyclades'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Add a departure area'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Add a departure area'
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'Lavr'
+- takeScreenshot: departure-search
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Lavrio, Attica, Greece'
+- extendedWaitUntil:
+    visible:
+      text: 'Remove Lavrio'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Attica, Greece'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Choose at least one place you depart from'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Add a cruising area'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Add a cruising area'
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'Cycl'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Cyclades, Greece'
+- extendedWaitUntil:
+    visible:
+      text: 'Remove Cyclades'
+    timeout: 20000
+- takeScreenshot: areas
+- scrollUntilVisible:
+    element:
+      text: 'Next'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: filled
+- tapOn:
+    text: 'Next'
+- extendedWaitUntil:
+    visible:
+      text: 'Profile, Complete'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Licence Type'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/departure-search.png" "$EVIDENCE/departure-search.png"
+mv "$VERIFY_DIR/areas.png" "$EVIDENCE/areas.png"
+mv "$VERIFY_DIR/filled.png" "$EVIDENCE/filled.png"
 saved '.bio == "Ten years in the Cyclades" and [.departureAreas[].name] == ["Lavrio"] and [.cruisingAreas[].name] == ["Cyclades"]'

@@ -22,27 +22,120 @@ trip="from=$(date -d "+$day days" +%F)&to=$(date -d "+$((day + 1)) days" +%F)&gu
 
 step "Open the booking step" "Log in and open the booking step; it says Book your trip, that paying confirms it, and nothing about a later charge."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow open-the-booking-step <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "book/skippers/$id?$trip"
-ui.sh wait 'text=Book your trip' 'desc=Book now' > /dev/null
-ui.sh scroll 'text=Your booking is confirmed as soon as you pay.' > /dev/null
-ui.sh gone 'text=You won’t be charged until then.' > /dev/null
-ui.sh shot "$EVIDENCE/book-now.png"
+maestro.sh flow open-the-booking-step-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Book your trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Book now'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Your booking is confirmed as soon as you pay\\.'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'You won’t be charged until then\\.'
+    timeout: 20000
+- takeScreenshot: book-now
+EOF
+mv "$VERIFY_DIR/book-now.png" "$EVIDENCE/book-now.png"
 
 step "Refused" "Tap Book now while the backend refuses once; it says the booking could not be made."
 fault.sh start POST /api/bookings 400
-ui.sh tap 'desc=Book now'
-ui.sh wait 'text=We could not make your booking. Please try again.' > /dev/null
+maestro.sh flow refused <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Book now'
+- extendedWaitUntil:
+    visible:
+      text: 'We could not make your booking\\. Please try again\\.'
+    timeout: 20000
+EOF
 
 step "Pay" "Tap Book now and pay with a good card; Booking confirmed shows, and the booking is approved and paid."
-ui.sh tap 'desc=Book now'
+maestro.sh flow pay <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Book now'
+EOF
 card.sh 4111111111111111
-ui.sh tap 'desc=Pay now'
-ui.sh wait 'text=Booking confirmed' 'text=Your dates are booked. You’ll find the details in your trips.' 30 > /dev/null
-ui.sh shot "$EVIDENCE/confirmed.png"
+maestro.sh flow pay-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Pay now'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking confirmed'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Your dates are booked\\. You’ll find the details in your trips\\.'
+    timeout: 30000
+- takeScreenshot: confirmed
+EOF
+mv "$VERIFY_DIR/confirmed.png" "$EVIDENCE/confirmed.png"
 test "$(db.sh "select book_status || ' ' || payment_status from skp_booking where user_fk = (select id from skp_user where email = '$client')")" = 'APPROVED PAYMENT_CONFIRMED'

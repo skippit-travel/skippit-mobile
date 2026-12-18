@@ -14,6 +14,7 @@ DEVICE_PORT=$((5554 + 2 * LANE))
 DEVICE=emulator-$DEVICE_PORT
 BACKEND_WORKTREE=$VERIFY_SKILL/.cache/backend/${VERIFY_RUN_ID%-l[0-9]*}
 export ANDROID_SERIAL=$DEVICE
+[[ -f $RUN/adb-port ]] && export ANDROID_ADB_SERVER_PORT=$(cat "$RUN/adb-port")
 # The Drop-in accepts only Braintree's domains, so the WebView sends stub.braintreegateway.com to the stub (its port
 # reaches it through adb reverse) and accepts its self-signed certificate; PayPal's analytics stay unreached.
 WEBVIEW_FLAGS='_ --host-resolver-rules="MAP stub.braintreegateway.com 127.0.0.1, MAP www.paypal.com ~NOTFOUND" --ignore-certificate-errors'

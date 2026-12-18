@@ -26,41 +26,174 @@ name=$(api.sh --as "$client" GET "/api/bookings/$booking" | jq -er .product.name
 
 step "List load fails" "Log in and open Trips while the trips fail to load once; the failure shows, and Try again shows the trip."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow list-load-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start GET /api/user/bookings 500
-ui.sh tap 'desc=Trips'
+maestro.sh flow list-load-fails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Trips'
+EOF
 ui.sh wait "$failed" 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/list-load-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait "desc=$name #$booking" > /dev/null
+maestro.sh flow list-load-fails-3 <<EOF
+- takeScreenshot: list-load-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: '$name #$booking'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/list-load-failed.png" "$EVIDENCE/list-load-failed.png"
 
 step "List refresh fails" "Pull Trips down while the trips fail to load once; the trip stays with the failure above it, and Try again removes the failure."
 fault.sh start GET /api/user/bookings 500
-ui.sh swipe "desc=$name #$booking" down
+maestro.sh flow list-refresh-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: '$name #$booking'
+    timeout: 20000
+- swipe:
+    from:
+      text: '$name #$booking'
+    direction: DOWN
+    duration: 400
+EOF
 ui.sh wait "$failed" 'text=Try again' "desc=$name #$booking" > /dev/null
-ui.sh shot "$EVIDENCE/list-refresh-failed.png"
-ui.sh tap 'text=Try again'
+maestro.sh flow list-refresh-fails-2 <<EOF
+- takeScreenshot: list-refresh-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+EOF
+mv "$VERIFY_DIR/list-refresh-failed.png" "$EVIDENCE/list-refresh-failed.png"
 ui.sh gone "$failed" > /dev/null
-ui.sh wait "desc=$name #$booking" > /dev/null
+maestro.sh flow list-refresh-fails-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$name #$booking'
+    timeout: 20000
+EOF
 
 step "Trip load fails" "Open the trip while it fails to load once; the failure shows, and Try again shows the trip."
 fault.sh start GET "/api/bookings/$booking" 500
 app.sh open "trips/$booking"
 ui.sh wait "$failed" 'text=Try again' > /dev/null
-ui.sh shot "$EVIDENCE/trip-load-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait "text=Booking #$booking" 'text=Pending approval' > /dev/null
+maestro.sh flow trip-load-fails <<EOF
+- takeScreenshot: trip-load-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/trip-load-failed.png" "$EVIDENCE/trip-load-failed.png"
 
 step "Trip refresh fails" "Pull the trip down while it fails to load once; the trip stays with the failure above it, and Try again removes the failure."
 fault.sh start GET "/api/bookings/$booking" 500
-ui.sh swipe "text=Booking #$booking" down
+maestro.sh flow trip-refresh-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'Booking #$booking'
+    direction: DOWN
+    duration: 400
+EOF
 ui.sh wait "$failed" 'text=Try again' "text=Booking #$booking" > /dev/null
-ui.sh shot "$EVIDENCE/trip-refresh-failed.png"
-ui.sh tap 'text=Try again'
+maestro.sh flow trip-refresh-fails-2 <<EOF
+- takeScreenshot: trip-refresh-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+EOF
+mv "$VERIFY_DIR/trip-refresh-failed.png" "$EVIDENCE/trip-refresh-failed.png"
 ui.sh gone "$failed" > /dev/null
-ui.sh wait "text=Booking #$booking" > /dev/null
+maestro.sh flow trip-refresh-fails-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+EOF

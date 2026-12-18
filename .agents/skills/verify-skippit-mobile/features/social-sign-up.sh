@@ -13,34 +13,135 @@ cleanup() { social.sh stop; }
 
 step "Sign up as a skipper" "Open Become a skipper and choose Google; Profile shows Gerda Skipper, whose account is a guest and a business one."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Become a skipper'
-ui.sh wait 'text=Become a skipper' > /dev/null
+maestro.sh flow sign-up-as-a-skipper <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Become a skipper'
+- extendedWaitUntil:
+    visible:
+      text: 'Become a skipper'
+    timeout: 20000
+EOF
 social.sh google "$(claims "verify-social-up-s$seconds" Skipper)"
-ui.sh scroll 'desc=Continue with Google' > /dev/null
-ui.sh shot "$EVIDENCE/skipper.png"
-ui.sh tap 'desc=Continue with Google'
-ui.sh wait 'text=Gerda Skipper' 'desc=Log out' > /dev/null
+maestro.sh flow sign-up-as-a-skipper-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Continue with Google'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: skipper
+- tapOn:
+    text: 'Continue with Google'
+- extendedWaitUntil:
+    visible:
+      text: 'Gerda Skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/skipper.png" "$EVIDENCE/skipper.png"
 test "$(roles "verify-social-up-s$seconds")" = 2,3
 
 step "Sign up as a guest" "Log out, open Sign up and choose Google; Profile shows Gerda Guest, whose account is a guest one."
-ui.sh tap 'desc=Log out'
-ui.sh tap 'desc=Sign up'
-ui.sh wait 'text=Create your account' > /dev/null
+maestro.sh flow sign-up-as-a-guest <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+- tapOn:
+    text: 'Sign up'
+- extendedWaitUntil:
+    visible:
+      text: 'Create your account'
+    timeout: 20000
+EOF
 social.sh google "$(claims "verify-social-up-g$seconds" Guest)"
-ui.sh scroll 'desc=Continue with Google' > /dev/null
-ui.sh tap 'desc=Continue with Google'
-ui.sh wait 'text=Gerda Guest' 'desc=Log out' > /dev/null
+maestro.sh flow sign-up-as-a-guest-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Continue with Google'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Continue with Google'
+- extendedWaitUntil:
+    visible:
+      text: 'Gerda Guest'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 test "$(roles "verify-social-up-g$seconds")" = 3
-ui.sh tap 'desc=Log out'
+maestro.sh flow sign-up-as-a-guest-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+EOF
 
 step "Go back to a trip" "Signed out, open a trip's link, go through Log in to Create an account and choose Google; the trip's screen answers, saying the guest has no such trip."
 app.sh open trips/999999999
-ui.sh wait 'text=Log in to see your trips.' > /dev/null
-ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Create an account'
-ui.sh wait 'text=Create your account' > /dev/null
-ui.sh scroll 'desc=Continue with Google' > /dev/null
-ui.sh tap 'desc=Continue with Google'
-ui.sh wait 'text=We could not find this trip.' > /dev/null
-ui.sh shot "$EVIDENCE/back-to-trip.png"
+maestro.sh flow go-back-to-a-trip <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your trips\\.'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Create an account'
+- extendedWaitUntil:
+    visible:
+      text: 'Create your account'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Continue with Google'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Continue with Google'
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this trip\\.'
+    timeout: 20000
+- takeScreenshot: back-to-trip
+EOF
+mv "$VERIFY_DIR/back-to-trip.png" "$EVIDENCE/back-to-trip.png"

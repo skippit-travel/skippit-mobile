@@ -1,5 +1,6 @@
 # See the booking step of an imported Nausys charter yacht: the stay times, the price breakdown with a supplier discount, and the alert when the terms changed.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 270
 # touches: src/app/book/[product]/[id].tsx src/components/product/offer-breakdown.tsx src/utils/date.ts
 # covers: /book/[product]/[id]
 # expects: the booking step of a supplier yacht shows check-in and check-out with the times of the quote (book/[product]/[id].tsx: BookScreen, date.ts: formatStayDay) -> Charter breakdown
@@ -37,39 +38,221 @@ link="book/yachts/$breeze?from=2027-06-05&to=2027-06-12&guests=4"
 
 step "Charter breakdown" "Log in and open the booking step of Stub Breeze for 5-12 June 2027 with four guests; it shows check-in Sat, 5 Jun 2027, 17:00 and check-out Sat, 12 Jun 2027, 09:00, the 7 days' list price, Transit log, the Skippit fees, VAT and the total of the overview, Included: Skipper insurance, and under Paid at the marina the Final cleaning and the Refundable security deposit."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow charter-breakdown <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "$link"
-ui.sh wait 'text=Sat, 5 Jun 2027, 17:00' 'text=Sat, 12 Jun 2027, 09:00' 'text=Alimos Marina, Athens' > /dev/null
-ui.sh scroll 'text=Skippit fees' > /dev/null
-ui.sh wait 'text=7 days trip' "text=$(money "$(jq .quote.breakdown.listPrice "$EVIDENCE/overview.json")")" 'text=Transit log' "text=$(money 15000)" "text=$(money "$(jq .offer.commission "$EVIDENCE/overview.json")")" "text=$(money "$(jq .offer.vat "$EVIDENCE/overview.json")")" "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
-ui.sh gone 'text=Discount' > /dev/null
-ui.sh scroll 'text=Refundable security deposit' > /dev/null
-ui.sh wait 'text=Included: Skipper insurance' 'text=Paid at the marina' 'text=Not part of the total: you pay these to the charter company when you board.' 'text=Final cleaning' "text=$(money 12000)" 'text=Refundable security deposit' "text=$(money 200000)" > /dev/null
-ui.sh shot "$EVIDENCE/charter-breakdown.png"
+maestro.sh flow charter-breakdown-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Sat, 5 Jun 2027, 17:00'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sat, 12 Jun 2027, 09:00'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Alimos Marina, Athens'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '7 days trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .quote.breakdown.listPrice "$EVIDENCE/overview.json")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Transit log'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money 15000)'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.commission "$EVIDENCE/overview.json")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.vat "$EVIDENCE/overview.json")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.total "$EVIDENCE/overview.json")")'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Discount'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Refundable security deposit'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Included: Skipper insurance'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Paid at the marina'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Not part of the total: you pay these to the charter company when you board\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Final cleaning'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money 12000)'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Refundable security deposit'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money 200000)'
+    timeout: 20000
+- takeScreenshot: charter-breakdown
+EOF
+mv "$VERIFY_DIR/charter-breakdown.png" "$EVIDENCE/charter-breakdown.png"
 
 step "Discount row" "With a 10% discount at Nausys, open the booking step again; a Discount row shows the discount after the list price and the total follows the new overview."
 nausys-stub.sh post discount/10 > /dev/null
 overview > "$EVIDENCE/discounted.json"
 app.sh restart
 app.sh open "$link"
-ui.sh scroll 'text=Skippit fees' > /dev/null
-ui.sh wait 'text=7 days trip' 'text=Discount' "text=-$(money "$(jq .quote.breakdown.discount "$EVIDENCE/discounted.json")")" "text=$(money "$(jq .offer.total "$EVIDENCE/discounted.json")")" > /dev/null
-ui.sh shot "$EVIDENCE/discount.png"
+maestro.sh flow discount-row <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '7 days trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Discount'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '-$(money "$(jq .quote.breakdown.discount "$EVIDENCE/discounted.json")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.total "$EVIDENCE/discounted.json")")'
+    timeout: 20000
+- takeScreenshot: discount
+EOF
+mv "$VERIFY_DIR/discount.png" "$EVIDENCE/discount.png"
 nausys-stub.sh post discount/0 > /dev/null
 
 step "Terms changed" "The yacht's terms change after the booking step loaded, at the same price. Request to book answers 409 quote.changed; the alert says the terms of this trip were updated, the total stays the same, and no booking is stored."
 app.sh restart
 app.sh open "$link"
-ui.sh scroll 'text=Skippit fees' > /dev/null
-ui.sh wait 'text=7 days trip' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
+maestro.sh flow terms-changed <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '7 days trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.total "$EVIDENCE/overview.json")")'
+    timeout: 20000
+EOF
 db.sh "update skp_yacht set terms_version = terms_version + 1 where id = $breeze" > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=The terms of this trip were updated. Check the details and book again to accept them.' "text=$(money "$(jq .offer.total "$EVIDENCE/overview.json")")" > /dev/null
-ui.sh shot "$EVIDENCE/terms-changed.png"
+maestro.sh flow terms-changed-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'The terms of this trip were updated\\. Check the details and book again to accept them\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq .offer.total "$EVIDENCE/overview.json")")'
+    timeout: 20000
+- takeScreenshot: terms-changed
+EOF
+mv "$VERIFY_DIR/terms-changed.png" "$EVIDENCE/terms-changed.png"
 test "$(db.sh "select count(*) from skp_booking where id in ($mine)")" = 0
 

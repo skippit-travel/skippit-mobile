@@ -1,5 +1,6 @@
 # Read your guests' conversations on the business side's Messages, and answer a booking request from its chat.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/business/(tabs)/messages.tsx src/app/business/(tabs)/_layout.tsx src/components/messages/booking-details.tsx src/components/business/booking-actions.tsx src/actions/refresh.ts src/app/messages/[id].tsx src/app/(tabs)/messages.tsx
 # covers: /business/messages, /messages/[id], /business/bookings/[id]
 # expects: the business side's Messages lists the owner's conversations, and a card opens the chat (messages.tsx: MessagesScreen) -> Open a conversation
@@ -25,52 +26,225 @@ status() { db.sh "select book_status from skp_booking where id = $id"; }
 
 step "Open a conversation" "Log in, open the business side's Messages and tap the guest's conversation; the chat shows the guest's message."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Dashboard' > /dev/null
-ui.sh tap 'desc=Dashboard'
-ui.sh tap 'desc=Messages'
-ui.sh wait 'text=Can we sail at night?' 'desc=Listings' 'desc=Leave the business side' > /dev/null
-test "$(ui.sh selected 'desc=Messages')" = true
-ui.sh shot "$EVIDENCE/messages.png"
-ui.sh tap 'desc~=, Unread$'
-ui.sh wait 'text=Can we sail at night?' 'desc=Write a message' > /dev/null
+maestro.sh flow open-a-conversation <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- tapOn:
+    text: 'Dashboard'
+- tapOn:
+    text: 'Messages'
+- extendedWaitUntil:
+    visible:
+      text: 'Can we sail at night\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Listings'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Leave the business side'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Messages'
+      selected: true
+    timeout: 20000
+- takeScreenshot: messages
+- tapOn:
+    text: '.*, Unread\$'
+- extendedWaitUntil:
+    visible:
+      text: 'Can we sail at night\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/messages.png" "$EVIDENCE/messages.png"
 
 step "Approve in the chat" "Open the Booking sheet and choose Reject while the backend fails; the sheet says so. Choose Approve; it asks first. Approve; the sheet shows Approved and Cancel booking alone."
-ui.sh tap 'desc=Booking'
-ui.sh wait "text=Booking #$id" 'text=Pending approval' 'desc=Approve' 'desc=Reject' > /dev/null
-ui.sh shot "$EVIDENCE/sheet.png"
+maestro.sh flow approve-in-the-chat <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$id'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Reject'
+    timeout: 20000
+- takeScreenshot: sheet
+EOF
+mv "$VERIFY_DIR/sheet.png" "$EVIDENCE/sheet.png"
 fault.sh start PUT /api/bookings 500
-ui.sh tap 'desc=Reject'
-ui.sh tap 'text=REJECT'
-ui.sh wait 'text=The booking could not be rejected. Please try again.' 'desc=Approve' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
-ui.sh tap 'desc=Approve'
-ui.sh wait 'text=You are about to approve this book request. Are you sure?' > /dev/null
-ui.sh shot "$EVIDENCE/confirm.png"
-ui.sh tap 'text=APPROVE'
-ui.sh wait 'text=Approved' 'desc=Cancel booking' > /dev/null
+maestro.sh flow approve-in-the-chat-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Reject'
+- tapOn:
+    text: 'REJECT'
+- extendedWaitUntil:
+    visible:
+      text: 'The booking could not be rejected\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+- takeScreenshot: failed
+- tapOn:
+    text: 'Approve'
+- extendedWaitUntil:
+    visible:
+      text: 'You are about to approve this book request\\. Are you sure\\?'
+    timeout: 20000
+- takeScreenshot: confirm
+- tapOn:
+    text: 'APPROVE'
+- extendedWaitUntil:
+    visible:
+      text: 'Approved'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Cancel booking'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
+mv "$VERIFY_DIR/confirm.png" "$EVIDENCE/confirm.png"
 test "$(ui.sh has 'desc~=^(Approve|Reject)$' && echo shown || echo absent)" = absent
-ui.sh shot "$EVIDENCE/approved.png"
+maestro.sh flow approve-in-the-chat-3 <<EOF
+- takeScreenshot: approved
+EOF
+mv "$VERIFY_DIR/approved.png" "$EVIDENCE/approved.png"
 test "$(status)" = APPROVED
 
 step "View booking" "Tap View booking; the request opens with the client and Approved, and Back returns to the chat without the sheet."
-ui.sh scroll 'desc=View booking' 4 > /dev/null
-ui.sh tap 'desc=View booking'
-ui.sh wait "text=Booking #$id" 'text=Client' 'text=Approved' 'desc=Message' > /dev/null
-ui.sh shot "$EVIDENCE/request.png"
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Can we sail at night?' 'desc=Write a message' > /dev/null
-ui.sh gone "text=Booking #$id" > /dev/null
+maestro.sh flow view-booking <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'View booking'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'View booking'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$id'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Client'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approved'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Message'
+    timeout: 20000
+- takeScreenshot: request
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Can we sail at night\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Booking #$id'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/request.png" "$EVIDENCE/request.png"
 
 step "Cancel in the chat" "Open the Booking sheet again and cancel the booking; the sheet shows Cancelled and nothing more to choose."
-ui.sh tap 'desc=Booking'
-ui.sh tap 'desc=Cancel booking'
-ui.sh tap 'text=CANCEL BOOKING'
-ui.sh wait 'text=Cancelled' > /dev/null
+maestro.sh flow cancel-in-the-chat <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+- tapOn:
+    text: 'Cancel booking'
+- tapOn:
+    text: 'CANCEL BOOKING'
+- extendedWaitUntil:
+    visible:
+      text: 'Cancelled'
+    timeout: 20000
+EOF
 test "$(ui.sh has 'desc=Cancel booking' && echo shown || echo absent)" = absent
-ui.sh shot "$EVIDENCE/cancelled.png"
+maestro.sh flow cancel-in-the-chat-2 <<EOF
+- takeScreenshot: cancelled
+EOF
+mv "$VERIFY_DIR/cancelled.png" "$EVIDENCE/cancelled.png"
 test "$(status)" = CANCELED

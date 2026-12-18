@@ -20,25 +20,111 @@ sailing=$(api.sh GET /api/commons/yacht-categories | jq -er '.[] | select(.name 
 
 step "Boat type" "Open Yachts and its Filters, tick Sailing yacht, set Min (€) to 0 and Max (€) to 500; the search sends one guest, the category and the maximum but no minimum, and the badge counts 2."
 app.sh reset
-ui.sh tap 'desc=Yachts'
+maestro.sh flow boat-type <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+EOF
 fault.sh start
-ui.sh tap 'desc=Filters'
-ui.sh tap 'desc=Sailing yacht'
-ui.sh scroll 'desc=Max (€)' > /dev/null
-ui.sh type 'desc=Min (€)' 0
-ui.sh type 'desc=Max (€)' 500
-ui.sh tap 'desc=Show results'
+maestro.sh flow boat-type-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Filters'
+- tapOn:
+    text: 'Sailing yacht'
+- scrollUntilVisible:
+    element:
+      text: 'Max \\(€\\)'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Min \\(€\\)'
+- eraseText: 50
+- inputText: '0'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Max \\(€\\)'
+- eraseText: 50
+- inputText: '500'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&categories=$sailing&priceTo=50000&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait 'text=2' > /dev/null
+maestro.sh flow boat-type-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '2'
+    timeout: 20000
+EOF
 
 step "Price basis" "Choose dates; the price per week is cleared, the boat type stays, and Filters now asks for the trip total."
-ui.sh tap 'desc=Edit search'
+maestro.sh flow price-basis <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+EOF
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Show results'
+maestro.sh flow price-basis-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&categories=$sailing&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait 'text=1' > /dev/null
-ui.sh tap 'desc=Filters'
-ui.sh wait 'text=Trip total' > /dev/null
-test "$(ui.sh checked 'desc=Sailing yacht')" = true
-ui.sh shot "$EVIDENCE/trip-total-filter.png"
-ui.sh tap 'desc=Close'
+maestro.sh flow price-basis-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '1'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Filters'
+- extendedWaitUntil:
+    visible:
+      text: 'Trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sailing yacht'
+      checked: true
+    timeout: 20000
+- takeScreenshot: trip-total-filter
+- tapOn:
+    text: 'Close'
+EOF
+mv "$VERIFY_DIR/trip-total-filter.png" "$EVIDENCE/trip-total-filter.png"

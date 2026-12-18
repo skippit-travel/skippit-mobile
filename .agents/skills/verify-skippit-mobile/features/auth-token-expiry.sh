@@ -11,21 +11,97 @@ cleanup() { fault.sh stop; clock.sh reset; }
 
 step "Refresh expired token" "Log in, open Change password, move the clock 11 minutes ahead and save; the app refreshes first and the save reaches the backend with no 401."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'text=Verify Expiry' > /dev/null
-ui.sh tap 'desc=Personal & Security'
-ui.sh tap 'desc~=^Change password'
-ui.sh wait 'desc=Current password' > /dev/null
+maestro.sh flow refresh-expired-token <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Expiry'
+    timeout: 20000
+- tapOn:
+    text: 'Personal & Security'
+- tapOn:
+    text: '^Change password.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Current password'
+    timeout: 20000
+EOF
 clock.sh ahead 660
 fault.sh start
-ui.sh type 'desc=Current password' Wrong-Pass-999
-ui.sh type 'desc=New password' Verify-Pass-5678
-ui.sh type 'desc=Repeat new password' Verify-Pass-5678
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Your current password is not correct' > /dev/null
+maestro.sh flow refresh-expired-token-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Current password'
+- eraseText: 50
+- inputText: 'Wrong-Pass-999'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'New password'
+- eraseText: 50
+- inputText: 'Verify-Pass-5678'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Repeat new password'
+- eraseText: 50
+- inputText: 'Verify-Pass-5678'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Your current password is not correct'
+    timeout: 20000
+EOF
 calls | tee "$EVIDENCE/expired-calls.txt"
 test "$(calls)" = 'POST /authentication/refresh -> 200|PUT /api/settings/personal/password -> 400'

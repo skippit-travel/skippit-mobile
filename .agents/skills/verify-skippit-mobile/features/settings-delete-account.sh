@@ -17,44 +17,145 @@ cleanup() { fault.sh stop; }
 
 step "Ask before deleting" "Log in and open Delete account; it says what happens, and Cancel on the confirmation keeps the account."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Personal & Security'
+maestro.sh flow ask-before-deleting <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Personal & Security'
+EOF
 wait_for 10 registered
-ui.sh tap 'desc=Delete account'
+maestro.sh flow ask-before-deleting-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete account'
+EOF
 ui.sh wait 'text=You will be logged out on all your devices. You can’t log in to this account again, or use its email for a new one.' \
   'text=Your listings come down, and no one can book them.' 'text=Bookings you made or accepted are not cancelled.' > /dev/null
-ui.sh shot "$EVIDENCE/delete.png"
-ui.sh tap 'desc=Delete account'
-ui.sh wait 'text=Delete your account?' 'text=This cannot be undone.' > /dev/null
-ui.sh shot "$EVIDENCE/confirm.png"
-ui.sh tap 'text=CANCEL'
+maestro.sh flow ask-before-deleting-3 <<EOF
+- takeScreenshot: delete
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete account'
+- extendedWaitUntil:
+    visible:
+      text: 'Delete your account\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'This cannot be undone\\.'
+    timeout: 20000
+- takeScreenshot: confirm
+- tapOn:
+    text: 'CANCEL'
+EOF
+mv "$VERIFY_DIR/delete.png" "$EVIDENCE/delete.png"
+mv "$VERIFY_DIR/confirm.png" "$EVIDENCE/confirm.png"
 test "$(db.sh "select status from skp_user where id = $id")" = ACTIVE
 
 step "Show failure" "Confirm while the backend answers 500; the app says the account could not be deleted, and it stays active."
 fault.sh start DELETE /api/users 500
-ui.sh tap 'desc=Delete account'
-ui.sh tap 'text=DELETE ACCOUNT'
-ui.sh wait 'text=Your account could not be deleted. Please try again.' > /dev/null
+maestro.sh flow show-failure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete account'
+- tapOn:
+    text: 'DELETE ACCOUNT'
+- extendedWaitUntil:
+    visible:
+      text: 'Your account could not be deleted\\. Please try again\\.'
+    timeout: 20000
+EOF
 test "$(db.sh "select status from skp_user where id = $id")" = ACTIVE
 fault.sh stop
 
 step "Delete the account" "Confirm again; the app says the account is deleted and shows Profile signed out, also after a restart, and the backend has no session and no push device of it."
 state > "$EVIDENCE/state.txt"
-ui.sh tap 'desc=Delete account'
-ui.sh tap 'text=DELETE ACCOUNT'
-ui.sh wait 'text=Your account is deleted' > /dev/null
-ui.sh shot "$EVIDENCE/deleted.png"
-ui.sh tap 'text=OK'
-ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+maestro.sh flow delete-the-account <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete account'
+- tapOn:
+    text: 'DELETE ACCOUNT'
+- extendedWaitUntil:
+    visible:
+      text: 'Your account is deleted'
+    timeout: 20000
+- takeScreenshot: deleted
+- tapOn:
+    text: 'OK'
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your trips, messages and account\\.'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/deleted.png" "$EVIDENCE/deleted.png"
 state | tee -a "$EVIDENCE/state.txt"
 test "$(state)" = 'DELETED account, 0 sessions, 0 push devices'
 app.sh restart
-ui.sh tap 'desc=Profile'
-ui.sh wait 'text=Log in to see your trips, messages and account.' > /dev/null
+maestro.sh flow delete-the-account-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your trips, messages and account\\.'
+    timeout: 20000
+EOF
 
 step "Refuse the deleted account" "Logging in with the deleted account is refused."
 API_STATUS_OK=403 api.sh POST /authentication/token "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\":\"$user\",\"password\":\"$PASSWORD\"}" > /dev/null
