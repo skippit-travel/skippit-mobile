@@ -1,4 +1,5 @@
 # Create a guest account, land on the check-your-email screen and stay signed in.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/register/user.tsx src/components/auth/register-form.tsx src/app/auth/registered.tsx src/auth/auth-store.ts
 # covers: /auth/register/user, /auth/registered
 # expects: a valid form creates a pending role.user account and sends the verify email (register-form.tsx: RegisterForm, user.tsx: UserRegisterScreen) -> Register

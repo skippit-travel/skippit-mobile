@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# lib.sh <recipe>: run one feature recipe for bin/verify.
-# A recipe gets: step <label> <intent>, wait_for <seconds> <command...>, a cleanup function it may define, $EVIDENCE,
-# $VERIFY_FEATURE, $VERIFY_RUN_ID, bin/ on PATH, and the run's values from bin/env.sh.
+# lib.sh <recipe>: run one feature recipe for bin/verify. Shipped by create-project-verification-skill; never edit it in the project.
+# A recipe gets: step <label>, wait_for <seconds> <command...>, a cleanup function it may define, $EVIDENCE, $VERIFY_FEATURE, $VERIFY_RUN_ID, bin/ on PATH.
 set -Eeuo pipefail
-[[ -n "${VERIFY_RUNNER:-}" ]] || { echo "lib.sh: drive recipes with bin/verify <feature>" >&2; exit 2; }
+[[ -n "${VERIFY_RUNNER:-}" ]] || { echo "lib.sh: drive recipes with bin/verify <feature>, which queues them and counts the drive" >&2; exit 2; }
 cd "$VERIFY_ROOT"
 export PATH="$VERIFY_SKILL/bin:$PATH"
 verify_step=Start verify_step_since=$EPOCHSECONDS
@@ -13,6 +12,14 @@ step() {
   printf '%s\n' "$1" > "$VERIFY_DIR/step"
   printf '%s\n' "${2:-}" > "$VERIFY_DIR/intent"
   printf '\n== %s: %s (at %ss)\n' "$1" "${2:-}" "$SECONDS"
+}
+
+known_failure() {
+  [[ $1 =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 2
+  printf '%s\n' "$1" > "$VERIFY_DIR/defect"
+  echo "known_failure $1" > "$VERIFY_DIR/error"
+  echo "Observed defect $1"
+  exit 86
 }
 
 wait_for() {
@@ -55,15 +62,20 @@ verify_end() {
   set +e
   if ((status)); then
     printf 'fail\n' > "$VERIFY_DIR/result"
-    timeout 60 "$VERIFY_SKILL/bin/observe.sh" "$EVIDENCE/failure" > /dev/null 2>&1
-    timeout 30 "$VERIFY_SKILL/bin/server-errors.sh" "$verify_step_since" > "$EVIDENCE/server-errors.txt"
-    [[ -s "$EVIDENCE/server-errors.txt" ]] || rm -f "$EVIDENCE/server-errors.txt"
+    [[ -x "$VERIFY_SKILL/bin/observe.sh" ]] && timeout 30 "$VERIFY_SKILL/bin/observe.sh" "$EVIDENCE/failure.txt" > /dev/null 2>&1
+    if [[ -x "$VERIFY_SKILL/bin/server-errors.sh" ]]; then
+      timeout 30 "$VERIFY_SKILL/bin/server-errors.sh" "$verify_step_since" > "$EVIDENCE/server-errors.txt"
+      [[ -s "$EVIDENCE/server-errors.txt" ]] || rm -f "$EVIDENCE/server-errors.txt"
+    fi
   else
     printf 'pass\n' > "$VERIFY_DIR/result"
   fi
   printf '\n== Clean up (at %ss)\n' "$SECONDS"
   (set -e; cleanup)
   cleanup_status=$?
+  if [[ -x "$VERIFY_SKILL/bin/after-feature.sh" ]]; then
+    timeout 60 "$VERIFY_SKILL/bin/after-feature.sh" || cleanup_status=1
+  fi
   ((cleanup_status == 0)) || printf 'cleanup-failed\n' >> "$VERIFY_DIR/result"
   exit "$status"
 }
@@ -71,5 +83,5 @@ verify_end() {
 trap 'printf "%s (line %s, exit %s)\n" "$BASH_COMMAND" "$LINENO" "$?" > "$VERIFY_DIR/error"' ERR
 trap verify_end EXIT
 trap 'exit 143' TERM INT
-source "$VERIFY_SKILL/bin/env.sh"
+[[ -f "$VERIFY_SKILL/bin/env.sh" ]] && source "$VERIFY_SKILL/bin/env.sh"
 source "$1"

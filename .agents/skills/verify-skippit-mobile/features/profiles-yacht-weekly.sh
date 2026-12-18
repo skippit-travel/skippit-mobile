@@ -1,4 +1,5 @@
 # A yacht that rents only whole weeks from Saturday: its calendar offers only Saturday arrivals and returns a whole number of weeks later.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-yacht-trip.ts src/components/general/date-range-calendar.tsx src/components/general/dates-sheet.tsx src/components/product/product-screen.tsx
 # covers: /yachts/[id]
 # expects: the calendar of a weekly-only yacht with Saturday check-ins refuses every other arrival day and offers its Saturdays (use-yacht-trip.ts: useYachtTrip, isDayDisabled; date-range-calendar.tsx: DateRangeCalendar) -> Saturday arrivals

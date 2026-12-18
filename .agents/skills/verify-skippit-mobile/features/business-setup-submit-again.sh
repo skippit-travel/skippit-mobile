@@ -1,4 +1,5 @@
 # Submit a listing again when the answer to the first try got lost on the way.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/listings/[id]/setup.tsx src/components/business/setup/identity-card-sheet.tsx src/components/business/setup/setup-form.tsx
 # covers: /business/listings/[id]/setup, /business/listings/[id]/availability
 # expects: a try whose answer does not come within 30 seconds counts as failed (identity-card-sheet.tsx: IdentityCardForm) -> Lose the answer
@@ -49,7 +50,7 @@ submit
 pick_both
 fault.sh start POST "$listing" +32
 ui.sh tap 'desc=Submit'
-wait_for 60 is_pending > /dev/null
+wait_for 60 is_pending > /dev/null # slow: the proxy holds the upload request for 32 s
 ui.sh scroll 'text=The upload failed. Please try again.' > /dev/null
 ui.sh shot "$EVIDENCE/lost.png"
 

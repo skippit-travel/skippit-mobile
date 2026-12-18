@@ -1,4 +1,5 @@
 # Keep the bank accounts Skippit pays you on: add one and delete one, from the business side's Settings.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/payouts/index.tsx src/app/business/payouts/add.tsx src/components/business/settings-list.tsx src/app/business/(tabs)/settings.tsx src/components/settings/settings-row.tsx src/hooks/use-form.ts src/utils/confirm.ts
 # covers: /business/settings, /business/payouts, /business/payouts/add
 # expects: the business side's Settings leads to Companies, Payout and Personal & Security (business/(tabs)/settings.tsx: BusinessSettingsScreen) -> Open the list

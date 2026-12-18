@@ -1,4 +1,5 @@
 # Get a push notification when the host answers a booking request: the open trip updates, and a tap opens the trip.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/notifications.ts src/app/+native-intent.tsx src/app/messages/[id].tsx
 # covers: /trips/[id]
 # expects: a host's approval makes the backend push to the guest's device with type booking, the booking id and its status (notifications.ts: pushPath) -> Push sent
@@ -7,7 +8,7 @@
 # expects: a notification tap closes the chat's Booking sheet as it opens the trip (messages/[id].tsx: Conversation) -> Tap over the Booking sheet
 # expects: a skippit://trips/<id> link opens the trip (+native-intent.tsx: redirectSystemPath) -> Open a link
 
-s=verify-push-booking
+s=verify-push-booking-1
 client=$s-client@example.com
 
 cleanup() {

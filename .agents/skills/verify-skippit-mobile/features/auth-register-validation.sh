@@ -1,4 +1,5 @@
 # See why the sign-up form refuses what you left out or entered wrong, and open its terms.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/auth/register-form.tsx src/components/general/text-field.tsx
 # covers: /auth/register/user
 # expects: an empty form shows a message under every field and the terms box (register-form.tsx: validate) -> Refuse empty form

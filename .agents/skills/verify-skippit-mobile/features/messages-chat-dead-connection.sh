@@ -1,4 +1,5 @@
 # Recover a chat whose connection died without closing, keep the older pages scrolled back to across a reconnect, and show a message the connection missed when its push arrives.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx src/push/notifications.ts
 # covers: /messages/[id]
 # expects: a message sent on a dead connection the app has not noticed brings the chat back once its echo is missing, and goes out once (use-chat.ts: publish, loadNewest, queue) -> Dead connection

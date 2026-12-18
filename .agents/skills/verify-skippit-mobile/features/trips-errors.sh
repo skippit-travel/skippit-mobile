@@ -1,4 +1,5 @@
 # Trips and a trip when the backend fails: a failed first load, and a failed refresh over loaded trips.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/trips.tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/general/paged-list.tsx
 # covers: /trips, /trips/[id]
 # expects: when the trips fail to load, Try again loads them (paged-list.tsx: PagedList) -> List load fails

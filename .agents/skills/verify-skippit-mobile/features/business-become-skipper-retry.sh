@@ -1,4 +1,5 @@
 # Become a skipper when the new listing is made but the account's new access does not arrive.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-create-listing.ts src/auth/auth-store.ts src/app/(tabs)/profile.tsx
 # covers: /profile, /business
 # expects: the listing is made but the refresh fails, so Profile says the listing could not be created (use-create-listing.ts: useCreateListing) -> Lose the new access

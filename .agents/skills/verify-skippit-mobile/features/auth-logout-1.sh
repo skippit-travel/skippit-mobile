@@ -1,4 +1,5 @@
 # Log out from Profile: the device forgets the session and the backend ends it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/profile.tsx src/auth/auth-store.ts
 # covers: /profile
 # expects: Log out shows Profile signed out and the backend deletes the device's refresh token (profile.tsx: ProfileScreen, auth-store.ts: logout) -> Log out
@@ -6,12 +7,15 @@
 # expects: after logging out, reopening the app stays signed out and sends no refresh (auth-store.ts: logout, readStoredSession) -> Stay signed out
 # expects: a failed revoke still signs the device out and says the server could not end the session (profile.tsx: ProfileScreen, auth-store.ts: logout) -> Show revoke failure
 
-user=verify-auth-logout-1@example.com
+user=verify-auth-logout-1-1@example.com
 account.sh create "$user" user Verify Logout > /dev/null
-skipper.sh create verify-auth-logout > /dev/null
+skipper.sh create verify-auth-logout-1 > /dev/null
 id=$(account.sh id "$user")
 newest() { db.sh "select token from skp_refresh_token where user_fk = $id order by expiration desc limit 1"; }
-cleanup() { fault.sh stop; }
+cleanup() {
+  fault.sh stop
+  skipper.sh delete verify-auth-logout-1 > /dev/null || true
+}
 
 log_in() {
   app.sh reset
@@ -32,6 +36,7 @@ ui.sh wait 'text=Log in to see your trips, messages and account.' 'desc=Log in' 
 ui.sh shot "$EVIDENCE/logged-out.png"
 wait_for 10 test "$(db.sh "select count(*) from skp_refresh_token where token = '$token'")" = 0
 ui.sh tap 'desc=Explore'
+ui.sh tap 'desc=Edit search'
 ui.sh tap 'desc=Where'
 ui.sh wait 'desc=Attica, Greece' > /dev/null
 test "$(fault.sh log | grep -c 'GET /api/search/crew')" = 0

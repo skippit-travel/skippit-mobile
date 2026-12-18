@@ -1,4 +1,5 @@
 # Log in with Apple, and add your name when Apple does not give it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/social-login.ts src/components/auth/social-login.tsx src/app/settings/name.tsx
 # covers: /auth/login, /settings/name
 # expects: the name Apple gives the first time becomes the account's name (social-login.ts: socialLogin) -> Log in with a name

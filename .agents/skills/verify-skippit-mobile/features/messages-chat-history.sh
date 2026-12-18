@@ -1,4 +1,5 @@
 # Page back through a long chat history and use the scroll-to-latest arrow and the New messages button.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts
 # covers: /messages/[id]
 # expects: opening a conversation shows its newest ten messages at the bottom, with no arrow (use-chat.ts: loadNewest; messages/[id].tsx: ChatBox) -> Open at the bottom
@@ -53,7 +54,7 @@ ui.sh gone 'desc=Scroll to the latest message' > /dev/null
 ui.sh wait 'text=History 21' > /dev/null
 
 step "Load older pages" "Scroll to the top; the two older pages load in order, and no further page is asked for."
-for _ in 1 2 3; do adb shell input swipe 540 300 540 1500 100; sleep 1; done
+for _ in 1 2 3; do adb shell input swipe 540 300 540 1500 100; done
 ui.sh scroll 'text=History 1' 8 up
 ui.sh wait 'text=History 2' > /dev/null
 test "$(top 'text=History 1')" -lt "$(top 'text=History 2')"

@@ -1,4 +1,5 @@
 # Pay with a card Braintree declines and then a good one, while the paid booking fails to load once.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/app/book/success.tsx
 # covers: /payments/bank, /book/success
 # expects: a declined card shows The payment didn't go through, clears the card form and leaves the booking unpaid (bank.tsx: onMessage, drop-in.tsx: clearCard) -> Declined

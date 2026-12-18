@@ -1,12 +1,12 @@
 # Book an imported Nausys charter yacht: a changed price is shown before booking again, and the approved booking shows the charter company's confirmation.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/product/offer-breakdown.tsx src/components/booking/booking-badges.tsx src/components/booking/booking-screen.tsx src/components/trips/trip-card.tsx src/utils/date.ts
 # covers: /book/[product]/[id], /payments/bank, /trips, /trips/[id]
-# shares: nausys: the Nausys stub's price and discount, and the days of Stub Breeze
 # expects: when the server answers 409 and the price changed, the alert says The price changed from the old total to the new one, and the screen shows the new price (book/[product]/[id].tsx: failureMessage, onRequest) -> Price changed
 # expects: booking again on the new price stores a pending booking at the new boat price and opens the payment step (book/[product]/[id].tsx: onRequest) -> Book again
 # expects: an approved and paid booking shows the confirmation badge on its trip card and on the trip, with the times and the breakdown of the booking (booking-badges.tsx: BookingBadges, trip-card.tsx: TripCard, booking-screen.tsx: BookingScreen) -> Confirmation badge
 
-s=verify-book-charter
+s=verify-book-charter-1
 client=$s-client@example.com
 admin=verify-fixture-admin@example.com
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"

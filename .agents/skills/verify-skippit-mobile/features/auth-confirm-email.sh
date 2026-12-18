@@ -1,4 +1,5 @@
 # Verify your email by opening the emailed link in the app, and get signed in.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/verify/[token].tsx src/app/+native-intent.tsx src/actions/api.ts src/auth/auth-store.ts
 # covers: /auth/verify/[token]
 # expects: the emailed link confirms the account and shows Email verified ([token].tsx: VerifyEmailScreen, +native-intent.tsx: redirectSystemPath) -> Confirm email

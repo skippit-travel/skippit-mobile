@@ -1,4 +1,5 @@
 # Set up a listing, step 4: the details and logo of your first company, and submitting with something missing.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/company-step.tsx src/components/business/setup/setup-form.tsx src/components/business/company-form.tsx src/components/general/select-field.tsx src/components/general/phone-field.tsx src/components/general/photo-buttons.tsx src/hooks/use-commons.ts src/utils/listing.ts
 # covers: /business/listings/[id]/setup
 # expects: an owner without a company gets the form at once, with no company to choose (company-step.tsx: CompanyStep) -> Add a logo
@@ -8,7 +9,7 @@
 # expects: Delete photo removes the logo (company-form.tsx: onDeleteLogo) -> Delete the logo
 # deadline: 300
 
-owner=verify-business-setup-company-${EPOCHSECONDS: -5}@example.com
+owner=verify-business-setup-company-1-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Company > /dev/null
 id=$(api.sh --as "$owner" POST /api/business/listings/skippers | jq -er .id)
 listing=/api/business/listings/skippers/$id

@@ -1,4 +1,5 @@
 # The Messages tab when the backend fails: a failed first load, a failed refresh of the empty and the full list, and a failed next page.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/messages.tsx src/components/general/request-failed.tsx src/components/general/paged-list.tsx
 # covers: /messages
 # expects: when the conversations fail to load, Try again loads them (paged-list.tsx: PagedList, request-failed.tsx: RequestFailed) -> List load fails

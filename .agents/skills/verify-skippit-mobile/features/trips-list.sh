@@ -1,4 +1,5 @@
 # Follow your trips on the Trips tab: the empty state, cards newest first, ten a page with more on scroll, refresh, and a refresh after a failed payment.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/trips.tsx src/components/trips/trip-card.tsx src/components/booking/booking-tabs.tsx src/components/booking/booking-badges.tsx src/components/booking/departure-date.tsx src/actions/refresh.ts src/app/payments/bank.tsx src/components/general/paged-list.tsx
 # covers: /trips, /messages/[id]
 # expects: a guest without bookings sees No trips yet (paged-list.tsx: PagedList) -> Empty

@@ -1,4 +1,5 @@
 # Take your profile photo with the camera.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/utils/photo.ts
 # covers: /settings/personal
 # expects: without the camera permission the app says the camera is off and offers the phone's settings (photo-buttons.tsx: PhotoButtons) -> Refuse the camera

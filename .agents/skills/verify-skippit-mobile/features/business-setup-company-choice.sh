@@ -1,4 +1,5 @@
 # Set up a listing, step 4, for an owner with a company: use the approved company, or add another.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/setup/company-step.tsx src/components/business/setup/setup-form.tsx src/components/business/company-form.tsx src/components/product/fact-list.tsx src/hooks/use-companies.ts src/utils/listing.ts
 # covers: /business/listings/[id]/setup
 # expects: an owner with an approved company chooses it from a list, without those they deleted, and sees its details without a form (company-step.tsx: CompanyStep) -> Choose the approved company

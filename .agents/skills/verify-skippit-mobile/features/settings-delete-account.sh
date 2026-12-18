@@ -1,4 +1,5 @@
 # Delete your account from Personal & Security.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/delete.tsx src/auth/auth-store.ts src/components/general/button.tsx
 # covers: /settings/delete
 # expects: the screen says the sign-out everywhere, the listings and the bookings left, and asks once more before it deletes (delete.tsx: DeleteAccount) -> Ask before deleting

@@ -1,4 +1,5 @@
 # Manage a yacht-and-skipper trip: the trip shows the other booking and the departure, Pay now while unpaid, and Cancel booking ends both.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/booking/companion-booking.tsx src/components/booking/trip-actions.tsx src/components/booking/booking-screen.tsx src/app/trips/[id].tsx src/utils/shapes/booking-def.ts
 # covers: /trips/[id], /payments/bank
 # expects: the yacht trip shows the departure, the skipper's booking under Also on this trip with its status and the ends-together note, and a link to it (booking-screen.tsx: BookingScreen, companion-booking.tsx: CompanionBooking) -> Paired trip

@@ -1,4 +1,5 @@
 # See your listing on the business side's Listings with its state, hide it and show it again, preview it and delete it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/(tabs)/listings.tsx src/components/business/listing-card.tsx src/utils/confirm.ts src/hooks/use-create-listing.ts src/hooks/use-saving.ts src/actions/refresh.ts src/components/general/paged-list.tsx
 # covers: /business/listings, /business/listings/[id]/setup, /profiles/[id]
 # expects: a listing guests see has its switch on; turning it off asks first, and Cancel keeps it (listing-card.tsx: ListingCard) -> Hide the listing

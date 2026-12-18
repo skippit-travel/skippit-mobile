@@ -1,16 +1,18 @@
 # common.sh: shared values and functions of launch.sh, cleanup.sh, doctor.sh and the helpers. Sourced; never creates resources.
-# A run has one environment or more. VERIFY_RUN_ID names one of them, "<run>-<number>": number 1 has emulator-5554, 2 has
-# emulator-5556, and so on.
+# A run has one environment or more. VERIFY_RUN_ID names one of them: "<run>" is the main copy, which has emulator-5554, and
+# "<run>-l<number>" is lane <number>, which has emulator-<5554 + 2 * number>.
 : "${VERIFY_SKILL:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-: "${VERIFY_RUN_ID:=$(cat "$VERIFY_SKILL/.cache/run-id" 2> /dev/null || echo none)-1}"
+: "${VERIFY_RUN_ID:=$(cat "$VERIFY_SKILL/.cache/run-id" 2> /dev/null || echo none)}"
 ROOT=$(cd "$VERIFY_SKILL/../../.." && pwd)
 RUN=$VERIFY_SKILL/.cache/runs/$VERIFY_RUN_ID
 LOGS=$VERIFY_SKILL/.cache/logs/$VERIFY_RUN_ID
 MARKER=VERIFY_SKIPPIT_MOBILE_RUN
 PACKAGE=gr.skippit.app
-DEVICE_PORT=$((5552 + 2 * ${VERIFY_RUN_ID##*-}))
+LANE=0
+[[ $VERIFY_RUN_ID =~ -l([0-9]+)$ ]] && LANE=${BASH_REMATCH[1]}
+DEVICE_PORT=$((5554 + 2 * LANE))
 DEVICE=emulator-$DEVICE_PORT
-BACKEND_WORKTREE=$VERIFY_SKILL/.cache/backend/${VERIFY_RUN_ID%-*}
+BACKEND_WORKTREE=$VERIFY_SKILL/.cache/backend/${VERIFY_RUN_ID%-l[0-9]*}
 export ANDROID_SERIAL=$DEVICE
 # The Drop-in accepts only Braintree's domains, so the WebView sends stub.braintreegateway.com to the stub (its port
 # reaches it through adb reverse) and accepts its self-signed certificate; PayPal's analytics stay unreached.

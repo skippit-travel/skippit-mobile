@@ -1,4 +1,5 @@
 # Choose an available trip or browse yachts without dates when a search has no matches.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/actions/paths.ts src/utils/shapes/api-types.d.ts src/i18n/lang/i18n.en.ts
 # covers: /
 # expects: an empty dated search offers other available dates and browsing without dates, each keeping the departure (index.tsx: ExploreScreen, chooseDates) -> Nearby dates

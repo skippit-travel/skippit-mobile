@@ -1,4 +1,5 @@
 # Change the email you log in with.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/email.tsx src/components/settings/settings-screen.tsx src/utils/validation.ts
 # covers: /settings/email
 # deadline: 400

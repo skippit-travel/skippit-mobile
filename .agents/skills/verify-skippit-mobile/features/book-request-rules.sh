@@ -1,4 +1,5 @@
 # The booking step's rules: log in first, no request for your own listing or for dates that are taken, a failed price, a yacht request and skipped payment.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/app/auth/login.tsx src/components/booking/product-summary.tsx
 # covers: /book/[product]/[id], /book/success
 # expects: signed out, the booking step asks to log in, and logging in comes back to the same booking step (book/[product]/[id].tsx: BookScreen, login.tsx: LoginScreen) -> Log in to book

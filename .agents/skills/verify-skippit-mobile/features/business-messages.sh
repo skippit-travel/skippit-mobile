@@ -1,7 +1,8 @@
 # Read your guests' conversations on the business side's Messages, and answer a booking request from its chat.
-# touches: src/app/business/(tabs)/messages.tsx src/app/business/(tabs)/_layout.tsx src/components/messages/booking-details.tsx src/components/business/booking-actions.tsx src/actions/refresh.ts src/app/messages/[id].tsx
+# alone: the emulator's screen and the app's data (one emulator per environment)
+# touches: src/app/business/(tabs)/messages.tsx src/app/business/(tabs)/_layout.tsx src/components/messages/booking-details.tsx src/components/business/booking-actions.tsx src/actions/refresh.ts src/app/messages/[id].tsx src/app/(tabs)/messages.tsx
 # covers: /business/messages, /messages/[id], /business/bookings/[id]
-# expects: the business side's Messages lists the owner's conversations, and a card opens the chat (business/(tabs)/messages.tsx: MessagesScreen) -> Open a conversation
+# expects: the business side's Messages lists the owner's conversations, and a card opens the chat (messages.tsx: MessagesScreen) -> Open a conversation
 # expects: the owner's Booking sheet offers Approve and Reject for a request that waits for an answer; when one fails the sheet says so; Approve asks first (booking-details.tsx: BookingDetails, booking-actions.tsx: BookingActions) -> Approve in the chat
 # expects: an approval shows in the sheet at once, with Cancel booking in place of Approve and Reject (booking-actions.tsx: BookingActions, refresh.ts: refreshBooking) -> Approve in the chat
 # expects: Cancel booking in the sheet cancels the approved booking (booking-actions.tsx: BookingActions) -> Cancel in the chat

@@ -1,4 +1,5 @@
 # Open a skipper trip from Trips: its status, listing, trip details, season and refund dates and price, and the host's approval on refresh.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/booking-badges.tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/utils/date.ts
 # covers: /trips/[id]
 # expects: a trip shows Booking #, the booking and payment status, the skipper as Skipper, check-in, check-out, guests and the request date (booking-screen.tsx: BookingScreen, product-summary.tsx: ProductSummary) -> Skipper trip
@@ -6,7 +7,7 @@
 # expects: after the host approves, pulling the trip down shows Approved and Payment confirmed, Braintree charged the authorized payment, and Trips shows the same without a pull (booking-screen.tsx: onRefresh, booking-badges.tsx: BookingBadges) -> Host approves
 # expects: tapping the listing opens the skipper's profile with the trip's dates, which the trip itself holds, so Not available, and its guests (product-summary.tsx: ProductSummary) -> Open listing
 
-s=verify-trips-detail
+s=verify-trips-detail-1
 client=$s-client@example.com
 export LC_ALL=C
 stub=http://localhost:$BRAINTREE_STUB_PORT

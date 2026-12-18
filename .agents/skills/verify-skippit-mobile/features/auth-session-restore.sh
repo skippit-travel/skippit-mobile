@@ -1,4 +1,5 @@
 # Reopen the app and still be signed in, until the session is revoked.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/auth-store.ts src/app/_layout.tsx src/app/(tabs)/profile.tsx
 # covers: /profile
 # expects: reopening the app restores the session from the stored refresh token, which the backend rotates (auth-store.ts: restoreSession, readStoredSession, refreshToken) -> Restore session

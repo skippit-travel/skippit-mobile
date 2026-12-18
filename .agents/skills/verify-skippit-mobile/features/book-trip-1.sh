@@ -1,4 +1,5 @@
 # Book a yacht with a skipper from its marina as one trip: choose the skipper and send one request for both.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx src/hooks/use-search-results.ts
 # covers: /book/[product]/[id], /payments/bank
 # expects: booking a yacht lists the skippers free on the dates at its departure, with No skipper chosen first (skipper-picker.tsx: SkipperPicker) -> Choose a skipper
@@ -9,7 +10,7 @@
 # expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, also in the chosen skipper's row, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice; skipper-picker.tsx: SkipperPicker) -> Price changes, Send the trip
 # expects: Request to book sends one trip request that stores both bookings, and opens the yacht's payment first (book/[product]/[id].tsx: send) -> Send the trip
 
-s=verify-book-trip
+s=verify-book-trip-1
 client=$s-client@example.com
 from=2027-07-10
 to=2027-07-13

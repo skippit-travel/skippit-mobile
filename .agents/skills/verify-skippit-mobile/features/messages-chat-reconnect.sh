@@ -1,4 +1,5 @@
 # Keep a chat live through a lost connection, the app going to the background, an expired session and a refused token.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/auth/auth-store.ts
 # covers: /messages/[id]
 # expects: a lost chat connection reconnects on its own, also after a refused attempt, and reloads the newest messages, so a message sent meanwhile shows (use-chat.ts: connect, onConnect, loadNewest) -> Lost connection

@@ -1,4 +1,5 @@
 # A conversation signed out, unknown or another's, and when its loads fail: the conversation, the newest messages and an older page.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts src/components/general/request-failed.tsx
 # covers: /messages/[id]
 # expects: signed out, a conversation link asks to log in, and after logging in shows that conversation (messages/[id].tsx: ConversationScreen) -> Signed out link

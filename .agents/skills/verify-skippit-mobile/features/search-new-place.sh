@@ -1,4 +1,5 @@
 # A skipper who departs from a whole region is found in Explore at a marina an admin adds to that region later.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-search-sheet.tsx src/components/product/product-screen.tsx src/hooks/use-place-search.ts
 # covers: /, /profiles/[id]
 # expects: a marina added under a region a skipper departs from is offered by Where at once, and choosing it lists that skipper (index.tsx: ExploreScreen; place-search-sheet.tsx: PlaceSearchSheet) -> Find at the new marina

@@ -1,4 +1,5 @@
 # Set your profile photo from the photo library, replace it and delete it.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/settings/user-photo.tsx src/components/general/photo-buttons.tsx src/hooks/use-user-photo.ts src/utils/photo.ts src/actions/backend-client.ts
 # covers: /settings/personal, /profile
 # expects: closing the photo picker changes nothing (photo-buttons.tsx: PhotoButtons) -> Close the picker
@@ -8,7 +9,7 @@
 # expects: Delete photo removes the photo, and the initial shows again (user-photo.tsx: UserPhoto, use-user-photo.ts: useUserPhoto) -> Delete the photo
 # deadline: 240
 
-user=verify-settings-photo-${EPOCHSECONDS: -5}@example.com
+user=verify-settings-photo-1-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Photo > /dev/null
 photo() { api.sh --as "$user" GET /api/settings/image | jq -r '.original // "none"'; }
 pick() {

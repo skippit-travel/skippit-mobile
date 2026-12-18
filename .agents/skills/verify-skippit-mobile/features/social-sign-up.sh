@@ -1,4 +1,5 @@
 # Sign up with a provider from the sign-up screens, as a guest or as a skipper.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/auth/social-login.ts src/components/auth/social-login.tsx src/app/auth/register/skipper.tsx src/app/auth/register/user.tsx src/utils/leave-auth.ts
 # covers: /auth/register/user, /auth/register/skipper, /trips/[id]
 # expects: Become a skipper lists the providers, and signing up with one gives a business account (skipper.tsx: SkipperRegisterScreen, social-login.ts: socialLogin) -> Sign up as a skipper

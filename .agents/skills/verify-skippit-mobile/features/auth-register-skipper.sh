@@ -1,4 +1,5 @@
 # Sign up as a skipper: a guest account that is also a business account.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/register/skipper.tsx src/components/auth/register-form.tsx src/app/auth/registered.tsx
 # covers: /auth/register/skipper, /auth/registered
 # expects: Become a skipper on Profile opens the skipper sign-up form (skipper.tsx: SkipperRegisterScreen) -> Register skipper

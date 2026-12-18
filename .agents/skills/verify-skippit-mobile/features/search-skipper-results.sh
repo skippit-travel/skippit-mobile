@@ -1,4 +1,5 @@
 # See skipper results for dates and a marina on Explore: cards with photo, name, trips, member line and total, opening the profile.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/components/search/place-search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
 # expects: Explore opens on Skippers with no dates and available skippers (index.tsx: ExploreScreen) -> Open results

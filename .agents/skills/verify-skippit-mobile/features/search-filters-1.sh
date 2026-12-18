@@ -1,4 +1,5 @@
 # Filter and sort the skipper results on Explore: sort by price, a price range, boat types and languages, and Clear all.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/search/filters-sheet.tsx src/utils/search.ts src/components/general/checkbox-field.tsx
 # covers: /
 # expects: Price expensive first sends sort=price:DESC and lists the dearer skipper first, with a badge counting the filter (filters-sheet.tsx: FiltersSheet, search.ts: searchQuery, activeFilterCount) -> Sort by price
@@ -6,8 +7,8 @@
 # expects: boat types and languages are sent for skippers, and a language no skipper speaks empties the list (filters-sheet.tsx: FiltersSheet, search.ts: searchQuery) -> Boat and language
 # expects: Clear all resets every filter and the search goes back to the default (filters-sheet.tsx: FiltersSheet) -> Clear all
 
-a=verify-search-filters-a
-b=verify-search-filters-b
+a=verify-search-filters-1-a
+b=verify-search-filters-1-b
 from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 none='No one is free for these dates. Try other dates or fewer filters.'

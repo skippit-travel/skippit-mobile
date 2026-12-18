@@ -1,4 +1,5 @@
 # Keep messages when the chat cannot connect: a failed first connect, a message sent offline, leaving the chat before it reconnects, a failed reload and a lost echo.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx
 # covers: /messages/[id]
 # expects: when the first connect fails, the chat reloads the newest messages once it connects, so a message sent meanwhile shows (use-chat.ts: onConnect, loadNewest) -> First connect fails

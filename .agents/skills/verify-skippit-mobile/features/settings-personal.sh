@@ -1,4 +1,5 @@
 # Open Personal & Security from Profile and see your account's name, email and password date.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/personal.tsx src/components/settings/settings-screen.tsx src/components/settings/settings-row.tsx src/app/(tabs)/profile.tsx
 # covers: /profile, /settings/personal
 # expects: Profile shows the account's initial, name and email, and opens Personal & Security (profile.tsx: ProfileScreen) -> Open it from Profile

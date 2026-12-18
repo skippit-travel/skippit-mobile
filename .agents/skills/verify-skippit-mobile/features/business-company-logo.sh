@@ -1,4 +1,5 @@
 # Give a company its logo: a logo chosen first makes a draft company, which the form completes later.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/business/company-form.tsx src/components/business/company-editor.tsx src/app/business/companies/index.tsx src/components/general/photo-buttons.tsx src/utils/photo.ts src/actions/refresh.ts
 # covers: /business/companies, /business/companies/add, /business/companies/[id]
 # expects: a logo that cannot be uploaded says so (company-form.tsx: CompanyForm, company-editor.tsx: CompanyEditor) -> Start with the logo

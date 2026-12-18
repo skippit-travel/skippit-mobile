@@ -1,4 +1,5 @@
 # Filter yachts by boat type on Explore, and see the price filter follow the dates: per week without dates, the trip total with them.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/search/filters-sheet.tsx src/hooks/use-search-options.ts src/utils/search.ts src/app/(tabs)/index.tsx
 # covers: /
 # expects: a ticked boat type is sent as its category id with the guests, and counts on the badge (search.ts: searchQuery, activeFilterCount) -> Boat type

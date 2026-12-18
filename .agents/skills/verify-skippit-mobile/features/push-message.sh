@@ -1,4 +1,5 @@
 # Get a push notification for a new message: shown unless that chat is open, and a tap opens the conversation, also when the app was closed.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/push/notifications.ts src/app/+native-intent.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
 # expects: a message from the other participant makes the backend push to my device with type message and the conversation id (notifications.ts: pushPath) -> Push sent

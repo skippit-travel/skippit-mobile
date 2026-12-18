@@ -1,4 +1,5 @@
 # Import your boats from a provider: ask for access, accept what staff grant, preview the boats, import them to keep in sync or once, and claim a boat Skippit already lists.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/connections/index.tsx src/app/business/connections/[id].tsx src/components/business/yachts/owner-yachts.tsx src/components/business/yachts/owner-review-panel.tsx src/app/business/yachts/[id]/index.tsx src/app/business/yachts/[id]/details.tsx src/app/business/yachts/[id]/photos.tsx src/components/business/yachts/yacht-screen.tsx src/hooks/use-owner-action.ts src/actions/refresh.ts
 # covers: /business/connections, /business/connections/[id], /business/yachts/[id], /business/yachts/[id]/details, /business/yachts/[id]/photos, /business/listings
 # expects: Import from a provider on Listings opens Provider access, where an owner asks for access with the account and a note, and the request shows as Requested (owner-yachts.tsx: OwnerYachts; connections/index.tsx: ConnectionsScreen, RequestForm, onSend) -> Ask for access

@@ -1,4 +1,5 @@
 # Change the first and last name of your account.
+# alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/name.tsx src/components/settings/settings-screen.tsx
 # covers: /settings/name
 # expects: the form shows the account's current name (name.tsx: NameForm) -> Refuse bad names
