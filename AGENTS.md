@@ -125,7 +125,7 @@ no behavior.
 
 Never attach to or change services, devices and data the verification did not create. Report
 each driven feature as pass, fail or blocked, include proof for the feature of the change
-(embedded `.png` screenshot, with absolute paths checked after `verify down`), and report
+(embedded `.png` screenshot for a UI, or a short verbatim response, output, or log excerpt otherwise, with absolute paths checked after `verify down`), and report
 cleanup failures separately.
 
 Never write tests (unit, integration, regression or end-to-end) unless the user asks for them.
