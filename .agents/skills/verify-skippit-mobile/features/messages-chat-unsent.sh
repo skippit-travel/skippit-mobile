@@ -241,11 +241,11 @@ maestro.sh flow echo-lost <<EOF
     text: 'Send'
 - extendedWaitUntil:
     visible:
-      text: 'Saved without an echo'
+      text: 'Sending'
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: 'Sending'
+      text: 'Saved without an echo'
     timeout: 20000
 EOF
 wait_for 10 stored_once 'Saved without an echo'

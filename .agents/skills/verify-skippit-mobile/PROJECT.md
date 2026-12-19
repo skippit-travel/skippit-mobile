@@ -89,12 +89,13 @@ Measured on this box:
 | `expo prebuild --clean` | 3 s |
 | First `verify up` (backend images built, APK built) | about 6 min |
 | `verify up` with the APK built, or one more environment | 90 s |
-| `verify up` reusing the run | 25 to 40 s |
+| `verify up` reusing the run (main environment and 2 lanes) | about 40 s |
 | `verify up` reusing the run when every changed file is under `reloads` (no Metro restart) | 15 to 25 s |
 | Metro's first bundle (3716 modules) | 3 s |
 | One `maestro.sh` call (JVM and driver start) | 6 s, plus about 1.5 s per command |
 | `maestro.sh hierarchy` | 3 s |
-| One recipe | 23 to 88 s |
+| One recipe (drive time, one emulator) | 70 to 400 s: every flow costs about 6 s to start, and recipes carry `# deadline:` headers |
+| All 102 recipes by name on three environments | 105 min |
 
 The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
 emulator, the same address as on the host, through adb reverse.
