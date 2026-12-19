@@ -1,5 +1,6 @@
 # Search yachts for a check-in and check-out date picked on Explore's calendar.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/(tabs)/index.tsx src/components/general/dates-sheet.tsx src/components/general/date-range-calendar.tsx src/components/search/search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
 # expects: Explore opens on Skippers with an empty Where, Check-in, Check-out, one guest and Filters (index.tsx: ExploreScreen) -> Open Explore
@@ -22,6 +23,9 @@ short() { date -d "$1" '+%-d %b %Y'; }
 cleanup() { yacht.sh delete "$a" > /dev/null || true; }
 
 yacht.sh create "$a" --from "$(date -d '+35 days' +%F)" --to "$(date -d '+50 days' +%F)" > /dev/null
+
+month=$(date '+%B %Y')
+from_day=$(date -d "$from" '+%-d %b')
 
 step "Open Explore" "Open the app; Explore shows Skippers chosen, Where with its placeholder, both dates empty, one guest and Filters."
 app.sh reset
@@ -115,7 +119,7 @@ maestro.sh flow choose-dates <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date ''+%B %Y'')'
+      text: '$month'
     timeout: 20000
 - extendedWaitUntil:
     visible:
@@ -147,7 +151,7 @@ maestro.sh flow choose-dates-2 <<EOF
     text: 'Show results'
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%-d %b'') – $(short "$to") · 1 guest'
+      text: '$from_day – $(short "$to") · 1 guest'
     timeout: 20000
 - extendedWaitUntil:
     visible:

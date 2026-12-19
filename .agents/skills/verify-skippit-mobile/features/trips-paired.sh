@@ -132,11 +132,11 @@ maestro.sh flow pay-now <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Payment'
-    timeout: 30000
+    timeout: 30000 # slow: the payment page loads its Drop-in
 - extendedWaitUntil:
     visible:
       id: 'credit-card-number'
-    timeout: 30000
+    timeout: 30000 # slow: the payment page loads its Drop-in
 - back
 EOF
 

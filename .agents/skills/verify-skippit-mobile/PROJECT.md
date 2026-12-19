@@ -5,8 +5,12 @@ Read this once before the first command. Paths are relative to
 
 ## Drivers
 
-- The app: the box's Android emulator (AVD `tourikos`), driven with `adb` and
-  `uiautomator` through `bin/ui.sh` and `bin/app.sh`.
+- The app: the box's Android emulator (AVD `tourikos`), driven with Maestro through the shipped
+  `bin/maestro.sh` (`maestro-version`), which recipes call as `maestro.sh flow <name> <<EOF` with a step's taps and
+  checks in one flow. `bin/ui.sh` runs a single command as a flow and reads values from Maestro's screen
+  tree (`has`, `text`, `enabled`, `selected`, `checked`, `bounds`, `dump`); `bin/app.sh` starts and resets the app; plain `adb`
+  does the rest (clock, permissions, logcat, broadcasts). Maestro needs Java 17+, `socat` and unprivileged user
+  namespaces; `doctor.sh` checks the three.
 - The backend: `curl` through `bin/api.sh`, `bin/account.sh`, `bin/mail.sh` and `bin/db.sh`.
 - No iOS: the box has no macOS. iOS stays a manual check on a real device.
 
@@ -22,16 +26,19 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
   `.cache/backend/<run>`, never the clone's own checkout, and a local stack per environment,
   started from that worktree with `local-stack/stack up --app --stubs --name <run id>` (Docker
   project `skippit-<run id>`). The developer's default stack is never touched.
-- The emulator: started by `verify up` with the android-emulator skill's flags
-  (`-read-only`, so the AVD image never changes) plus a port, 4 cores and 4 GB. `verify up`
-  refuses to start when that emulator already runs and the run did not start it. `verify down` stops it with
-  `adb emu kill`, and stops the adb server only when the run started it.
+- The ADB server: `adb -P <spare port> server nodaemon`, one per environment, marked with the run id, its port in
+  `.cache/runs/<run id>/adb-port`. The default server on 5037 is never used, so a phone someone connects is never
+  touched. `env.sh` exports `ANDROID_ADB_SERVER_PORT`, `ANDROID_SERIAL` (`emulator-<port>`) and `MAESTRO_APP_ID`
+  (`gr.skippit.app`), which `adb` and `maestro.sh` read.
+- The emulator: started by `verify up` against the run's ADB server with the android-emulator skill's flags
+  (`-read-only`, so the AVD image of the box never changes; this replaces an AVD copy under `.cache/`) plus a port, 4 cores
+  and 4 GB. `verify down` stops it with `adb emu kill`, then the ADB server.
 - Metro: `expo start` on a spare port, marked with `VERIFY_SKIPPIT_MOBILE_RUN=<run id>` in its
   environment, so cleanup finds it and nothing else.
 - The fault proxy: `bin/fault-proxy.py` on a spare port, marked the same way.
 - adb reverse rules for the API and Metro ports live in the run's emulator only.
 - `.cache/run-id` names the run. Helpers run by hand use the main environment;
-  `VERIFY_RUN_ID=<run>-l1` picks a lane, for a plain `adb` too with `ANDROID_SERIAL=emulator-5556`.
+  `VERIFY_RUN_ID=<run>-l1` picks a lane: sourcing `bin/env.sh` with it exports that lane's ADB port and serial for a plain `adb`.
 
 ## Environment
 
@@ -55,7 +62,7 @@ the same dev client APK, as a release bundles it. A native release build (R8) is
    The build is `expo prebuild --clean --platform android`, then Gradle `assembleDebug` with
    `--no-daemon`, Kotlin in-process, x86_64 only, `-Xmx2g`, and `taskset -c 0-5`.
 2. The backend worktree and stack, then `stack env` saved to `.cache/runs/<run id>/stack.env`.
-3. The emulator, with autofill off.
+3. The run's ADB server and the emulator, with autofill off.
 4. Metro with `SKIPPIT_ENV=local`, `SKIPPIT_API_URL` set to the stack's API,
    `SKIPPIT_STUB_PUSH_TOKEN` set to `$PUSH_TOKEN` and `SKIPPIT_STUB_SOCIAL_PATH` set to
    `/__proxy/social`, 4 workers: the app registers that token for push in place of an Expo token,
@@ -85,7 +92,8 @@ Measured on this box:
 | `verify up` reusing the run | 25 to 40 s |
 | `verify up` reusing the run when every changed file is under `reloads` (no Metro restart) | 15 to 25 s |
 | Metro's first bundle (3716 modules) | 3 s |
-| One `uiautomator dump` | 2 s |
+| One `maestro.sh` call (JVM and driver start) | 6 s, plus about 1.5 s per command |
+| `maestro.sh hierarchy` | 3 s |
 | One recipe | 23 to 88 s |
 
 The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
@@ -210,28 +218,35 @@ restarts Metro, and a native input builds a new APK.
 - `bin/photo.sh add|remove`: one photo in the emulator's photo library, which Android's photo
   picker shows as `desc~=^Photo taken on`. The crop screen's button is `desc=Crop`; the camera's
   are `desc=Shutter` and `desc=Done`.
-- `bin/ui.sh wait|gone|has|tap|type|keys|text|checked|selected|enabled|scroll|swipe|fling|shot|dump|hide-keyboard`:
-  selectors `text=`, `text~=`, `desc=`, `desc~=`, `id=`, optionally ending in `@<n>`. `wait`
-  takes several selectors and checks them on one screen tree, which saves 2 s per selector.
-  `scroll <selector> [swipes] [up]` swipes until the node is on screen, reading the tree
-  between swipes. `swipe <selector> left|right|down` pages a gallery or pulls to refresh.
-  `fling [count]` flings toward the end of a list without reading the tree: 8 flings cross the
-  11 search cards in 1 s, where `scroll` takes about 25 s. `keys` types one key at a time,
-  for the Drop-in's fields, which scramble text typed at once. `tap` scrolls a node into view
-  first when its scroll view cuts it to no height, as uiautomator does with a web field below
-  the WebView's edge.
-- `bin/card.sh <number>`: fills the Drop-in's card form, in about 20 s.
-- `bin/dates.sh <check-in> <check-out>`: in the open "Choose your dates" sheet, pages to each
-  day's month and taps it. Days are `desc=Monday, June 7, 2027`; a disabled day reports
-  `enabled` false.
+- `bin/maestro.sh flow <name> <<EOF`: a step's commands in one flow (unquoted heredoc, so `$var` expands in bash; a literal
+  `$` or backslash in the YAML is escaped). Each flow costs about 6 s to start and 1.5 s per command, so keep neighbouring
+  taps and checks together and put bash only where a value is needed. Commands in use: `tapOn`, `inputText`,
+  `eraseText`, `extendedWaitUntil` with `visible:` or `notVisible:` and `timeout:` (in milliseconds; a flow that waits over 30 s
+  needs `# slow: <reason>` on that line), `scrollUntilVisible`, `swipe`, `back`, `takeScreenshot: <name>` (written
+  to `$VERIFY_DIR/<name>.png`; the recipe then `mv`s it to `$EVIDENCE`) and `runFlow: when:`.
+  Selectors: `text: '<regex>'` matches a node's text, hint AND content-desc, as a case-insensitive regex over the whole
+  value, so escape `.()?+[]` in literals; `id:` matches a resource-id; `index: n` (from 0) takes the n-th match in tree
+  order; `enabled:`, `selected:` and `checked:` filter by state.
+- `bin/ui.sh wait|gone|has|tap|type|keys|text|checked|selected|enabled|bounds|scroll|swipe|fling|shot|dump|hide-keyboard`:
+  one command per call (see the header of `bin/ui.py`), for what a flow cannot give bash: `has` (exit status),
+  `text` and `bounds` (values), `enabled`, `selected` and `checked` (printed state). Selectors there are `text=`, `text~=`,
+  `desc=`, `desc~=` and `id=`, optionally ending in `@<n>`, and keep the difference between a node's text and its
+  content-desc. `dump <file>` saves Maestro's hierarchy as JSON (`attributes.text`, `accessibilityText`, `bounds`,
+  `resource-id`, `selected`, `enabled`, `checked`). Run it with `LC_ALL=C.UTF-8` when a recipe sets `LC_ALL=C`, or every
+  non-ASCII character reads as `?`.
+- `bin/card.sh <number>`: fills the Drop-in's card form in one flow, a key at a time, in about 35 s. The CVV field sits under the
+  Pay now bar until the form is swiped up, and a tap there lands in the expiry field, so the flow swipes first.
+- `bin/dates.sh <check-in> <check-out>`: in the open "Choose your dates" sheet, reads the month it shows, pages to
+  each day's month and taps the day in one flow. A day's label is `Monday, June 7, 2027`, followed by `, <price>` once a
+  rate is set; a disabled day is found with `enabled: false`.
 - Buttons, fields, checkboxes and result cards carry their label as content-desc
-  (`desc=Log in`; a card's is the listing name). Texts,
-  headings, error messages and standalone text links are `text=` nodes. Tabs are
-  `desc=Explore`, `desc=Trips`, `desc=Messages`, `desc=Profile`.
+  (`Log in`; a card's is the listing name). Texts,
+  headings, error messages and standalone text links are text nodes. Tabs are
+  `Explore`, `Trips`, `Messages`, `Profile`.
 - `bin/api.sh [--as <email>] <METHOD> <path> [body]`: the backend the way the app calls it
   (native mode). `API_STATUS_OK="200 403"` accepts error statuses.
 - `bin/db.sh "<sql>"`, `bin/mail.sh`, `bin/account.sh`, `bin/fault.sh`, `bin/clock.sh`.
-- `bin/observe.sh` and `bin/server-errors.sh` run on a failure: screen, tree, last API
+- `bin/observe.sh` and `bin/server-errors.sh` run on a failure: screenshot, screen tree (`failure.txt.json`), last API
   response, the app's JavaScript log, backend errors and Metro's log.
 
 ## Focused checks
@@ -249,11 +264,19 @@ restarts Metro, and a native input builds a new APK.
   opens over the app after `pm clear`.
 - `adb root` restarts adbd, which drops every adb reverse rule: `launch.sh` runs it before
   the reverses.
-- The register form is taller than the screen once its errors show: `ui.sh scroll` to a
-  message or button below the fold before waiting for it.
-- The soft keyboard shows while a field has focus, and auth screens and sheets shrink above
-  it. uiautomator still lists nodes under the keyboard, so `ui.sh wait` finds them: `ui.sh
-  scroll` (it hides the keyboard) to a message before a screenshot that must show it.
+- Maestro sees only what is on screen: text below the fold or under the soft keyboard is not found. The
+  register form is taller than the screen once its errors show, and auth screens and sheets shrink above the
+  keyboard: hide the keyboard and `scrollUntilVisible` to a message or button before waiting for it, tapping it or taking a
+  screenshot that must show it.
+- `hideKeyboard` presses Back when no keyboard shows, which leaves the screen. Guard it with
+  `runFlow: when: visible: id: '.*keyboard_holder'` (the keyboard's own window is in the tree).
+- A field's validation error that fires on blur shows only once the keyboard is hidden; a sheet's Done can hit the
+  keyboard's own Done key while it shows.
+- `text:` matches text and content-desc, so a title and a button with the same label ("Request to book", "Log in") both
+  match, in tree order, title first: take the button with `index: 1`. A native dialog hides the screen behind it from the
+  tree, so its buttons need no index.
+- `eraseText` deletes backwards from the cursor: a tap in the middle of a long value leaves its tail. Tap with
+  `point: '98%,50%'` first.
 - SWR keeps an email confirmation's result for the life of the app process:
   reopening the same link in the same process shows the earlier result. Restart the app to
   open a used link fresh.
@@ -272,24 +295,24 @@ restarts Metro, and a native input builds a new APK.
 - The Drop-in's WebView is not reachable through Playwright's `connectOverCDP`. To see a
   Drop-in error, post it from the page and read `adb logcat`.
 - The chat is an inverted list: the screen tree lists its messages newest first. Compare
-  `bounds` (`ui.sh wait` prints them) to check what shows above what.
+  `bounds` (`ui.sh bounds <selector>`) to check what shows above what.
 - A deep link to a conversation that is already open lower in the stack goes back to that
   screen, with its chat state, instead of opening a fresh one: `app.sh restart` first when a
   step needs a fresh open.
 - Android groups an app's notifications once two are showing, and a tap on a grouped row
   expands the group instead of opening the app: tap or clear each notification before the next.
 - A notification shown in the foreground drops down as a heads-up over the app's header for a
-  few seconds and takes taps there: `ui.sh gone` on its text waits until it is put away.
+  few seconds and takes taps there: `extendedWaitUntil` with `notVisible:` on its text waits until it is put away.
 - A dev build's cold start from a notification tap shows the dev client's launcher or its dev
   menu before the app; `push-message` steps past both. A release build opens the app at once.
 - Lists that load more pages ask for the next page as soon as the end is within half a screen:
   ten conversations end that close on this screen, so page two loads with page one.
 - Typing a text with two r's close together ("Reef diver") into a sheet's field reloads the app: a dev
   build reads them as its reload shortcut. Use texts with one r at most in sheets.
-- A native confirmation's buttons are uppercase texts (`text=CANCEL`, `text=DELETE LISTING`).
-- The setup's and editors' screens are taller than the device: `ui.sh scroll` to a field or button
+- A native confirmation's buttons are uppercase texts (`CANCEL`, `DELETE LISTING`).
+- The setup's and editors' screens are taller than the device: `scrollUntilVisible` to a field or button
   before tapping it.
-- `! command` never fails a recipe under `set -e`: assert absence with `ui.sh gone` or
+- `! command` never fails a recipe under `set -e`: assert absence with `notVisible:` or
   `test "$(grep -c ...)" = 0`.
 - The yacht map: Android draws Google Maps only when the app was built with
   `GOOGLE_MAPS_ANDROID_API_KEY`; the run has none, so the location shows the marina name in its

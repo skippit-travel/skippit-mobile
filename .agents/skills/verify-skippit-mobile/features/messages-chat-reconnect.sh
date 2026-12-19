@@ -89,11 +89,9 @@ maestro.sh flow lost-connection-3 <<EOF
     visible:
       text: 'Written while you were away'
     timeout: 20000
-EOF
-test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> 503|GET /chat/native -> websocket opened'
-maestro.sh flow lost-connection-4 <<EOF
 - takeScreenshot: reconnected
 EOF
+test "$(chat_events)" = 'GET /chat/native -> websocket closed|GET /chat/native -> 503|GET /chat/native -> websocket opened'
 mv "$VERIFY_DIR/reconnected.png" "$EVIDENCE/reconnected.png"
 
 step "Background and back" "Send the app to the background, let the owner write, and bring it back; the chat closed its connection meanwhile and shows the owner's message."

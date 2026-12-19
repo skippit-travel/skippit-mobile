@@ -1,5 +1,6 @@
 # A yacht's profile without coordinates or dates, a failed price for new dates, and the way to booking.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: a departure without coordinates shows its name in the departure section (yacht-profile.tsx: YachtProfile) -> Add dates
@@ -26,14 +27,12 @@ api.sh GET "/api/product/yachts/$id" | tee "$EVIDENCE/yacht.json" | jq -e '.depa
 step "Price check fails" "Open the yacht with dates, then pick other dates while their price fails once; Something went wrong shows, Request to book stays disabled, and Try again shows the price."
 app.sh reset
 app.sh open "yachts/$id?from=$from&to=$to"
+fault.sh start GET "/api/product/yachts/$id?from=$(date -d '+50 days' +%F)" 500
 maestro.sh flow price-check-fails <<EOF
 - extendedWaitUntil:
     visible:
       text: '$(range "$from" "$to")'
     timeout: 20000
-EOF
-fault.sh start GET "/api/product/yachts/$id?from=$(date -d '+50 days' +%F)" 500
-maestro.sh flow price-check-fails-2 <<EOF
 - runFlow:
     when:
       visible:
@@ -53,7 +52,8 @@ maestro.sh flow price-check-fails-2 <<EOF
     timeout: 20000
 EOF
 dates.sh "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)"
-maestro.sh flow price-check-fails-3 <<EOF
+failed_range=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")
+maestro.sh flow price-check-fails-2 <<EOF
 - runFlow:
     when:
       visible:
@@ -80,7 +80,7 @@ maestro.sh flow price-check-fails-3 <<EOF
     text: 'Try again'
 - extendedWaitUntil:
     visible:
-      text: '$(range "$(date -d ''+50 days'' +%F)" "$(date -d ''+52 days'' +%F)")'
+      text: '$failed_range'
     timeout: 20000
 EOF
 mv "$VERIFY_DIR/check-failed.png" "$EVIDENCE/check-failed.png"

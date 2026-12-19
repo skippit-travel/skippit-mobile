@@ -148,6 +148,8 @@ maestro.sh flow log-in <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$user '
 EOF

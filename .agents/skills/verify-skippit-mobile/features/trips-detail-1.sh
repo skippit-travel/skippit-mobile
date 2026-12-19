@@ -6,6 +6,7 @@
 # expects: a low-season trip shows Low season with inclusive refund deadlines, the booking's partial refund percentage and the price details (booking-screen.tsx: BookingScreen, cancellation-policy.tsx: CancellationPolicy) -> Skipper trip
 # expects: after the host approves, pulling the trip down shows Approved and Payment confirmed, Braintree charged the authorized payment, and Trips shows the same without a pull (booking-screen.tsx: onRefresh, booking-badges.tsx: BookingBadges) -> Host approves
 # expects: tapping the listing opens the skipper's profile with the trip's dates, which the trip itself holds, so Not available, and its guests (product-summary.tsx: ProductSummary) -> Open listing
+# deadline: 190
 
 s=verify-trips-detail-1
 client=$s-client@example.com

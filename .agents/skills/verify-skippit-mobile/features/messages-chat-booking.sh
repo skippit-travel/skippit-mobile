@@ -1,4 +1,5 @@
 # Read a conversation's booking beside the chat, open its listing and its trip, and get from a trip back to its conversation.
+# deadline: 240
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/messages/booking-details.tsx src/app/messages/[id].tsx src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/product-summary.tsx src/hooks/use-chat.ts
 # covers: /messages/[id], /trips/[id]
@@ -30,6 +31,9 @@ trip=$(api.sh --as "$client" GET "/api/bookings/$booking" | tee "$EVIDENCE/booki
 name=$(jq -er .product.name <<< "$trip")
 long() { date -d "$1" '+%a, %-d %b %Y'; }
 total=$(jq -r .offer.total <<< "$trip" | awk '{ printf "€%.2f", $1 / 100 }')
+check_in=$(long "$(jq -er .from <<< "$trip")")
+check_out=$(long "$(jq -er .to <<< "$trip")")
+guests=$(jq -er .guests <<< "$trip")
 owner=$(jq -er .ownerEmail <<< "$booked")
 status_of() { db.sh "select status from msg_message where conversation_fk = $conversation and content = '$1'"; }
 notified() { adb shell dumpsys notification --noredact | grep -qF "android.text=String ($1)"; }
@@ -86,10 +90,42 @@ maestro.sh flow open-details-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Booking'
-EOF
-ui.sh wait "text=Booking #$booking" 'text=Pending approval' "desc=$name" 'text=Check-in' "text=$(long "$(jq -er .from <<< "$trip")")" \
-  'text=Check-out' "text=$(long "$(jq -er .to <<< "$trip")")" 'text=Guests' "text=$(jq -er .guests <<< "$trip")" > /dev/null
-maestro.sh flow open-details-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Check-in'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$check_in'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Check-out'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$check_out'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Guests'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$guests'
+    timeout: 20000
 - takeScreenshot: details
 - runFlow:
     when:
@@ -215,11 +251,9 @@ maestro.sh flow covered-chat <<EOF
     visible:
       text: 'Write a message'
     timeout: 20000
-EOF
-wait_for 10 is_read 'Written while you read the trip'
-maestro.sh flow covered-chat-2 <<EOF
 - takeScreenshot: back-to-chat
 EOF
+wait_for 10 is_read 'Written while you read the trip'
 mv "$VERIFY_DIR/back-to-chat.png" "$EVIDENCE/back-to-chat.png"
 
 step "Message from the trip" "Open the trip again from the booking and tap Message on it; its conversation opens."

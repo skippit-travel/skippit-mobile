@@ -1,5 +1,6 @@
 # A yacht that rents only whole weeks from Saturday: its calendar offers only Saturday arrivals and returns a whole number of weeks later.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 360
 # touches: src/hooks/use-yacht-trip.ts src/components/general/date-range-calendar.tsx src/components/general/dates-sheet.tsx src/components/product/product-screen.tsx
 # covers: /yachts/[id]
 # expects: the calendar of a weekly-only yacht with Saturday check-ins refuses every other arrival day and offers its Saturdays (use-yacht-trip.ts: useYachtTrip, isDayDisabled; date-range-calendar.tsx: DateRangeCalendar) -> Saturday arrivals
@@ -24,7 +25,8 @@ marina=$(place.sh ref 'Olympic Marina')
 api.sh GET "/api/product/yachts/$id/calendar?departure=$marina" | tee "$EVIDENCE/arrivals.json" | jq -e '.arrivals == ["2027-07-03", "2027-07-10", "2027-07-17", "2027-07-24"]' > /dev/null
 api.sh GET "/api/product/yachts/$id/calendar?departure=$marina&from=2027-07-03" | tee "$EVIDENCE/returns.json" | jq -e '.returns == ["2027-07-10", "2027-07-17", "2027-07-24", "2027-07-31"]' > /dev/null
 week=$(api.sh GET "/api/product/yachts/$id?from=2027-07-03&to=2027-07-10&guests=2" | tee "$EVIDENCE/week.json" | jq -er '.trips[0].offer.total')
-day() { echo "desc=$(date -d "$1" '+%A, %B %-d, %Y')"; }
+dayname() { date -d "$1" '+%A, %B %-d, %Y'; }
+day() { echo "desc=$(dayname "$1")"; }
 
 step "Saturday arrivals" "Open the yacht without dates and tap Add dates; in July 2027 the calendar refuses Friday 2, Sunday 4 and Wednesday 7 as arrivals and offers Saturday 3 and Saturday 10."
 app.sh open "yachts/$id"
@@ -45,20 +47,15 @@ maestro.sh flow saturday-arrivals <<EOF
     visible:
       text: 'Choose your dates'
     timeout: 20000
-EOF
-for _ in $(seq 1 12); do
-  ui.sh has "$(day 2027-07-03)" && break
-  maestro.sh flow saturday-arrivals-2 <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
+- repeat:
+    while:
+      notVisible:
+        text: '$(dayname 2027-07-03)'
+    times: 12
     commands:
-      - hideKeyboard
-- tapOn:
-    text: 'Next month'
+      - tapOn:
+          text: 'Next month'
 EOF
-done
 wait_for 20 test "$(ui.sh enabled "$(day 2027-07-03)")" = true
 for refused in 2027-07-02 2027-07-04 2027-07-07; do test "$(ui.sh enabled "$(day $refused)")" = false; done
 test "$(ui.sh enabled "$(day 2027-07-10)")" = true
@@ -74,10 +71,8 @@ for refused in 2027-07-06 2027-07-09 2027-07-12; do test "$(ui.sh enabled "$(day
 test "$(ui.sh enabled "$(day 2027-07-10)")" = true
 maestro.sh flow whole-weeks <<EOF
 - takeScreenshot: whole-weeks
-EOF
-mv "$VERIFY_DIR/whole-weeks.png" "$EVIDENCE/whole-weeks.png"
-ui.sh tap "$(day 2027-07-10)"
-maestro.sh flow whole-weeks-2 <<EOF
+- tapOn:
+    text: '$(dayname 2027-07-10)'
 - runFlow:
     when:
       visible:
@@ -96,4 +91,5 @@ maestro.sh flow whole-weeks-2 <<EOF
     timeout: 30000
 - takeScreenshot: week-priced
 EOF
+mv "$VERIFY_DIR/whole-weeks.png" "$EVIDENCE/whole-weeks.png"
 mv "$VERIFY_DIR/week-priced.png" "$EVIDENCE/week-priced.png"

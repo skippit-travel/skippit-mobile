@@ -1,4 +1,5 @@
 # Filter yachts by boat type on Explore, and see the price filter follow the dates: per week without dates, the trip total with them.
+# deadline: 240
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/search/filters-sheet.tsx src/hooks/use-search-options.ts src/utils/search.ts src/app/(tabs)/index.tsx
 # covers: /
@@ -20,6 +21,7 @@ sailing=$(api.sh GET /api/commons/yacht-categories | jq -er '.[] | select(.name 
 
 step "Boat type" "Open Yachts and its Filters, tick Sailing yacht, set Min (€) to 0 and Max (€) to 500; the search sends one guest, the category and the maximum but no minimum, and the badge counts 2."
 app.sh reset
+fault.sh start
 maestro.sh flow boat-type <<EOF
 - runFlow:
     when:
@@ -29,15 +31,6 @@ maestro.sh flow boat-type <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Yachts'
-EOF
-fault.sh start
-maestro.sh flow boat-type-2 <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Filters'
 - tapOn:

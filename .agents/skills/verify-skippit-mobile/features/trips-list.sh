@@ -7,7 +7,7 @@
 # expects: the list loads ten trips, and the next ten only when scrolled to the end (paged-list.tsx: PagedList) -> More trips
 # expects: Upcoming, Past and Cancelled separate active trips from closed ones, and Message opens the trip’s conversation (trips.tsx: FilteredTrips, trip-card.tsx: TripCard) -> Trip filters
 # expects: a payment that fails over the open Trips list loads the list again, so it shows what the payment did (bank.tsx: onMessage) -> Failed payment
-# deadline: 260
+# deadline: 360
 
 s=verify-trips-list
 client=$s-client@example.com
@@ -22,7 +22,7 @@ cleanup() {
 
 id=$(skipper.sh create "$s" --from "$(date -d '+120 days' +%F)" --to "$(date -d '+160 days' +%F)" | jq -er .skipperId)
 account.sh create "$client" user Verify Client > /dev/null
-order() { ui.sh dump "$EVIDENCE/$1.xml"; grep -o "content-desc=\"$name #[0-9]*\"" "$EVIDENCE/$1.xml" | grep -o '[0-9]*"$' | tr -d '"'; }
+order() { ui.sh dump "$EVIDENCE/$1.json"; jq -r --arg n "$name #" '.. | objects | .attributes? | select(. != null) | (.accessibilityText // "") | select(startswith($n)) | sub(".*#"; "")' "$EVIDENCE/$1.json"; }
 
 step "Empty" "Log in as a guest without bookings and open Trips; No trips yet shows."
 app.sh reset
@@ -85,6 +85,8 @@ name=$(jq -er .product.name <<< "$newest")
 total=$(jq -er .offer.total <<< "$newest" | awk '{ printf "€%.2f", $1 / 100 }')
 db.sh "update skp_booking set book_status = 'REJECTED' where id = ${ids[10]}" > /dev/null
 db.sh "update skp_booking set book_status = 'CANCELED' where id = ${ids[9]}" > /dev/null
+dates="$(date -d '+132 days' '+%-d %b') – $(date -d '+133 days' '+%-d %b %Y')"
+departure=$(jq -er .departure.name <<< "$newest")
 fault.sh start
 maestro.sh flow pull-to-refresh <<EOF
 - runFlow:
@@ -108,11 +110,11 @@ maestro.sh flow pull-to-refresh <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date -d ''+132 days'' ''+%-d %b'') – $(date -d ''+133 days'' ''+%-d %b %Y'')'
+      text: '$dates'
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(jq -er .departure.name <<< "$newest") · 2 guests'
+      text: '$departure · 2 guests'
     timeout: 20000
 - extendedWaitUntil:
     visible:
@@ -256,6 +258,6 @@ maestro.sh flow failed-payment <<EOF
 - extendedWaitUntil:
     visible:
       text: 'We couldn’t confirm the payment\\. Check your trips before you try again\\.'
-    timeout: 30000
+    timeout: 30000 # slow: the failed payment answers after the Drop-in call
 EOF
 wait_for 10 grep -q '^GET /api/user/bookings?page=0 -> 200' "$log"

@@ -1,5 +1,6 @@
 # Pay with a card Braintree declines and then a good one, while the paid booking fails to load once.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 450
 # touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx src/app/book/success.tsx
 # covers: /payments/bank, /book/success
 # expects: a declined card shows The payment didn't go through, clears the card form and leaves the booking unpaid (bank.tsx: onMessage, drop-in.tsx: clearCard) -> Declined
@@ -91,6 +92,8 @@ mv "$VERIFY_DIR/declined.png" "$EVIDENCE/declined.png"
 test "$(paid)" = 'PAYMENT_PENDING false'
 
 step "Pay after decline" "Pay the same booking with a good card while the booking fails to load once; Request sent offers Try again, which shows the booking, and Braintree authorized it."
+app.sh restart
+app.sh open "payments/bank?bookingId=$booking"
 card.sh 4111111111111111
 fault.sh start GET "/api/bookings/$booking" 500
 maestro.sh flow pay-after-decline <<EOF

@@ -13,6 +13,7 @@ last=${names[10]}
 export LC_ALL=C
 from=$(date -d '+42 days' +%F)
 to=$(date -d '+45 days' +%F)
+range="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
 
 cleanup() {
   local name
@@ -147,7 +148,7 @@ maestro.sh flow open-a-yacht <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%-d %b'') – $(date -d "$to" ''+%-d %b'')'
+      text: '$range'
     timeout: 20000
 - swipe:
     start: '50%,80%'

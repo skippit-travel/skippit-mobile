@@ -2,6 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/i18n/lang/i18n.en.ts src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/hooks/use-search-results.ts src/utils/money.ts src/actions/swr-config.ts
 # covers: /
+# deadline: 300
 # expects: a yacht card shows its main photo, its name, its boat type, guests, cabins and departure, and the trip total for the dates in euros (index.tsx: ExploreScreen, result-card.tsx: ResultCard, money.ts: offerInEuros) -> Open results
 # expects: a yacht without a main photo shows the placeholder (result-card.tsx: ResultCard) -> Open results
 # expects: the first request asks for page 0 (use-search-results.ts: useSearchResults) -> Open results

@@ -141,6 +141,7 @@ maestro.sh flow change-the-description <<EOF
 - tapOn:
     text: 'Description'
     index: 1
+    point: 95%,95%
 - eraseText: 100
 - runFlow:
     when:
@@ -157,6 +158,7 @@ maestro.sh flow change-the-description <<EOF
 - tapOn:
     text: 'Description'
     index: 1
+    point: 95%,95%
 - eraseText: 100
 - inputText: 'Calm seas and good food'
 EOF
@@ -189,9 +191,10 @@ maestro.sh flow change-the-description-3 <<EOF
     visible:
       text: 'Calm seas and good food'
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: 'Where I sail'
+    direction: DOWN
     timeout: 20000
 - takeScreenshot: guest
 - back

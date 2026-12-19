@@ -1,5 +1,6 @@
 # Open a skipper's profile: photo, facts, bio, photos, languages, licences and qualifications, trips, CV and the departure the booking needs.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 450
 # touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/product-intro.tsx src/components/product/gallery.tsx src/actions/paths.ts src/components/search/place-sheet.tsx src/hooks/use-place-search.ts src/hooks/use-check-availability.ts src/utils/place.ts
 # covers: /profiles/[id]
 # expects: an unknown skipper says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown skipper
@@ -55,7 +56,7 @@ maestro.sh flow open-profile <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '.*(?i)^Professional Skipper\$'
+      text: 'Professional Skipper'
     timeout: 20000
 - extendedWaitUntil:
     visible:
@@ -208,13 +209,16 @@ EOF
 mv "$VERIFY_DIR/cv-opened.png" "$EVIDENCE/cv-opened.png"
 
 step "Departure" "Open the skipper with dates while its departures fail to load and tap Request to book; the departure list loads them again and offers Alimos Marina and Olympic Marina with their places, and after Olympic Marina the booking step asks to log in, then shows the dates, two guests and Olympic Marina, Lavrio."
+span="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
+fromday=$(date -d "$from" '+%a, %-d %b %Y')
+endday=$(date -d "$to" '+%a, %-d %b %Y')
 app.sh restart
 fault.sh start GET "/api/product/crew/$id/departures" 500
 app.sh open "profiles/$id?from=$from&to=$to&guests=2"
 maestro.sh flow departure <<EOF
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%-d %b'') – $(date -d "$to" ''+%-d %b'')'
+      text: '$span'
     timeout: 20000
 EOF
 wait_for 10 grep -q "GET /api/product/crew/$id/departures -> 500" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
@@ -287,11 +291,11 @@ maestro.sh flow departure-2 <<EOF
     text: 'Log in'
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%a, %-d %b %Y'')'
+      text: '$fromday'
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$to" ''+%a, %-d %b %Y'')'
+      text: '$endday'
     timeout: 20000
 - extendedWaitUntil:
     visible:
@@ -316,6 +320,7 @@ maestro.sh flow back-to-the-listing <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Request to book'
+    index: 1
 - extendedWaitUntil:
     visible:
       text: 'Payment'
@@ -366,7 +371,7 @@ maestro.sh flow single-departure <<EOF
     text: 'Request to book'
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%a, %-d %b %Y'')'
+      text: '$fromday'
     timeout: 20000
 - extendedWaitUntil:
     visible:

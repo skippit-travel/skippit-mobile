@@ -1,5 +1,6 @@
 # Reopen the payment step, and pay after the card form's web process dies, while and before a payment is sent.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 250
 # touches: src/app/payments/bank.tsx src/components/payment/drop-in.tsx
 # covers: /payments/bank
 # expects: each time the payment step opens it fetches a new client token for the card form (bank.tsx: PaymentForm) -> Reopen payment

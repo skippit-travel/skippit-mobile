@@ -1,5 +1,6 @@
 # Pay when signed out, when the backend fails the payment, and for a booking that was paid meanwhile.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 270
 # touches: src/app/payments/bank.tsx src/components/auth/log-in-prompt.tsx
 # covers: /payments/bank
 # expects: signed out, the payment step asks to log in, and logging in shows the card form (bank.tsx: PaymentScreen, log-in-prompt.tsx: LogInPrompt) -> Signed out
@@ -99,6 +100,8 @@ mv "$VERIFY_DIR/checkout-failed.png" "$EVIDENCE/checkout-failed.png"
 test "$(sales)" = 0
 
 step "Already paid" "Pay the booking through the API, then pay it again in the app; the screen says it can no longer be paid and Braintree has one sale for it."
+app.sh restart
+app.sh open "payments/bank?bookingId=$booking"
 api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=fake-valid-nonce" > /dev/null
 card.sh 4111111111111111
 maestro.sh flow already-paid <<EOF

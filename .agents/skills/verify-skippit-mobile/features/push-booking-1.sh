@@ -1,5 +1,6 @@
 # Get a push notification when the host answers a booking request: the open trip updates, and a tap opens the trip.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/push/notifications.ts src/app/+native-intent.tsx src/app/messages/[id].tsx
 # covers: /trips/[id]
 # expects: a host's approval makes the backend push to the guest's device with type booking, the booking id and its status (notifications.ts: pushPath) -> Push sent

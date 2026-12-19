@@ -2,6 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/payments/bank.tsx src/app/book/success.tsx
 # covers: /payments/bank, /book/success
+# deadline: 600
 # expects: paying the yacht of a trip opens the skipper's payment, each titled with its place in the two (bank.tsx: PaymentForm, PaymentScreen) -> Pay the yacht
 # expects: a declined card for the skipper after the yacht was paid says so, keeps the yacht's payment and leaves the skipper's booking unpaid, and a good card then completes the trip (bank.tsx: PaymentForm, onMessage) -> Skipper card declined
 # expects: paying the skipper shows Request sent with both bookings, the paired reply text and no single amount, and both payments are authorized (bank.tsx: PaymentForm, success.tsx: BookSuccessScreen) -> Pay the skipper

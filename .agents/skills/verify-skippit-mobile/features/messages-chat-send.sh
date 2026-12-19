@@ -1,4 +1,5 @@
 # Open a conversation, send messages and receive the other participant's messages live over the chat connection.
+# deadline: 400
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/components/messages/message-bubble.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
@@ -37,7 +38,8 @@ newest_is() {
   test "$(db.sh "select m.content || '|' || u.email || '|' || m.status from msg_message m join skp_user u on u.id = m.sender_fk
     where m.conversation_fk = $conversation order by m.inserted_at desc limit 1")" = "$1"
 }
-top() { ui.sh wait "$1" | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2; }
+top() { ui.sh bounds "$1" | cut -d, -f2; }
+count() { jq --arg t "$2" '[.. | .attributes? // empty | select(.text == $t)] | length' "$1"; }
 chat_logged() { fault.sh log | grep -q "GET /chat/native -> websocket $1"; }
 
 step "Open conversation" "Log in and open the conversation from Messages; the header names the owner, both sides' messages show, only my newest says Sent, and the owner's reply is stored as READ."
@@ -112,15 +114,13 @@ maestro.sh flow open-conversation-2 <<EOF
     visible:
       text: 'Sent'
     timeout: 20000
+- takeScreenshot: opened
 EOF
-ui.sh dump "$EVIDENCE/opened.xml"
-test "$(grep -c 'text="Sent"' "$EVIDENCE/opened.xml")" = 1
+ui.sh dump "$EVIDENCE/opened.json"
+test "$(count "$EVIDENCE/opened.json" Sent)" = 1
 test "$(top 'text=Hello from the client')" -lt "$(top 'text=See you on board')"
 wait_for 10 newest_is "See you on board|$owner|READ"
 chat_logged opened
-maestro.sh flow open-conversation-3 <<EOF
-- takeScreenshot: opened
-EOF
 mv "$VERIFY_DIR/opened.png" "$EVIDENCE/opened.png"
 
 step "Blank message" "With nothing typed, Send is disabled."
@@ -170,14 +170,12 @@ maestro.sh flow send-a-message <<EOF
       text: 'Send'
       enabled: false
     timeout: 20000
-EOF
-test "$(ui.sh text 'desc=Write a message')" = 'Write a message'
-wait_for 10 newest_is "Is there parking at the marina?|$client|SENT"
-ui.sh dump "$EVIDENCE/sent.xml"
-test "$(grep -c 'text="Is there parking at the marina?"' "$EVIDENCE/sent.xml")" = 1
-maestro.sh flow send-a-message-2 <<EOF
 - takeScreenshot: sent
 EOF
+test -z "$(ui.sh text 'desc=Write a message')"
+wait_for 10 newest_is "Is there parking at the marina?|$client|SENT"
+ui.sh dump "$EVIDENCE/sent.json"
+test "$(count "$EVIDENCE/sent.json" 'Is there parking at the marina?')" = 1
 mv "$VERIFY_DIR/sent.png" "$EVIDENCE/sent.png"
 
 step "Read receipt" "The owner opens the conversation; my message's status turns to Read without a reload."
@@ -206,11 +204,9 @@ maestro.sh flow receive-live <<EOF
     notVisible:
       text: 'New messages'
     timeout: 20000
-EOF
-wait_for 10 newest_is "Yes, right by the pier|$owner|READ"
-maestro.sh flow receive-live-2 <<EOF
 - takeScreenshot: received
 EOF
+wait_for 10 newest_is "Yes, right by the pier|$owner|READ"
 mv "$VERIFY_DIR/received.png" "$EVIDENCE/received.png"
 
 step "Leave and reopen" "Go back, let the owner send a message meanwhile, and open the conversation again; the chat connection closed on leaving, and the new message shows once."
@@ -246,11 +242,9 @@ maestro.sh flow leave-and-reopen-2 <<EOF
     visible:
       text: 'Yes, right by the pier'
     timeout: 20000
-EOF
-ui.sh dump "$EVIDENCE/reopened.xml"
-test "$(grep -c 'text="Yes, right by the pier"' "$EVIDENCE/reopened.xml")" = 1
-test "$(grep -c 'text="Parking is free"' "$EVIDENCE/reopened.xml")" = 1
-maestro.sh flow leave-and-reopen-3 <<EOF
 - takeScreenshot: reopened
 EOF
+ui.sh dump "$EVIDENCE/reopened.json"
+test "$(count "$EVIDENCE/reopened.json" 'Yes, right by the pier')" = 1
+test "$(count "$EVIDENCE/reopened.json" 'Parking is free')" = 1
 mv "$VERIFY_DIR/reopened.png" "$EVIDENCE/reopened.png"

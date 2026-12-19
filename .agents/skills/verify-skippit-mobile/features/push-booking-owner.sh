@@ -77,6 +77,7 @@ push.sh reset
 id=$(booking.sh create "$s" --offset 20 | jq -er .bookingId)
 wait_for 10 pushed
 body=$(push.sh deliver "$PUSH_TOKEN" booking | jq -er .body)
+wait_for 10 notified "$body"
 maestro.sh flow dashboard-updates-3 <<EOF
 - extendedWaitUntil:
     visible:
@@ -86,9 +87,6 @@ maestro.sh flow dashboard-updates-3 <<EOF
     visible:
       text: 'Approve'
     timeout: 20000
-EOF
-wait_for 10 notified "$body"
-maestro.sh flow dashboard-updates-4 <<EOF
 - takeScreenshot: dashboard
 EOF
 mv "$VERIFY_DIR/dashboard.png" "$EVIDENCE/dashboard.png"

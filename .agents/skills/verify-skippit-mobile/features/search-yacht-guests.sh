@@ -1,4 +1,5 @@
 # Search yachts by guests and without dates on Explore: more guests than any yacht takes empties the list, and without dates a card shows a from price per week.
+# deadline: 300
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/utils/search.ts src/components/general/dates-sheet.tsx src/components/general/guests-field.tsx
 # covers: /
@@ -61,9 +62,11 @@ maestro.sh flow too-many-guests-3 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Edit search'
-EOF
-for ((n = 1; n <= guests; n++)); do ui.sh tap 'desc=More guests'; done
-maestro.sh flow too-many-guests-4 <<EOF
+- repeat:
+    times: $guests
+    commands:
+      - tapOn:
+          text: 'More guests'
 - runFlow:
     when:
       visible:
@@ -93,15 +96,11 @@ maestro.sh flow no-dates <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Edit search'
-EOF
-for ((n = 1; n <= guests; n++)); do ui.sh tap 'desc=Fewer guests'; done
-maestro.sh flow no-dates-2 <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
+- repeat:
+    times: $guests
     commands:
-      - hideKeyboard
+      - tapOn:
+          text: 'Fewer guests'
 - tapOn:
     text: 'Where'
 - tapOn:

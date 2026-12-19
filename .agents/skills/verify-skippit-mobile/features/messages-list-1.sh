@@ -1,4 +1,5 @@
 # See your conversations on the Messages tab, newest first, with who they are with, the booking, the last message and its unread state.
+# deadline: 400
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/actions/refresh.ts src/components/general/paged-list.tsx
 # covers: /messages, /messages/[id]
@@ -147,8 +148,8 @@ maestro.sh flow pull-to-refresh <<EOF
 - takeScreenshot: unread
 EOF
 mv "$VERIFY_DIR/unread.png" "$EVIDENCE/unread.png"
-ui.sh dump "$EVIDENCE/list.xml"
-test "$(grep -o 'text="See you on board"\|text="Conversation 10, message 1"' "$EVIDENCE/list.xml" | head -1)" = 'text="See you on board"'
+ui.sh dump "$EVIDENCE/list.json"
+test "$(jq -r '.. | .attributes? // empty | .text' "$EVIDENCE/list.json" | grep -Fx -e 'See you on board' -e 'Conversation 10, message 1' | head -1)" = 'See you on board'
 api.sh --as "$client" GET '/api/conversations?page=0' | jq -e --argjson id "$conversation" '.content[0].id == $id and .content[0].lastMessage.status == "SENT"' > /dev/null
 
 step "Open and come back" "Open the unread card and go back; the card is no longer Unread and the owner's reply is stored as READ."
@@ -182,11 +183,9 @@ maestro.sh flow open-and-come-back <<EOF
     visible:
       text: 'See you on board'
     timeout: 20000
-EOF
-test "$(db.sh "select status from msg_message where conversation_fk = $conversation order by inserted_at desc limit 1")" = READ
-maestro.sh flow open-and-come-back-2 <<EOF
 - takeScreenshot: read
 EOF
+test "$(db.sh "select status from msg_message where conversation_fk = $conversation order by inserted_at desc limit 1")" = READ
 mv "$VERIFY_DIR/read.png" "$EVIDENCE/read.png"
 
 step "Last message mine" "Send a reply from the chat and go back; the card shows the reply and is not marked Unread."
@@ -257,11 +256,9 @@ maestro.sh flow next-page <<EOF
       text: 'Conversation 1, message 1'
     direction: DOWN
     timeout: 20000
+- takeScreenshot: next-page
 EOF
 fault.sh log > "$EVIDENCE/requests.txt"
 grep -q 'GET /api/conversations?page=1' "$EVIDENCE/requests.txt"
 test "$(grep -c 'GET /api/conversations?page=2' "$EVIDENCE/requests.txt")" = 0
-maestro.sh flow next-page-2 <<EOF
-- takeScreenshot: next-page
-EOF
 mv "$VERIFY_DIR/next-page.png" "$EVIDENCE/next-page.png"

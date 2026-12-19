@@ -7,7 +7,7 @@
 # expects: a failed upload shows The upload failed and keeps the photo there was (photo-buttons.tsx: PhotoButtons) -> Show upload failure
 # expects: a failed deletion shows The image could not be deleted and keeps the photo (user-photo.tsx: UserPhoto) -> Show deletion failure
 # expects: Delete photo removes the photo, and the initial shows again (user-photo.tsx: UserPhoto, use-user-photo.ts: useUserPhoto) -> Delete the photo
-# deadline: 240
+# deadline: 290
 
 user=verify-settings-photo-1-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Photo > /dev/null

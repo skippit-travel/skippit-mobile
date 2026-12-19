@@ -75,6 +75,8 @@ maestro.sh flow refuse-bad-emails-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: ' '
 - runFlow:
@@ -91,6 +93,8 @@ maestro.sh flow refuse-bad-emails-2 <<EOF
     timeout: 20000
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: 'not-an-email'
 - extendedWaitUntil:
@@ -111,6 +115,8 @@ maestro.sh flow refuse-without-the-password <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$new'
 - runFlow:
@@ -127,6 +133,8 @@ maestro.sh flow refuse-without-the-password <<EOF
     timeout: 20000
 - tapOn:
     text: 'Current password'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: 'Wrong-pass-1'
 - runFlow:
@@ -154,6 +162,8 @@ maestro.sh flow refuse-without-the-password-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Current password'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$PASSWORD'
 EOF
@@ -168,6 +178,8 @@ maestro.sh flow refuse-taken-email <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$taken'
 - runFlow:
@@ -197,6 +209,8 @@ maestro.sh flow show-failure <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$new'
 - runFlow:
@@ -268,6 +282,8 @@ maestro.sh flow account-without-a-password <<EOF
     text: '^Email,.*'
 - tapOn:
     text: 'Email'
+    index: 1
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$first'
 - takeScreenshot: first-email

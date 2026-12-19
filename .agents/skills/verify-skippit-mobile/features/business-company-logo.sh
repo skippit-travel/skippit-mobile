@@ -248,24 +248,6 @@ $(field 'Director name' 'Nikos Sailor')
       text: 'Logo Sailing Ltd'
     timeout: 20000
 EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
-- scrollUntilVisible:
-    element:
-      text: 'Save'
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    text: 'Save'
-- extendedWaitUntil:
-    visible:
-      text: 'Logo Sailing Ltd'
-    timeout: 20000
-EOF
 test "$(company '"\(.id)|\(.status)|\(.logo != null)"')" = "$id|ACTIVE|true"
 
 step "Delete the logo" "Open the company and delete its logo; it is gone from the form and the company, and the rest stays."

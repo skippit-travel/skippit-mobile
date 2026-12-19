@@ -1,4 +1,5 @@
 # See skipper results for dates and a marina on Explore: cards with photo, name, trips, member line and total, opening the profile.
+# deadline: 330
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/components/search/place-search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
@@ -17,6 +18,7 @@ from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 since=$(date +'%b %Y')
 lavrio=$(place.sh ref Lavrio)
+span="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
 money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 100))' "$1"; }
 
 cleanup() {
@@ -229,7 +231,7 @@ maestro.sh flow open-a-profile <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%-d %b'') – $(date -d "$to" ''+%-d %b'')'
+      text: '$span'
     timeout: 20000
 - swipe:
     start: '50%,80%'

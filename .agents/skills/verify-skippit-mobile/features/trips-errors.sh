@@ -6,10 +6,11 @@
 # expects: a pull to refresh that fails keeps the trips and says so above them, and Try again loads them (paged-list.tsx: PagedList) -> List refresh fails
 # expects: when the trip fails to load, Try again shows it (booking-screen.tsx: BookingScreen) -> Trip load fails
 # expects: a pull to refresh of the trip that fails keeps the trip and says so above it, and Try again loads it (booking-screen.tsx: BookingScreen) -> Trip refresh fails
+# deadline: 220
 
 s=verify-trips-errors
 client=$s-client@example.com
-failed='text=Something went wrong. Please try again.'
+failed='Something went wrong\. Please try again\.'
 
 cleanup() {
   fault.sh stop
@@ -74,9 +75,14 @@ maestro.sh flow list-load-fails-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Trips'
-EOF
-ui.sh wait "$failed" 'text=Try again' > /dev/null
-maestro.sh flow list-load-fails-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
 - takeScreenshot: list-load-failed
 - runFlow:
     when:
@@ -111,9 +117,18 @@ maestro.sh flow list-refresh-fails <<EOF
       text: '$name #$booking'
     direction: DOWN
     duration: 400
-EOF
-ui.sh wait "$failed" 'text=Try again' "desc=$name #$booking" > /dev/null
-maestro.sh flow list-refresh-fails-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$name #$booking'
+    timeout: 20000
 - takeScreenshot: list-refresh-failed
 - runFlow:
     when:
@@ -123,21 +138,29 @@ maestro.sh flow list-refresh-fails-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Try again'
-EOF
-mv "$VERIFY_DIR/list-refresh-failed.png" "$EVIDENCE/list-refresh-failed.png"
-ui.sh gone "$failed" > /dev/null
-maestro.sh flow list-refresh-fails-3 <<EOF
+- extendedWaitUntil:
+    notVisible:
+      text: '$failed'
+    timeout: 20000
 - extendedWaitUntil:
     visible:
       text: '$name #$booking'
     timeout: 20000
 EOF
+mv "$VERIFY_DIR/list-refresh-failed.png" "$EVIDENCE/list-refresh-failed.png"
 
 step "Trip load fails" "Open the trip while it fails to load once; the failure shows, and Try again shows the trip."
 fault.sh start GET "/api/bookings/$booking" 500
 app.sh open "trips/$booking"
-ui.sh wait "$failed" 'text=Try again' > /dev/null
 maestro.sh flow trip-load-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
 - takeScreenshot: trip-load-failed
 - runFlow:
     when:
@@ -176,9 +199,18 @@ maestro.sh flow trip-refresh-fails <<EOF
       text: 'Booking #$booking'
     direction: DOWN
     duration: 400
-EOF
-ui.sh wait "$failed" 'text=Try again' "text=Booking #$booking" > /dev/null
-maestro.sh flow trip-refresh-fails-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
 - takeScreenshot: trip-refresh-failed
 - runFlow:
     when:
@@ -188,12 +220,13 @@ maestro.sh flow trip-refresh-fails-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Try again'
-EOF
-mv "$VERIFY_DIR/trip-refresh-failed.png" "$EVIDENCE/trip-refresh-failed.png"
-ui.sh gone "$failed" > /dev/null
-maestro.sh flow trip-refresh-fails-3 <<EOF
+- extendedWaitUntil:
+    notVisible:
+      text: '$failed'
+    timeout: 20000
 - extendedWaitUntil:
     visible:
       text: 'Booking #$booking'
     timeout: 20000
 EOF
+mv "$VERIFY_DIR/trip-refresh-failed.png" "$EVIDENCE/trip-refresh-failed.png"

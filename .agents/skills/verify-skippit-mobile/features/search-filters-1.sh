@@ -1,5 +1,6 @@
 # Filter and sort the skipper results on Explore: sort by price, a price range, boat types and languages, and Clear all.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/components/search/filters-sheet.tsx src/utils/search.ts src/components/general/checkbox-field.tsx
 # covers: /
 # expects: Price expensive first sends sort=price:DESC and lists the dearer skipper first, with a badge counting the filter (filters-sheet.tsx: FiltersSheet, search.ts: searchQuery, activeFilterCount) -> Sort by price
@@ -68,12 +69,13 @@ maestro.sh flow sort-by-price-2 <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: 'Trip total'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
       text: 'Default'
       checked: true
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Trip total'
+    direction: DOWN
     timeout: 20000
 EOF
 fault.sh start
@@ -84,6 +86,11 @@ maestro.sh flow sort-by-price-3 <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Price expensive first'
+    direction: UP
+    timeout: 20000
 - tapOn:
     text: 'Price expensive first'
 - tapOn:

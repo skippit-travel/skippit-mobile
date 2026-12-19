@@ -2,6 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/delete.tsx src/auth/auth-store.ts src/components/general/button.tsx
 # covers: /settings/delete
+# deadline: 300
 # expects: the screen says the sign-out everywhere, the listings and the bookings left, and asks once more before it deletes (delete.tsx: DeleteAccount) -> Ask before deleting
 # expects: Cancel deletes nothing (delete.tsx: DeleteAccount) -> Ask before deleting
 # expects: when the backend fails, the app says the account could not be deleted and stays signed in (delete.tsx: DeleteAccount) -> Show failure
@@ -63,10 +64,18 @@ maestro.sh flow ask-before-deleting-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Delete account'
-EOF
-ui.sh wait 'text=You will be logged out on all your devices. You can’t log in to this account again, or use its email for a new one.' \
-  'text=Your listings come down, and no one can book them.' 'text=Bookings you made or accepted are not cancelled.' > /dev/null
-maestro.sh flow ask-before-deleting-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'You will be logged out on all your devices\\. You can’t log in to this account again, or use its email for a new one\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Your listings come down, and no one can book them\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Bookings you made or accepted are not cancelled\\.'
+    timeout: 20000
 - takeScreenshot: delete
 - runFlow:
     when:
@@ -76,6 +85,7 @@ maestro.sh flow ask-before-deleting-3 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Delete account'
+    index: 1
 - extendedWaitUntil:
     visible:
       text: 'Delete your account\\?'
@@ -103,6 +113,7 @@ maestro.sh flow show-failure <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Delete account'
+    index: 1
 - tapOn:
     text: 'DELETE ACCOUNT'
 - extendedWaitUntil:
@@ -124,6 +135,7 @@ maestro.sh flow delete-the-account <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Delete account'
+    index: 1
 - tapOn:
     text: 'DELETE ACCOUNT'
 - extendedWaitUntil:

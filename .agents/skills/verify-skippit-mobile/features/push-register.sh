@@ -1,5 +1,6 @@
 # Get push notifications on this device: after signing in the app asks once for permission and registers the device, and logging out removes it.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 360
 # touches: src/push/push-device.ts src/auth/auth-store.ts
 # covers: /auth/login, /profile, /settings/password
 # expects: the first sign-in on a device asks for the notification permission (push-device.ts: notificationsAllowed) -> Ask after sign-in
@@ -65,18 +66,20 @@ step "Ask after sign-in" "On a fresh install, log in; Android asks to allow noti
 app.sh reset-unasked
 fault.sh start
 log_in "$PASSWORD"
-ui.sh wait "$allow" > /dev/null
 maestro.sh flow ask-after-sign-in <<EOF
+- extendedWaitUntil:
+    visible:
+      id: '${allow#id=}'
+    timeout: 20000
 - takeScreenshot: permission
-EOF
-mv "$VERIFY_DIR/permission.png" "$EVIDENCE/permission.png"
-ui.sh tap "$allow"
-maestro.sh flow ask-after-sign-in-2 <<EOF
+- tapOn:
+    id: '${allow#id=}'
 - extendedWaitUntil:
     visible:
       text: 'Log out'
     timeout: 20000
 EOF
+mv "$VERIFY_DIR/permission.png" "$EVIDENCE/permission.png"
 wait_for 10 registered
 test "$(calls)" = 'POST /api/push-devices -> 204'
 
@@ -106,8 +109,11 @@ maestro.sh flow sign-in-again <<EOF
     visible:
       text: 'Log out'
     timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: '${allow#id=}'
+    timeout: 20000
 EOF
-ui.sh gone "$allow" > /dev/null
 wait_for 10 registered
 
 step "Reopen the app" "With the backend's copy of the device gone, reopen the app; it registers the device again."
@@ -116,6 +122,7 @@ app.sh restart
 wait_for 15 registered
 
 step "Change password" "Change the password; the backend drops the account's devices and the app registers this one again."
+fault.sh start
 maestro.sh flow change-password <<EOF
 - runFlow:
     when:
@@ -153,9 +160,6 @@ maestro.sh flow change-password <<EOF
     text: 'Repeat new password'
 - eraseText: 50
 - inputText: '$new_password'
-EOF
-fault.sh start
-maestro.sh flow change-password-2 <<EOF
 - runFlow:
     when:
       visible:

@@ -1,5 +1,6 @@
 # Refuse notifications when the app asks after signing in: the device is not registered for push, and the app does not ask again.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 240
 # touches: src/push/push-device.ts
 # covers: /auth/login, /profile
 # expects: refusing the notification permission registers no push token (push-device.ts: notificationsAllowed, registerPushDevice) -> Refuse
@@ -54,20 +55,25 @@ step "Refuse" "On a fresh install, log in and refuse notifications; the backend 
 app.sh reset-unasked
 fault.sh start
 log_in
-ui.sh wait "$deny" > /dev/null
-ui.sh tap "$deny"
 maestro.sh flow refuse <<EOF
+- extendedWaitUntil:
+    visible:
+      id: '${deny#id=}'
+    timeout: 20000
+- tapOn:
+    id: '${deny#id=}'
 - extendedWaitUntil:
     visible:
       text: 'Log out'
     timeout: 20000
-EOF
-ui.sh gone "$allow" > /dev/null
-test -z "$(push.sh devices "$user")"
-test "$(calls)" = 0
-maestro.sh flow refuse-2 <<EOF
+- extendedWaitUntil:
+    notVisible:
+      id: '${allow#id=}'
+    timeout: 20000
 - takeScreenshot: refused
 EOF
+test -z "$(push.sh devices "$user")"
+test "$(calls)" = 0
 mv "$VERIFY_DIR/refused.png" "$EVIDENCE/refused.png"
 
 step "Sign in again" "Log out and log in again; no permission dialog shows and still no push token is registered."
@@ -87,7 +93,10 @@ maestro.sh flow sign-in-again-2 <<EOF
     visible:
       text: 'Log out'
     timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: '${deny#id=}'
+    timeout: 20000
 EOF
-ui.sh gone "$deny" > /dev/null
 test -z "$(push.sh devices "$user")"
 test "$(calls)" = 0

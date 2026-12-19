@@ -1,4 +1,5 @@
 # Keep messages when the chat cannot connect: a failed first connect, a message sent offline, leaving the chat before it reconnects, a failed reload and a lost echo.
+# deadline: 400
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx
 # covers: /messages/[id]
@@ -11,7 +12,6 @@
 s=verify-messages-chat-unsent
 client=$s-client@example.com
 owner=$s-owner@example.com
-failed='text=Something went wrong. Please try again.'
 
 cleanup() {
   fault.sh stop
@@ -125,9 +125,6 @@ mv "$VERIFY_DIR/sending.png" "$EVIDENCE/sending.png"
 wait_for 10 stored_once 'Sent from a tunnel'
 
 step "Leave before it is sent" "Send a message while every reconnect is refused and leave the chat; reopening it once the network is back sends the message, stored once."
-fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
-fault.sh cut
-wait_for 10 logged 'GET /chat/native -> 503'
 maestro.sh flow leave-before-it-is-sent <<EOF
 - runFlow:
     when:
@@ -139,6 +136,11 @@ maestro.sh flow leave-before-it-is-sent <<EOF
     text: 'Write a message'
 - eraseText: 50
 - inputText: 'Sent after leaving'
+EOF
+fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
+fault.sh cut
+wait_for 10 logged 'GET /chat/native -> 503'
+maestro.sh flow leave-before-it-is-sent-4 <<EOF
 - runFlow:
     when:
       visible:
@@ -169,19 +171,34 @@ maestro.sh flow leave-before-it-is-sent-2 <<EOF
     visible:
       text: 'Sent'
     timeout: 20000
-EOF
-wait_for 10 stored_once 'Sent after leaving'
-maestro.sh flow leave-before-it-is-sent-3 <<EOF
 - takeScreenshot: sent-after-leaving
 EOF
+wait_for 10 stored_once 'Sent after leaving'
 mv "$VERIFY_DIR/sent-after-leaving.png" "$EVIDENCE/sent-after-leaving.png"
 
 step "Reload fails" "Cut the connection while the reload after the reconnect fails once; the failure shows above the composer, and Try again removes it."
 fault.sh start GET "/api/conversations/$conversation/messages" 500
 fault.sh cut
-ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' 'text=Sent after leaving' > /dev/null
-test "$(ui.sh wait 'text=Try again' | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2)" -gt 1000
 maestro.sh flow reload-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent after leaving'
+    timeout: 20000
+EOF
+test "$(ui.sh bounds 'text=Try again' | cut -d, -f2)" -gt 1000
+maestro.sh flow reload-fails-2 <<EOF
 - takeScreenshot: reload-failed
 - runFlow:
     when:
@@ -191,12 +208,17 @@ maestro.sh flow reload-fails <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Try again'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
 EOF
 mv "$VERIFY_DIR/reload-failed.png" "$EVIDENCE/reload-failed.png"
-ui.sh gone "$failed" > /dev/null
 
 step "Echo lost" "Send a message whose echo never arrives, let the owner's next ten messages push it out of the newest page, and cut the connection; after the reconnect it is not sent again."
 fault.sh start
+fault.sh cut
+wait_for 10 logged 'GET /chat/native -> websocket opened'
 fault.sh deafen
 maestro.sh flow echo-lost <<EOF
 - runFlow:
@@ -240,9 +262,7 @@ maestro.sh flow echo-lost-2 <<EOF
     notVisible:
       text: 'Sending'
     timeout: 20000
-EOF
-stored_once 'Saved without an echo'
-maestro.sh flow echo-lost-3 <<EOF
 - takeScreenshot: echo-lost
 EOF
+stored_once 'Saved without an echo'
 mv "$VERIFY_DIR/echo-lost.png" "$EVIDENCE/echo-lost.png"

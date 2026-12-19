@@ -1,4 +1,5 @@
 # Narrow the yacht search on Explore to a place found by typing its name: a region covers every marina inside it.
+# deadline: 330
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-sheet.tsx src/components/search/place-search-sheet.tsx src/hooks/use-place-search.ts src/utils/search.ts src/utils/place.ts src/utils/shapes/place-def.ts
 # covers: /

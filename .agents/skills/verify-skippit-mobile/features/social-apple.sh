@@ -8,6 +8,7 @@
 # expects: an account that has a name does not get the name screen (social-login.tsx: isNameMissing) -> Log in with a name
 # expects: when the name cannot be checked, the login goes on (social-login.tsx: isNameMissing) -> Log in when the name check fails
 # expects: the native Apple button and dialog, and the name Apple sends (social-button.tsx: SocialButton, social-login.ts: signInWithApple) -> not driven: they exist on iOS only, which needs macOS or an Apple device
+# deadline: 210
 
 named=verify-social-apple-a${EPOCHSECONDS: -7}
 nameless=verify-social-apple-b${EPOCHSECONDS: -7}

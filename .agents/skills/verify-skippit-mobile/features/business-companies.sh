@@ -24,9 +24,10 @@ field() {
       text: '$1'
     direction: ${3:-DOWN}
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn:
     text: '$1'
-    index: 1
+    index: ${4:-1}
 - eraseText: 50
 - inputText: '$2'
 "
@@ -165,7 +166,7 @@ $(field Email office@example.com)
 $(field Website example.com)
 $(field 'VAT code' EL)
 $(field 'VAT number' 123456789)
-$(field 'Director name' 'Nikos Sailor')
+$(field 'Director name' 'Nikos Sailor' DOWN 2)
 EOF
 fault.sh start POST /api/companies 500
 maestro.sh flow add-a-company-2 <<EOF

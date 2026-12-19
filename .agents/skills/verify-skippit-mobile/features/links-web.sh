@@ -1,4 +1,5 @@
 # Open Skippit's web links in the app: trips, messages, booking requests and profiles, and no other site's.
+# deadline: 270
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/+native-intent.tsx src/app/+not-found.tsx src/app/business/_layout.tsx app.config.ts src/utils/config.ts
 # covers: /trips, /trips/[id], /messages, /messages/[id], /business/messages, /business/bookings/[id], /profiles/[id]
@@ -17,7 +18,7 @@ s=verify-links-web
 owner=$s-owner@example.com
 client=$s-client@example.com
 site=http://localhost:3000
-export LC_ALL=C
+export LC_ALL=C.UTF-8
 cleanup() {
   db.sh "delete from skp_booking where user_fk in (select id from skp_user where email = '$client')" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
@@ -30,9 +31,10 @@ conversation=$(jq -er .conversationId <<< "$created")
 from=$(date -d '+130 days' +%F)
 to=$(date -d '+132 days' +%F)
 total=$(api.sh GET "/api/availability/check/$skipper?from=$from&to=$to" | jq -er .offer.total | awk '{ printf "€%.2f", $1 / 100 }')
+dates="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
 
 fill_log_in() {
-  maestro.sh flow step <<EOF
+  cat <<EOT
 - runFlow:
     when:
       visible:
@@ -61,12 +63,12 @@ fill_log_in() {
       - hideKeyboard
 - tapOn:
     text: 'Log in'
-EOF
+EOT
 }
 
 log_in() {
   app.sh reset
-  maestro.sh flow step-2 <<EOF
+  maestro.sh flow log-in <<EOF
 - runFlow:
     when:
       visible:
@@ -77,9 +79,7 @@ log_in() {
     text: 'Profile'
 - tapOn:
     text: 'Log in'
-EOF
-  fill_log_in "$1"
-  maestro.sh flow step-3 <<EOF
+$(fill_log_in "$1")
 - extendedWaitUntil:
     visible:
       text: 'Log out'
@@ -97,7 +97,7 @@ maestro.sh flow profile-with-dates <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$from" ''+%-d %b'') – $(date -d "$to" ''+%-d %b'')'
+      text: '$dates'
     timeout: 20000
 - takeScreenshot: profile
 EOF
@@ -106,7 +106,12 @@ mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
 step "Trips" "Log in as the guest and open the web links of the trips and of one trip; the tab and the trip show."
 log_in "$client"
 app.sh link "$site/trips"
-ui.sh wait "desc~=#$booking$" > /dev/null
+maestro.sh flow trips-tab <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '.*#$booking'
+    timeout: 20000
+EOF
 app.sh link "$site/trips/$booking"
 maestro.sh flow trips <<EOF
 - extendedWaitUntil:
@@ -141,7 +146,16 @@ step "Other sites" "Hand the app links to another site and to another port; the 
 app.sh link "https://example.com/trips/$booking"
 app.sh link "$site.example.com/trips"
 app.sh link "${site}1/trips"
-for link in 1 2 3; do ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null; done
+maestro.sh flow other-sites <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 
 step "Greek site" "Open the Greek site's link of the trip; the trip shows."
 app.sh link "$site/el/trips/$booking"
@@ -173,9 +187,7 @@ maestro.sh flow signed-out-owner <<EOF
     visible:
       text: 'Welcome back'
     timeout: 20000
-EOF
-fill_log_in "$owner"
-maestro.sh flow signed-out-owner-2 <<EOF
+$(fill_log_in "$owner")
 - extendedWaitUntil:
     visible:
       text: 'Booking #$booking'

@@ -1,5 +1,6 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, and the price for the dates the calendar allows.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 400
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/product-intro.tsx src/components/product/yacht-equipment.tsx src/components/product/yacht-dimensions.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
@@ -53,6 +54,9 @@ maestro.sh flow unknown-yacht <<EOF
 EOF
 
 step "Open yacht" "Open the yacht with three nights and two guests while its first load fails; Try again loads it, and it shows details, equipment, times, the marina name for the map, specifications and the price breakdown."
+amount=$(money "$(jq -r .amount <<< "$offer")")
+commission=$(money "$(jq -r .commission <<< "$offer")")
+vat=$(money "$(jq -r .vat <<< "$offer")")
 fault.sh start GET "/api/product/yachts/$id" 500
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
 maestro.sh flow open-yacht <<EOF
@@ -82,7 +86,7 @@ maestro.sh flow open-yacht <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '.*(?i)^Sailing yacht / Bareboat\$'
+      text: 'Sailing yacht / Bareboat'
     timeout: 20000
 - extendedWaitUntil:
     visible:
@@ -114,49 +118,66 @@ maestro.sh flow open-yacht <<EOF
       text: 'Length · 12 m'
     direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: 'Beam'
+    direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: 'Engine'
+    direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: '40 hp'
+    direction: DOWN
     timeout: 20000
+    centerElement: true
 - scrollUntilVisible:
     element:
       text: 'Full batten'
     direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: '150 L'
+    direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: 'Water tank'
+    direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: '300 L'
+    direction: DOWN
     timeout: 20000
+    centerElement: true
 - takeScreenshot: specs
+- scrollUntilVisible:
+    element:
+      text: 'Equipment on board'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - scrollUntilVisible:
     element:
       text: 'Navigation'
     direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: 'Equipment on board'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: 'GPS'
+    direction: DOWN
     timeout: 20000
+    centerElement: true
 - tapOn:
     text: 'Navigation'
 - extendedWaitUntil:
@@ -171,31 +192,35 @@ maestro.sh flow open-yacht <<EOF
     timeout: 20000
 - scrollUntilVisible:
     element:
+      text: 'Departure & return'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Olympic Marina'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '5:00 pm'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '9:00 am'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
       text: 'Every day'
       index: 1
     direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: 'Departure & return'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: 'Olympic Marina'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: '5:00 pm'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: '9:00 am'
-    timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: 'Every day'
-      index: 1
-    timeout: 20000
+    centerElement: true
 - takeScreenshot: map-fallback
 - scrollUntilVisible:
     element:
@@ -207,15 +232,46 @@ maestro.sh flow open-yacht <<EOF
       text: 'Total'
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '3 days trip'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$amount'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$commission'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'VAT'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$vat'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "You won't be charged yet"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: price
 EOF
 mv "$VERIFY_DIR/yacht-top.png" "$EVIDENCE/yacht-top.png"
 mv "$VERIFY_DIR/specs.png" "$EVIDENCE/specs.png"
 mv "$VERIFY_DIR/map-fallback.png" "$EVIDENCE/map-fallback.png"
-ui.sh wait 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
-  "text=$(money "$(jq -r .commission <<< "$offer")")" 'text=VAT' "text=$(money "$(jq -r .vat <<< "$offer")")" "text=You won't be charged yet" > /dev/null
-maestro.sh flow open-yacht-2 <<EOF
-- takeScreenshot: price
-EOF
 mv "$VERIFY_DIR/price.png" "$EVIDENCE/price.png"
 
 step "Change dates" "Tap Check-in and pick two nights next to a day the yacht is not free; that day is disabled and the price is for the new dates."
@@ -240,10 +296,11 @@ maestro.sh flow change-dates <<EOF
 EOF
 dates.sh "$from2" "$to2"
 if [[ $(date -d "$gap" +%m) != $(date -d "$to2" +%m) ]]; then ui.sh tap 'desc=Next month'; fi
+gapday=$(date -d "$gap" '+%A, %B %-d, %Y')
 maestro.sh flow change-dates-2 <<EOF
 - extendedWaitUntil:
     visible:
-      text: '$(date -d "$gap" ''+%A, %B %-d, %Y'')'
+      text: '$gapday'
       enabled: false
     timeout: 20000
 - takeScreenshot: disabled-day

@@ -1,4 +1,5 @@
 # A listing's owner reads and answers a guest's booking conversation on the same Messages screens.
+# deadline: 300
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/messages.tsx src/components/messages/conversation-card.tsx src/app/messages/[id].tsx src/components/general/avatar.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
@@ -134,11 +135,9 @@ maestro.sh flow owner-s-chat <<EOF
     visible:
       text: 'Sent'
     timeout: 20000
-EOF
-wait_for 10 reply_from_owner
-maestro.sh flow owner-s-chat-2 <<EOF
 - takeScreenshot: owner-chat
 EOF
+wait_for 10 reply_from_owner
 mv "$VERIFY_DIR/owner-chat.png" "$EVIDENCE/owner-chat.png"
 
 step "Back to a scrolled-back chat" "Scroll back, open another screen over the chat and come back, then the guest writes; the chat is still scrolled back and New messages shows."

@@ -8,6 +8,7 @@
 # expects: a Google account the backend does not know gets an account with its name, starts a session and registers the device for push (social-login.ts: socialLogin, social-login.tsx: SocialLogin) -> Log in the first time
 # expects: the same Google account gets the same account the next time (social-login.ts: socialLogin) -> Log in again
 # expects: an account that is deleted or disabled says it is no longer active (social-login.tsx: SocialLogin) -> Refuse an inactive account
+# deadline: 210
 
 sub=verify-social-google-${EPOCHSECONDS: -7}
 claims="{\"sub\": \"$sub\", \"email\": \"$sub@example.com\", \"given_name\": \"Gerda\", \"family_name\": \"Google\"}"

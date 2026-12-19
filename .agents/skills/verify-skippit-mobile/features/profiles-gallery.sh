@@ -1,4 +1,5 @@
 # Look through a profile's photos: swipe the gallery, open the full-screen viewer, swipe it, Show all, and close it.
+# deadline: 300
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/product/gallery.tsx
 # covers: /yachts/[id]
@@ -24,12 +25,11 @@ wait_for_photo() {
 }
 
 short_drag() {
-  local bounds x y distance
-  bounds=$(ui.sh wait "desc=$1")
-  [[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
-  x=$(( (BASH_REMATCH[1] + BASH_REMATCH[3]) / 2 ))
-  y=$(( (BASH_REMATCH[2] + BASH_REMATCH[4]) / 2 ))
-  distance=$(( (BASH_REMATCH[3] - BASH_REMATCH[1]) / 7 ))
+  local x1 y1 x2 y2 x y distance
+  IFS=, read -r x1 y1 x2 y2 <<< "$(ui.sh bounds "desc=$1")"
+  x=$(( (x1 + x2) / 2 ))
+  y=$(( (y1 + y2) / 2 ))
+  distance=$(( (x2 - x1) / 7 ))
   adb shell input swipe "$x" "$y" "$((x - distance))" "$y" 900
   maestro.sh flow step <<EOF
 - extendedWaitUntil:
@@ -175,10 +175,10 @@ maestro.sh flow fit-photo <<EOF
 - takeScreenshot: viewer
 EOF
 mv "$VERIFY_DIR/viewer.png" "$EVIDENCE/viewer.png"
-bounds=$(ui.sh wait 'desc=Photo 3')
+bounds=$(ui.sh bounds 'desc=Photo 3')
 echo "$bounds"
-[[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
-(( BASH_REMATCH[3] - BASH_REMATCH[1] == BASH_REMATCH[4] - BASH_REMATCH[2] ))
+IFS=, read -r x1 y1 x2 y2 <<< "$bounds"
+test "$((x2 - x1))" = "$((y2 - y1))"
 
 step "Close viewer" "Close photos returns to the second photo on the yacht page."
 maestro.sh flow close-viewer <<EOF

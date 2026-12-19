@@ -1,4 +1,5 @@
 # Page back through a long chat history and use the scroll-to-latest arrow and the New messages button.
+# deadline: 330
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts
 # covers: /messages/[id]
@@ -25,7 +26,7 @@ account.sh create "$client" user Verify Client > /dev/null
 account.sh create "$owner" business Verify Owner > /dev/null
 conversation=$(conversation.sh create "$client" "$owner")
 conversation.sh messages "$conversation" "$owner" 21 "History"
-top() { ui.sh wait "$1" | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2; }
+top() { ui.sh bounds "$1" | cut -d, -f2; }
 older_pages() { fault.sh log | grep -c "GET /api/conversations/$conversation/messages?cursor=" || true; }
 
 step "Open at the bottom" "Log in and open the conversation; the newest messages show at the bottom, older ones are not loaded, and there is no arrow and no Booking button."
@@ -136,7 +137,6 @@ maestro.sh flow use-the-arrow <<EOF
 EOF
 
 step "Load older pages" "Scroll to the top; the two older pages load in order, and no further page is asked for."
-for _ in 1 2 3; do adb shell input swipe 540 300 540 1500 100; done
 maestro.sh flow load-older-pages <<EOF
 - runFlow:
     when:
@@ -144,6 +144,18 @@ maestro.sh flow load-older-pages <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
 - scrollUntilVisible:
     element:
       text: 'History 1'
@@ -153,12 +165,10 @@ maestro.sh flow load-older-pages <<EOF
     visible:
       text: 'History 2'
     timeout: 20000
+- takeScreenshot: top
 EOF
 test "$(top 'text=History 1')" -lt "$(top 'text=History 2')"
 test "$(older_pages)" = 2
-maestro.sh flow load-older-pages-2 <<EOF
-- takeScreenshot: top
-EOF
 mv "$VERIFY_DIR/top.png" "$EVIDENCE/top.png"
 
 step "New message above" "While at the top, the owner sends a message; New messages shows in place of the arrow and the oldest messages stay where they were."
@@ -169,18 +179,14 @@ maestro.sh flow new-message-above <<EOF
     visible:
       text: 'New messages'
     timeout: 20000
-EOF
-test "$(top 'text=History 2')" = "$before"
-maestro.sh flow new-message-above-2 <<EOF
 - extendedWaitUntil:
     notVisible:
       text: 'Scroll to the latest message'
     timeout: 20000
-EOF
-test "$(older_pages)" = 2
-maestro.sh flow new-message-above-3 <<EOF
 - takeScreenshot: new-messages
 EOF
+test "$(top 'text=History 2')" = "$before"
+test "$(older_pages)" = 2
 mv "$VERIFY_DIR/new-messages.png" "$EVIDENCE/new-messages.png"
 
 step "Use the indicator" "Tap New messages; the chat shows the new message at the bottom and the button hides."
@@ -237,19 +243,19 @@ maestro.sh flow scroll-back-by-hand-2 <<EOF
       text: 'New messages'
     timeout: 20000
 - swipe:
-    start: '50%,80%'
+    start: '50%,70%'
     end: '50%,15%'
     duration: 100
 - swipe:
-    start: '50%,80%'
+    start: '50%,70%'
     end: '50%,15%'
     duration: 100
 - swipe:
-    start: '50%,80%'
+    start: '50%,70%'
     end: '50%,15%'
     duration: 100
 - swipe:
-    start: '50%,80%'
+    start: '50%,70%'
     end: '50%,15%'
     duration: 100
 - extendedWaitUntil:

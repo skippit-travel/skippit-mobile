@@ -12,7 +12,6 @@ admin=$s-admin@example.com
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
 connection=$(db.sh "select id from skp_provider_connection where provider = 'NAUSYS' and account = 'default' order by id limit 1")
 sync() { api.sh --as "$admin" POST "/api/admin/yacht-connections/$connection/imports" '{"mode":"SYNC","manager":"SKIPPIT"}' > /dev/null; }
-place_label='text=Alimos Marina, Athens'
 
 cleanup() {
   nausys-stub.sh post reset > /dev/null || true
@@ -126,21 +125,25 @@ maestro.sh flow push-opens-the-trip <<EOF
     visible:
       text: 'Approved'
     timeout: 20000
-EOF
-ui.sh scroll "$place_label" > /dev/null
-maestro.sh flow push-opens-the-trip-2 <<EOF
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: pushed-trip-after-sync
 EOF
 mv "$VERIFY_DIR/pushed-trip-after-sync.png" "$EVIDENCE/pushed-trip-after-sync.png"
 app.sh open "trips/$other"
-maestro.sh flow push-opens-the-trip-3 <<EOF
+maestro.sh flow push-opens-the-trip-2 <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Booking #$other'
     timeout: 20000
-EOF
-ui.sh scroll "$place_label" > /dev/null
-maestro.sh flow push-opens-the-trip-4 <<EOF
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: other-trip-after-sync
 EOF
 mv "$VERIFY_DIR/other-trip-after-sync.png" "$EVIDENCE/other-trip-after-sync.png"
@@ -160,9 +163,11 @@ maestro.sh flow booking-in-the-chat <<EOF
     visible:
       text: 'View booking'
     timeout: 20000
-EOF
-ui.sh scroll "$place_label" > /dev/null
-maestro.sh flow booking-in-the-chat-2 <<EOF
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: chat-booking-after-sync
 EOF
 mv "$VERIFY_DIR/chat-booking-after-sync.png" "$EVIDENCE/chat-booking-after-sync.png"

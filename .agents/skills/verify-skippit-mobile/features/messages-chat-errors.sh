@@ -1,4 +1,5 @@
 # A conversation signed out, unknown or another's, and when its loads fail: the conversation, the newest messages and an older page.
+# deadline: 270
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts src/components/general/request-failed.tsx
 # covers: /messages/[id]
@@ -13,7 +14,7 @@ s=verify-messages-chat-errors
 client=$s-client@example.com
 owner=$s-owner@example.com
 other=$s-other@example.com
-failed='text=Something went wrong. Please try again.'
+failed='Something went wrong\. Please try again\.'
 
 cleanup() {
   fault.sh stop
@@ -75,9 +76,14 @@ maestro.sh flow signed-out-link-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Log in'
-EOF
-ui.sh wait "$failed" 'text=Try again' > /dev/null
-maestro.sh flow signed-out-link-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
 - takeScreenshot: conversation-failed
 - runFlow:
     when:
@@ -124,8 +130,19 @@ step "History fails" "Reopen the app and the conversation while its messages fai
 app.sh restart
 fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500
 app.sh open "messages/$conversation"
-ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' > /dev/null
 maestro.sh flow history-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
 - runFlow:
     when:
       visible:
@@ -155,9 +172,12 @@ maestro.sh flow history-fails <<EOF
     visible:
       text: 'Earlier 15'
     timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$failed'
+    timeout: 20000
 EOF
 mv "$VERIFY_DIR/history-failed.png" "$EVIDENCE/history-failed.png"
-ui.sh gone "$failed" > /dev/null
 test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Too early'")" = 0
 
 step "Older page fails" "Scroll to the top while the older page fails once; the failure shows at the top and stays after the chat reconnects, and Try again shows the oldest message."
@@ -171,19 +191,38 @@ maestro.sh flow older-page-fails <<EOF
       - hideKeyboard
 - scrollUntilVisible:
     element:
-      text: 'Try again'
+      text: '$failed'
     direction: UP
     timeout: 20000
-EOF
-ui.sh wait "$failed" 'text=Earlier 6' > /dev/null
-maestro.sh flow older-page-fails-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier 6'
+    timeout: 20000
 - takeScreenshot: older-failed
 EOF
 mv "$VERIFY_DIR/older-failed.png" "$EVIDENCE/older-failed.png"
 fault.sh start
 fault.sh cut
 wait_for 10 reloaded
-ui.sh wait "$failed" 'text=Try again' > /dev/null
+maestro.sh flow older-page-fails-2 <<EOF
+- scrollUntilVisible:
+    element:
+      text: '$failed'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$failed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+EOF
 test "$(fault.sh log | grep -c 'messages?cursor=')" = 0
 maestro.sh flow older-page-fails-3 <<EOF
 - runFlow:
@@ -199,5 +238,8 @@ maestro.sh flow older-page-fails-3 <<EOF
       text: 'Earlier 1'
     direction: UP
     timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$failed'
+    timeout: 20000
 EOF
-ui.sh gone "$failed" > /dev/null

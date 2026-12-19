@@ -2,6 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/name.tsx src/components/settings/settings-screen.tsx
 # covers: /settings/name
+# deadline: 250
 # expects: the form shows the account's current name (name.tsx: NameForm) -> Refuse bad names
 # expects: an empty name and a name of one letter or of spaces are refused (name.tsx: validate) -> Refuse bad names
 # expects: a backend failure shows Your change could not be saved and keeps the form (name.tsx: NameForm) -> Show failure
