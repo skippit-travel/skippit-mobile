@@ -7,30 +7,122 @@
 # expects: Continue to Skippit closes the flow on Profile with the new account (registered.tsx: RegisteredScreen) -> Continue
 
 user=verify-auth-register-user-${EPOCHSECONDS: -5}@example.com
-terms='desc=I accept the terms and conditions'
 
 step "Register" "Register a new email; Check your email names it, the account is pending with role.user, the verify email is sent and a refresh token is stored."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Sign up'
-ui.sh wait 'text=Create your account' > /dev/null
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=First name' Verify
-ui.sh type 'desc=Last name' Guest
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh type 'desc=Repeat password' "$PASSWORD"
-ui.sh scroll "$terms" > /dev/null
-ui.sh tap "$terms"
-ui.sh scroll 'desc=Create account' > /dev/null
-ui.sh tap 'desc=Create account'
-ui.sh wait 'text=Check your email' "text=We sent a confirmation link to $user. Open it to verify your email." > /dev/null
-ui.sh shot "$EVIDENCE/registered.png"
+maestro.sh flow register <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Sign up'
+- extendedWaitUntil:
+    visible:
+      text: 'Create your account'
+    timeout: 20000
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'First name'
+- eraseText: 50
+- inputText: 'Verify'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Last name'
+- eraseText: 50
+- inputText: 'Guest'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Repeat password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- scrollUntilVisible:
+    element:
+      text: 'I accept the terms and conditions'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'I accept the terms and conditions'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Create account'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Create account'
+- extendedWaitUntil:
+    visible:
+      text: 'Check your email'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'We sent a confirmation link to $user\\. Open it to verify your email\\.'
+    timeout: 20000
+- takeScreenshot: registered
+EOF
+mv "$VERIFY_DIR/registered.png" "$EVIDENCE/registered.png"
 test "$(db.sh "select status from skp_user where email = '$user'")" = PENDING
 test "$(db.sh "select string_agg(role_fk::text, ',') from skp_user_role_assoc a join skp_user u on u.id = a.user_fk where u.email = '$user'")" = 3
 mail.sh link "$user" /auth/verify/ | tee "$EVIDENCE/verify-link.txt" | grep -q '/auth/verify/'
 test "$(db.sh "select count(*) from skp_refresh_token t join skp_user u on u.id = t.user_fk where u.email = '$user'")" = 1
 
 step "Continue" "Choose Continue to Skippit; the flow closes on Profile, which shows Verify Guest and the email."
-ui.sh tap 'desc=Continue to Skippit'
-ui.sh wait 'text=Verify Guest' "text=$user" > /dev/null
-ui.sh shot "$EVIDENCE/profile.png"
+maestro.sh flow continue <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue to Skippit'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Guest'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$user'
+    timeout: 20000
+- takeScreenshot: profile
+EOF
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"

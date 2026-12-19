@@ -6,6 +6,7 @@
 # expects: when the company fails to load, Try again opens it (companies/[id].tsx: CompanyScreen) -> Change the company
 # expects: a change or a deletion that fails says so and changes nothing (company-editor.tsx: onSave, settings-list.tsx: onDelete) -> Change the company, Delete the company
 # expects: deleting a company asks first and keeps the others (settings-list.tsx: onDelete) -> Delete the company
+# deadline: 270
 
 owner=verify-company-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Company > /dev/null
@@ -19,46 +20,179 @@ id=$(add 'Aegean Sailing Ltd' | jq -er .id)
 
 step "Change the company" "Log in and open a company while the backend fails and choose Try again; it shows its details. Change its name and save, first while the backend fails; the list shows the new name and the rest is kept."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Dashboard' > /dev/null
+maestro.sh flow change-the-company <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+EOF
 app.sh open business/companies
 fault.sh start GET "/api/companies/$id" 500
-ui.sh tap 'desc=Aegean Sailing Ltd'
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Aegean Sailing Ltd' 'desc=Registered name' > /dev/null
+maestro.sh flow change-the-company-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Aegean Sailing Ltd'
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Aegean Sailing Ltd'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Registered name'
+    timeout: 20000
+EOF
 test "$(ui.sh text 'desc=Brand name')" = 'Aegean Sailing'
-ui.sh shot "$EVIDENCE/stored.png"
-ui.sh type 'desc=Registered name' 'Ionian Sailing Ltd'
-ui.sh scroll 'desc=Save' 12 > /dev/null
+maestro.sh flow change-the-company-3 <<EOF
+- takeScreenshot: stored
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Registered name'
+- eraseText: 50
+- inputText: 'Ionian Sailing Ltd'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/stored.png" "$EVIDENCE/stored.png"
 fault.sh start PUT /api/companies 500
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=The company could not be saved. Check the details and try again.' > /dev/null
-ui.sh shot "$EVIDENCE/not-saved.png"
-ui.sh scroll 'desc=Save' > /dev/null
-ui.sh tap 'desc=Save'
-ui.sh wait 'desc=Ionian Sailing Ltd' > /dev/null
+maestro.sh flow change-the-company-4 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'The company could not be saved\\. Check the details and try again\\.'
+    timeout: 20000
+- takeScreenshot: not-saved
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Ionian Sailing Ltd'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/not-saved.png" "$EVIDENCE/not-saved.png"
 companies | jq -e --argjson id "$id" 'length == 1 and (.[0] | .id == $id and .registeredName == "Ionian Sailing Ltd" and .vatNumber == "123456789" and .country.name == "Greece")' > /dev/null
 
 step "Delete the company" "With a second company, delete the first: choose Cancel, then delete it, first while the backend fails; the second one stays."
 add 'Second Company' > /dev/null
 app.sh restart
 app.sh open business/companies
-ui.sh tap 'desc=Delete Ionian Sailing Ltd'
-ui.sh wait 'text=Delete Ionian Sailing Ltd' > /dev/null
-ui.sh shot "$EVIDENCE/confirm-delete.png"
-ui.sh tap 'text=CANCEL'
+maestro.sh flow delete-the-company <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete Ionian Sailing Ltd'
+- extendedWaitUntil:
+    visible:
+      text: 'Delete Ionian Sailing Ltd'
+    timeout: 20000
+- takeScreenshot: confirm-delete
+- tapOn:
+    text: 'CANCEL'
+EOF
+mv "$VERIFY_DIR/confirm-delete.png" "$EVIDENCE/confirm-delete.png"
 fault.sh start DELETE "/api/companies/$id" 500
-ui.sh tap 'desc=Delete Ionian Sailing Ltd'
-ui.sh tap 'text=DELETE'
-ui.sh wait 'text=Something went wrong. Please try again.' 'desc=Ionian Sailing Ltd' > /dev/null
-ui.sh shot "$EVIDENCE/not-deleted.png"
-ui.sh tap 'desc=Delete Ionian Sailing Ltd'
-ui.sh tap 'text=DELETE'
-ui.sh gone 'desc=Ionian Sailing Ltd' > /dev/null
-ui.sh wait 'desc=Second Company' > /dev/null
-ui.sh shot "$EVIDENCE/deleted.png"
+maestro.sh flow delete-the-company-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Delete Ionian Sailing Ltd'
+- tapOn:
+    text: 'DELETE'
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Ionian Sailing Ltd'
+    timeout: 20000
+- takeScreenshot: not-deleted
+- tapOn:
+    text: 'Delete Ionian Sailing Ltd'
+- tapOn:
+    text: 'DELETE'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Ionian Sailing Ltd'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Second Company'
+    timeout: 20000
+- takeScreenshot: deleted
+EOF
+mv "$VERIFY_DIR/not-deleted.png" "$EVIDENCE/not-deleted.png"
+mv "$VERIFY_DIR/deleted.png" "$EVIDENCE/deleted.png"
 test "$(companies | jq -r '[.[] | select(.status == "ACTIVE") | .registeredName] | join(",")')" = 'Second Company'

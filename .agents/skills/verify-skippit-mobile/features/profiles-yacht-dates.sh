@@ -1,5 +1,6 @@
 # A yacht's profile without coordinates or dates, a failed price for new dates, and the way to booking.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/hooks/use-yacht-trip.ts src/app/book/[product]/[id].tsx
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: a departure without coordinates shows its name in the departure section (yacht-profile.tsx: YachtProfile) -> Add dates
@@ -26,54 +27,190 @@ api.sh GET "/api/product/yachts/$id" | tee "$EVIDENCE/yacht.json" | jq -e '.depa
 step "Price check fails" "Open the yacht with dates, then pick other dates while their price fails once; Something went wrong shows, Request to book stays disabled, and Try again shows the price."
 app.sh reset
 app.sh open "yachts/$id?from=$from&to=$to"
-ui.sh wait "text=$(range "$from" "$to")" > /dev/null
 fault.sh start GET "/api/product/yachts/$id?from=$(date -d '+50 days' +%F)" 500
-ui.sh scroll 'desc=Check-in' > /dev/null
-ui.sh tap 'desc=Check-in'
-ui.sh wait 'text=Choose your dates' > /dev/null
+maestro.sh flow price-check-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$(range "$from" "$to")'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Check-in'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Check-in'
+- extendedWaitUntil:
+    visible:
+      text: 'Choose your dates'
+    timeout: 20000
+EOF
 dates.sh "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)"
-ui.sh tap 'desc=Done'
-ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
-test "$(ui.sh enabled 'desc=Request to book')" = false
-ui.sh shot "$EVIDENCE/check-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait "text=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")" > /dev/null
+failed_range=$(range "$(date -d '+50 days' +%F)" "$(date -d '+52 days' +%F)")
+maestro.sh flow price-check-fails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Done'
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+      enabled: false
+    timeout: 20000
+- takeScreenshot: check-failed
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: '$failed_range'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/check-failed.png" "$EVIDENCE/check-failed.png"
 fault.sh stop
 
 step "Add dates" "Open the yacht, whose Olympic Marina has no coordinates, from a link whose return is before its arrival and whose guests are abc, then from one whose arrival is a day that does not exist; the details are asked without them, the departure section shows its name, and the bar offers Add dates, which opens the calendar."
 fault.sh start
 app.sh open "yachts/$id?from=$to&to=$from&guests=abc"
-ui.sh wait 'desc=Add dates' > /dev/null
+maestro.sh flow add-dates <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Add dates'
+    timeout: 20000
+EOF
 fault.sh log | tee "$EVIDENCE/bad-link.log" | grep -q "GET /api/product/yachts/$id -> 200"
 test "$(grep -c "GET /api/product/yachts/$id?" "$EVIDENCE/bad-link.log" || true)" = 0
 fault.sh start
 app.sh open "yachts/$id?from=2027-02-31&to=2027-03-02"
-ui.sh wait 'desc=Add dates' > /dev/null
+maestro.sh flow add-dates-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Add dates'
+    timeout: 20000
+EOF
 fault.sh log > "$EVIDENCE/no-such-day.log"
 test "$(grep -c "2027-02-31" "$EVIDENCE/no-such-day.log" || true)" = 0
-ui.sh scroll 'text=Olympic Marina, Lavrio, Attica, Greece' 8 up > /dev/null
-ui.sh scroll 'text=Departure & return' > /dev/null
-ui.sh wait 'text=Olympic Marina' > /dev/null
-test "$(ui.sh enabled 'desc=Add dates')" = true
-ui.sh tap 'desc=Add dates'
-ui.sh wait 'text=Choose your dates' > /dev/null
-ui.sh tap 'desc=Close'
+maestro.sh flow add-dates-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Olympic Marina, Lavrio, Attica, Greece'
+    direction: UP
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Departure & return'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Add dates'
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: 'Add dates'
+- extendedWaitUntil:
+    visible:
+      text: 'Choose your dates'
+    timeout: 20000
+- tapOn:
+    text: 'Close'
+EOF
 
 step "Request to book" "Open the yacht with dates and two guests and tap Request to book; the booking step asks to log in."
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
-ui.sh wait "text=$(range "$from" "$to")" > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' 'desc=Log in' > /dev/null
-ui.sh shot "$EVIDENCE/book.png"
+maestro.sh flow request-to-book <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$(range "$from" "$to")'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to send your booking request\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in'
+    timeout: 20000
+- takeScreenshot: book
+EOF
+mv "$VERIFY_DIR/book.png" "$EVIDENCE/book.png"
 
 step "Two departures" "Open the Nausys stub yacht that sails from Alimos Marina and Kos Marina without dates; Departure lists both marinas, and picking Kos Marina shows it."
 drift=$(api.sh GET "/api/search/yachts?size=100" | jq -er 'first(.content[] | select(.name == "Stub Drift")) | .id')
 app.sh open "yachts/$drift"
-ui.sh wait 'text=Stub Drift' > /dev/null
-ui.sh scroll 'text=Departure' > /dev/null
-ui.sh tap 'text=Departure'
-ui.sh wait 'text=Alimos Marina' 'text=Kos Marina' > /dev/null
-ui.sh shot "$EVIDENCE/two-departures.png"
-ui.sh tap 'text=Kos Marina'
-ui.sh wait 'text=Kos Marina, Kos' > /dev/null
-ui.sh shot "$EVIDENCE/kos-chosen.png"
+maestro.sh flow two-departures <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Stub Drift'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Departure'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Departure'
+- extendedWaitUntil:
+    visible:
+      text: 'Alimos Marina'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Kos Marina'
+    timeout: 20000
+- takeScreenshot: two-departures
+- tapOn:
+    text: 'Kos Marina'
+- extendedWaitUntil:
+    visible:
+      text: 'Kos Marina, Kos'
+    timeout: 20000
+- takeScreenshot: kos-chosen
+EOF
+mv "$VERIFY_DIR/two-departures.png" "$EVIDENCE/two-departures.png"
+mv "$VERIFY_DIR/kos-chosen.png" "$EVIDENCE/kos-chosen.png"

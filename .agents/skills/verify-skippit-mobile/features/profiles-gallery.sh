@@ -1,4 +1,5 @@
 # Look through a profile's photos: swipe the gallery, open the full-screen viewer, swipe it, Show all, and close it.
+# deadline: 300
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/components/product/gallery.tsx
 # covers: /yachts/[id]
@@ -24,14 +25,18 @@ wait_for_photo() {
 }
 
 short_drag() {
-  local bounds x y distance
-  bounds=$(ui.sh wait "desc=$1")
-  [[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
-  x=$(( (BASH_REMATCH[1] + BASH_REMATCH[3]) / 2 ))
-  y=$(( (BASH_REMATCH[2] + BASH_REMATCH[4]) / 2 ))
-  distance=$(( (BASH_REMATCH[3] - BASH_REMATCH[1]) / 7 ))
+  local x1 y1 x2 y2 x y distance
+  IFS=, read -r x1 y1 x2 y2 <<< "$(ui.sh bounds "desc=$1")"
+  x=$(( (x1 + x2) / 2 ))
+  y=$(( (y1 + y2) / 2 ))
+  distance=$(( (x2 - x1) / 7 ))
   adb shell input swipe "$x" "$y" "$((x - distance))" "$y" 900
-  ui.sh wait "text=$2 of 4" > /dev/null
+  maestro.sh flow step <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$2 of 4'
+    timeout: 20000
+EOF
   if grep -F "GET $(photo_path "$(($2 + 2))") " "$requests"; then
     echo "Short drag loaded a photo beyond the next one"
     return 1
@@ -59,47 +64,198 @@ adb reverse "tcp:$STORAGE_PORT" "tcp:$port" > /dev/null
 step "Short drag" "Drag partway toward photo 2 and release on photo 1 without loading photo 3."
 app.sh reset
 app.sh open "yachts/$id"
-ui.sh wait "text=$g" 'desc=Open photo 1' 'text=1 of 4' 'desc=Show all 4 photos' > /dev/null
-ui.sh shot "$EVIDENCE/gallery-first.png"
+maestro.sh flow short-drag <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$g'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 1'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '1 of 4'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Show all 4 photos'
+    timeout: 20000
+- takeScreenshot: gallery-first
+EOF
+mv "$VERIFY_DIR/gallery-first.png" "$EVIDENCE/gallery-first.png"
 wait_for_photo 2
 short_drag 'Open photo 1' 1
 
 step "Swipe photos" "Swipe left to photo 2 and wait for photo 3 to load."
-ui.sh swipe 'desc=Open photo 1' left
-ui.sh wait 'text=2 of 4' 'desc=Open photo 2' > /dev/null
+maestro.sh flow swipe-photos <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 1'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'Open photo 1'
+    direction: LEFT
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      text: '2 of 4'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 2'
+    timeout: 20000
+EOF
 wait_for_photo 3
-ui.sh shot "$EVIDENCE/gallery-second.png"
+maestro.sh flow swipe-photos-2 <<EOF
+- takeScreenshot: gallery-second
+EOF
+mv "$VERIFY_DIR/gallery-second.png" "$EVIDENCE/gallery-second.png"
 
 step "Open viewer" "Tap the second photo; the viewer opens on Photo 2 and swipes to 3 of 4."
-ui.sh tap 'desc=Open photo 2'
-ui.sh wait 'desc=Photo 2' 'text=2 of 4' 'desc=Close photos' > /dev/null
+maestro.sh flow open-viewer <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Open photo 2'
+- extendedWaitUntil:
+    visible:
+      text: 'Photo 2'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2 of 4'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Close photos'
+    timeout: 20000
+EOF
 short_drag 'Photo 2' 2
-ui.sh swipe 'desc=Photo 2' left
-ui.sh wait 'desc=Photo 3' 'text=3 of 4' > /dev/null
+maestro.sh flow open-viewer-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: 'Photo 2'
+    timeout: 20000
+- swipe:
+    from:
+      text: 'Photo 2'
+    direction: LEFT
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      text: 'Photo 3'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '3 of 4'
+    timeout: 20000
+EOF
 wait_for_photo 4
 
 step "Fit photo" "The square photo fills the screen width without counting the empty space above and below it."
-ui.sh shot "$EVIDENCE/viewer.png"
-bounds=$(ui.sh wait 'desc=Photo 3')
+maestro.sh flow fit-photo <<EOF
+- takeScreenshot: viewer
+EOF
+mv "$VERIFY_DIR/viewer.png" "$EVIDENCE/viewer.png"
+bounds=$(ui.sh bounds 'desc=Photo 3')
 echo "$bounds"
-[[ $bounds =~ bounds=\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
-(( BASH_REMATCH[3] - BASH_REMATCH[1] == BASH_REMATCH[4] - BASH_REMATCH[2] ))
+IFS=, read -r x1 y1 x2 y2 <<< "$bounds"
+test "$((x2 - x1))" = "$((y2 - y1))"
 
 step "Close viewer" "Close photos returns to the second photo on the yacht page."
-ui.sh tap 'desc=Close photos'
-ui.sh gone 'desc=Close photos' > /dev/null
-ui.sh wait 'text=2 of 4' > /dev/null
+maestro.sh flow close-viewer <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Close photos'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Close photos'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2 of 4'
+    timeout: 20000
+EOF
 
 step "Show all" "Tap Show all 4 photos; the viewer opens on 1 of 4, and the back button closes it."
-ui.sh tap 'desc=Show all 4 photos'
-ui.sh wait 'desc=Photo 1' 'text=1 of 4' 'desc=Close photos' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh gone 'desc=Close photos' > /dev/null
-ui.sh wait "text=$g" 'text=2 of 4' > /dev/null
+maestro.sh flow show-all <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show all 4 photos'
+- extendedWaitUntil:
+    visible:
+      text: 'Photo 1'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '1 of 4'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Close photos'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    notVisible:
+      text: 'Close photos'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$g'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2 of 4'
+    timeout: 20000
+EOF
 
 step "Single photo" "Open a yacht with one photo; it shows the photo with no counter and no Show all."
 app.sh open "yachts/$id_one"
-ui.sh wait "text=$one" 'desc=Open photo 1' > /dev/null
-ui.sh gone 'text=1 of 1' > /dev/null
-ui.sh gone 'desc=Show all 1 photos' > /dev/null
-ui.sh shot "$EVIDENCE/single-photo.png"
+maestro.sh flow single-photo <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$one'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 1'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '1 of 1'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Show all 1 photos'
+    timeout: 20000
+- takeScreenshot: single-photo
+EOF
+mv "$VERIFY_DIR/single-photo.png" "$EVIDENCE/single-photo.png"

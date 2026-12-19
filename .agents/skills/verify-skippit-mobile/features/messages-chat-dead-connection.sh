@@ -1,4 +1,5 @@
 # Recover a chat whose connection died without closing, keep the older pages scrolled back to across a reconnect, and show a message the connection missed when its push arrives.
+# deadline: 240
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx src/push/notifications.ts
 # covers: /messages/[id]
@@ -31,40 +32,143 @@ newest_is() {
 
 step "Open" "Log in and open the conversation."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow open <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 wait_for 10 registered
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Earlier 17' 'desc=Write a message' > /dev/null
+maestro.sh flow open-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier 17'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 wait_for 10 logged 'GET /chat/native -> websocket opened'
 
 step "Dead connection" "While the connection silently drops what the app sends, write a message; it stays Sending, the missing echo makes the chat drop the connection and reconnect, and the message goes out once."
 fault.sh start
 fault.sh mute
-ui.sh type 'desc=Write a message' 'Lost on the way'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Lost on the way' 'text=Sending' > /dev/null
-ui.sh wait 'text=Sent' 25 > /dev/null
+maestro.sh flow dead-connection <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Lost on the way'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Lost on the way'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sending'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 25000
+EOF
 logged 'GET /chat/native -> websocket opened'
 wait_for 10 newest_is "Lost on the way|$client"
 test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Lost on the way'")" = 1
 
 step "Older pages stay" "Scroll back to the oldest message, then lose the connection while the owner writes; after the reconnect the oldest message stays, New messages shows, and no older page is loaded again."
-ui.sh scroll 'text=Earlier 1' 10 up
+maestro.sh flow older-pages-stay <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Earlier 1'
+    direction: UP
+    timeout: 20000
+EOF
 fault.sh start GET /chat/native 503
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
 chat.mjs "$owner" "$conversation" "Written while scrolled back" > /dev/null
-ui.sh wait 'desc=New messages' 'text=Earlier 1' > /dev/null
+maestro.sh flow older-pages-stay-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'New messages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Earlier 1'
+    timeout: 20000
+EOF
 logged 'GET /chat/native -> websocket opened'
 test "$(fault.sh log | grep -c 'messages?cursor=')" = 0
-ui.sh shot "$EVIDENCE/older-pages-stay.png"
-ui.sh tap 'desc=New messages'
-ui.sh wait 'text=Written while scrolled back' > /dev/null
+maestro.sh flow older-pages-stay-3 <<EOF
+- takeScreenshot: older-pages-stay
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'New messages'
+- extendedWaitUntil:
+    visible:
+      text: 'Written while scrolled back'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/older-pages-stay.png" "$EVIDENCE/older-pages-stay.png"
 
 step "Push for the open chat" "While the connection silently drops what the backend sends, the owner writes; delivering the backend's push shows no notification, and the chat shows the message and marks it read."
 fault.sh start
@@ -73,7 +177,15 @@ push.sh reset
 chat.mjs "$owner" "$conversation" "Heard through the push" > /dev/null
 wait_for 10 pushed "Heard through the push"
 push.sh deliver "$PUSH_TOKEN" > /dev/null
-ui.sh wait 'text=Heard through the push' > /dev/null
+maestro.sh flow push-for-the-open-chat <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Heard through the push'
+    timeout: 20000
+EOF
 wait_for 10 read_in_chat 'Heard through the push'
 test "$(adb shell dumpsys notification --noredact | grep -cF 'Heard through the push')" = 0
-ui.sh shot "$EVIDENCE/push-for-open-chat.png"
+maestro.sh flow push-for-the-open-chat-2 <<EOF
+- takeScreenshot: push-for-open-chat
+EOF
+mv "$VERIFY_DIR/push-for-open-chat.png" "$EVIDENCE/push-for-open-chat.png"

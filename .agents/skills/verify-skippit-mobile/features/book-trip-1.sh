@@ -1,5 +1,6 @@
 # Book a yacht with a skipper from its marina as one trip: choose the skipper and send one request for both.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx src/hooks/use-search-results.ts
 # covers: /book/[product]/[id], /payments/bank
 # expects: booking a yacht lists the skippers free on the dates at its departure, with No skipper chosen first (skipper-picker.tsx: SkipperPicker) -> Choose a skipper
@@ -16,7 +17,16 @@ from=2027-07-10
 to=2027-07-13
 export LC_ALL=C
 money() { python3 -I -c 'import sys; print(f"€{int(sys.argv[1]) / 100:,.2f}")' "$1"; }
-row_texts() { ui.sh dump "$EVIDENCE/$1.xml" > /dev/null; python3 -I -c 'import sys, xml.etree.ElementTree as E; [print(t.get("text")) for n in E.parse(sys.argv[1]).iter("node") if n.get("content-desc") == sys.argv[2] for t in n.iter("node") if t.get("text")]' "$EVIDENCE/$1.xml" "$2"; }
+row_texts() { LC_ALL=C.UTF-8 ui.sh dump "$EVIDENCE/$1.json" > /dev/null; python3 -I -X utf8 -c 'import json, sys
+def walk(n):
+    yield n
+    for c in n.get("children", []):
+        yield from walk(c)
+for n in walk(json.load(open(sys.argv[1]))):
+    if n.get("attributes", {}).get("accessibilityText") == sys.argv[2]:
+        for t in walk(n):
+            if t.get("attributes", {}).get("text"):
+                print(t["attributes"]["text"])' "$EVIDENCE/$1.json" "$2"; }
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
 
 cleanup() {
@@ -38,37 +48,171 @@ link="book/yachts/$yacht?from=$from&to=$to&guests=4&departure=${marina/:/%3A}"
 
 step "Choose a skipper" "Log in and open the yacht's booking step; the skipper free at Olympic Marina is listed after No skipper. Their first two trip quotes get no answer (a 503): the skipper stays chosen with Request to book off and the page says the request failed; Try again fetches the quote and the page adds their price and the trip total of both."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow choose-a-skipper <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "$link"
-ui.sh wait 'text=Trip total' "text=$(money "$yacht_total")" > /dev/null
-ui.sh scroll 'text=Add a skipper' > /dev/null
-ui.sh scroll "desc=$skipper_name" > /dev/null
-ui.sh wait 'text=These skippers sail from Olympic Marina and are free on your dates.' 'desc=No skipper' > /dev/null
-test "$(ui.sh checked 'desc=No skipper')" = true
+maestro.sh flow choose-a-skipper-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$yacht_total")'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Add a skipper'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$skipper_name'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'These skippers sail from Olympic Marina and are free on your dates\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'No skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'No skipper'
+      checked: true
+    timeout: 20000
+EOF
 fault.sh start GET /api/bookings/overview 503 GET /api/bookings/overview 503
-ui.sh tap "desc=$skipper_name"
-test "$(ui.sh checked "desc=$skipper_name")" = true
-test "$(ui.sh enabled 'desc=Request to book')" = false
-ui.sh wait 'text=Something went wrong. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/quote-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh wait 'text=Trip total' > /dev/null
-ui.sh wait "text=$(money $((yacht_total + skipper_total)))" 30 > /dev/null
+maestro.sh flow choose-a-skipper-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$skipper_name'
+- extendedWaitUntil:
+    visible:
+      text: '$skipper_name'
+      checked: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+      enabled: false
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: quote-failed
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: 'Trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money $((yacht_total + skipper_total)))'
+    timeout: 30000
+EOF
+mv "$VERIFY_DIR/quote-failed.png" "$EVIDENCE/quote-failed.png"
 fault.sh log | tee "$EVIDENCE/quote-retry.log" | grep -q 'GET /api/bookings/overview.*skipper=.* -> 503'
-ui.sh scroll "desc=$skipper_name" > /dev/null
-test "$(ui.sh checked "desc=$skipper_name")" = true
-ui.sh scroll "text=Meet $skipper_name →" > /dev/null
-ui.sh shot "$EVIDENCE/trip-total.png"
-ui.sh tap "text=Meet $skipper_name →"
-ui.sh wait "text=$skipper_name" 'text=New member' > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Trip total' "text=$(money $((yacht_total + skipper_total)))" > /dev/null
-ui.sh scroll 'text=Your trip is confirmed once the charter company and the skipper both accept, within 24 hours.' > /dev/null
+maestro.sh flow choose-a-skipper-4 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$skipper_name'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$skipper_name'
+      checked: true
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Meet $skipper_name →'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: trip-total
+- tapOn:
+    text: 'Meet $skipper_name →'
+- extendedWaitUntil:
+    visible:
+      text: '$skipper_name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'New member'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Trip total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money $((yacht_total + skipper_total)))'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Your trip is confirmed once the charter company and the skipper both accept, within 24 hours\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/trip-total.png" "$EVIDENCE/trip-total.png"
 
 step "Price changes" "The skipper raises their days by 20 €. Choosing No skipper and the skipper again fetches the trip's quote again, and the page shows the trip total going up before any request, with the skipper's new price in their row. The skipper raises them again: Request to book is refused, nothing is booked, and the page shows the next total."
 raise() { db.sh "update skp_availability_date set amount = amount + 2000 where date between '$from' and '2027-07-12' and availability_fk = (select id from skp_availability where product_fk = $skipper)" > /dev/null; }
@@ -78,26 +222,73 @@ test "$(quoted)" = "$first"
 raise
 second=$(quoted)
 test "$second" -gt "$first"
-ui.sh scroll 'desc=No skipper' 8 up > /dev/null
-ui.sh tap 'desc=No skipper'
-ui.sh tap "desc=$skipper_name"
-ui.sh wait "text=The price changed from $(money "$first") to $(money "$second"). Check the updated details and book again to accept them." 30 > /dev/null
-ui.sh shot "$EVIDENCE/price-refreshed.png"
+maestro.sh flow price-changes <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'No skipper'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'No skipper'
+- tapOn:
+    text: '$skipper_name'
+- extendedWaitUntil:
+    visible:
+      text: 'The price changed from $(money "$first") to $(money "$second")\\. Check the updated details and book again to accept them\\.'
+    timeout: 30000
+- takeScreenshot: price-refreshed
+EOF
+mv "$VERIFY_DIR/price-refreshed.png" "$EVIDENCE/price-refreshed.png"
 skipper_quoted=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$from&to=$to&guests=4&departure=$marina&skipper=$skipper" | jq -er '.skipperOffer.total')
 row_texts picker-refreshed "$skipper_name" | grep -qxF "$(money "$skipper_quoted")"
 raise
 third=$(quoted)
 fault.sh start
-ui.sh tap 'desc=Request to book'
-ui.sh wait "text=The price changed from $(money "$second") to $(money "$third"). Check the updated details and book again to accept them." 30 > /dev/null
+maestro.sh flow price-changes-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'The price changed from $(money "$second") to $(money "$third")\\. Check the updated details and book again to accept them\\.'
+    timeout: 30000
+EOF
 fault.sh log | grep -q 'POST /api/bookings/trips -> 409'
 test "$(db.sh "select count(*) from skp_booking where id in ($mine)")" = 0
-ui.sh shot "$EVIDENCE/price-changed.png"
+maestro.sh flow price-changes-3 <<EOF
+- takeScreenshot: price-changed
+EOF
+mv "$VERIFY_DIR/price-changed.png" "$EVIDENCE/price-changed.png"
 
 step "Send the trip" "Tap Request to book again; one trip request stores, at the new total, the yacht and skipper bookings for the same dates, and the yacht's payment opens first."
 fault.sh start
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Payment 1 of 2: the yacht' 30 > /dev/null
+maestro.sh flow send-the-trip <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'Payment 1 of 2: the yacht'
+    timeout: 30000
+EOF
 test "$(fault.sh log | grep -c 'POST /api/bookings/trips -> 201')" = 1
 test "$(db.sh "select sum(total) from skp_booking where id in ($mine)")" = "$third"
 test "$(fault.sh log | grep -c 'POST /api/bookings -> ' || true)" = 0
@@ -105,4 +296,7 @@ yacht_booking=$(db.sh "$mine and b.product_fk = $yacht")
 skipper_booking=$(db.sh "$mine and b.product_fk = $skipper")
 api.sh --as "$client" GET "/api/bookings/$yacht_booking" | tee "$EVIDENCE/yacht-booking.json" | jq -e --argjson k "$skipper_booking" --arg d "$marina" \
   '.companion.id == $k and .companion.endsWithThisBooking and .departure.ref == $d and .guests == 4 and (.actions | index("PAY"))' > /dev/null
-ui.sh shot "$EVIDENCE/payment-yacht.png"
+maestro.sh flow send-the-trip-2 <<EOF
+- takeScreenshot: payment-yacht
+EOF
+mv "$VERIFY_DIR/payment-yacht.png" "$EVIDENCE/payment-yacht.png"

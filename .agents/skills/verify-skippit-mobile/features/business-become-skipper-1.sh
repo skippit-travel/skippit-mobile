@@ -7,6 +7,7 @@
 # expects: when the listing cannot be created, Profile says so and the account stays a guest (use-create-listing.ts: useCreateListing) -> Show failure
 # expects: Become a skipper creates a draft listing, gives the account the business role and opens the setup (use-create-listing.ts: useCreateListing, auth-store.ts: refreshToken) -> Become a skipper
 # expects: the business side has Dashboard, Messages, Listings and Settings, and its back button returns to Profile (_layout.tsx: BusinessTabsLayout) -> Cross sides
+# deadline: 200
 
 user=verify-business-become-${EPOCHSECONDS: -5}@example.com
 account.sh create "$user" user Verify Become > /dev/null
@@ -16,44 +17,182 @@ cleanup() { fault.sh stop; }
 
 step "Keep guests out" "Log in as a guest and open a link to the business side; Profile shows, with Become a skipper and no Dashboard."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Become a skipper' > /dev/null
+maestro.sh flow keep-guests-out <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Become a skipper'
+    timeout: 20000
+EOF
 app.sh open business
-ui.sh wait 'desc=Become a skipper' 'desc=Profile' > /dev/null
-test "$(ui.sh has 'desc=Dashboard' && echo shown || echo absent)" = absent
+maestro.sh flow keep-guests-out-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Become a skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Profile'
+    timeout: 20000
+- assertNotVisible:
+    text: 'Dashboard'
+EOF
 test "$(roles)" = 3
 
 step "Show failure" "Choose Become a skipper while the backend fails; Profile says the listing could not be created."
 fault.sh start POST /api/business/listings/skippers 500
-ui.sh tap 'desc=Become a skipper'
-ui.sh wait 'text=Your listing could not be created. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
+maestro.sh flow show-failure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Become a skipper'
+- extendedWaitUntil:
+    visible:
+      text: 'Your listing could not be created\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: failed
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
 fault.sh stop
 test "$(roles)" = 3
 
 step "Become a skipper" "Choose it again; the setup opens with the account's name, and the account has the business role and a draft listing."
-ui.sh tap 'desc=Become a skipper'
-ui.sh wait 'text=Personal Details' 'desc=First name' > /dev/null
+maestro.sh flow become-a-skipper <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Become a skipper'
+- extendedWaitUntil:
+    visible:
+      text: 'Personal Details'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'First name'
+    timeout: 20000
+- takeScreenshot: setup
+EOF
 test "$(ui.sh text 'desc=First name')|$(ui.sh text 'desc=Last name')" = 'Verify|Become'
-ui.sh shot "$EVIDENCE/setup.png"
+mv "$VERIFY_DIR/setup.png" "$EVIDENCE/setup.png"
 test "$(roles)" = 2,3
 api.sh --as "$user" GET /api/business/listings/skippers | jq -e '[.content[].status] == ["DRAFT"]' > /dev/null
 
 step "Cross sides" "Go back; Profile shows Dashboard in place of Become a skipper. Open it, then Listings, which shows the draft, and leave the business side for Profile."
-ui.sh tap 'desc=Navigate up'
-ui.sh wait 'desc=Dashboard' 'desc=Personal & Security' > /dev/null
-test "$(ui.sh has 'desc=Become a skipper' && echo shown || echo absent)" = absent
-ui.sh shot "$EVIDENCE/profile.png"
-ui.sh tap 'desc=Dashboard'
-ui.sh wait 'text=Bookings' 'desc=Pending approval' 'desc=Messages' 'desc=Listings' 'desc=Settings' > /dev/null
-test "$(ui.sh selected 'desc=Dashboard')" = true
-ui.sh shot "$EVIDENCE/dashboard.png"
-ui.sh tap 'desc=Listings'
-ui.sh wait 'text=Verify Become' 'text=Draft' > /dev/null
-ui.sh shot "$EVIDENCE/listings.png"
-ui.sh tap 'desc=Leave the business side'
-ui.sh wait 'desc=Personal & Security' 'desc=Explore' > /dev/null
+maestro.sh flow cross-sides <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Navigate up'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Personal & Security'
+    timeout: 20000
+- assertNotVisible:
+    text: 'Become a skipper'
+- takeScreenshot: profile
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Dashboard'
+- extendedWaitUntil:
+    visible:
+      text: 'Bookings'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Pending approval'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Messages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Listings'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Settings'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+      selected: true
+    timeout: 20000
+- takeScreenshot: dashboard
+- tapOn:
+    text: 'Listings'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Become'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Draft'
+    timeout: 20000
+- takeScreenshot: listings
+- tapOn:
+    text: 'Leave the business side'
+- extendedWaitUntil:
+    visible:
+      text: 'Personal & Security'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Explore'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
+mv "$VERIFY_DIR/dashboard.png" "$EVIDENCE/dashboard.png"
+mv "$VERIFY_DIR/listings.png" "$EVIDENCE/listings.png"

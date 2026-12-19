@@ -1,5 +1,6 @@
 # Search yachts for a check-in and check-out date picked on Explore's calendar.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/app/(tabs)/index.tsx src/components/general/dates-sheet.tsx src/components/general/date-range-calendar.tsx src/components/search/search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
 # expects: Explore opens on Skippers with an empty Where, Check-in, Check-out, one guest and Filters (index.tsx: ExploreScreen) -> Open Explore
@@ -23,49 +24,216 @@ cleanup() { yacht.sh delete "$a" > /dev/null || true; }
 
 yacht.sh create "$a" --from "$(date -d '+35 days' +%F)" --to "$(date -d '+50 days' +%F)" > /dev/null
 
+month=$(date '+%B %Y')
+from_day=$(date -d "$from" '+%-d %b')
+
 step "Open Explore" "Open the app; Explore shows Skippers chosen, Where with its placeholder, both dates empty, one guest and Filters."
 app.sh reset
-ui.sh wait 'desc=Skippers' 'desc=Yachts' 'desc=Edit search' 'text=Anywhere' 'text=Any dates · 1 guest' 'desc=Filters' > /dev/null
-test "$(ui.sh selected 'desc=Skippers')" = true
-test "$(ui.sh selected 'desc=Yachts')" = false
-ui.sh shot "$EVIDENCE/explore.png"
-ui.sh tap 'desc=Edit search'
-ui.sh wait 'desc=Where' 'text=Add date@2' 'desc=1 guest' > /dev/null
-ui.sh tap 'desc=More guests'
-ui.sh tap 'desc=Close'
-ui.sh wait 'text=Any dates · 1 guest' > /dev/null
+maestro.sh flow open-explore <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Skippers'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Yachts'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Edit search'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Anywhere'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Any dates · 1 guest'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Filters'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Skippers'
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Yachts'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Yachts'
+      selected: true
+    timeout: 20000
+- takeScreenshot: explore
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+- extendedWaitUntil:
+    visible:
+      text: 'Where'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Add date'
+      index: 1
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '1 guest'
+    timeout: 20000
+- tapOn:
+    text: 'More guests'
+- tapOn:
+    text: 'Close'
+- extendedWaitUntil:
+    visible:
+      text: 'Any dates · 1 guest'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/explore.png" "$EVIDENCE/explore.png"
 
 step "Choose dates" "Choose Yachts, open Edit search, pick a check-in and a check-out five weeks ahead and Show results; both fields show the dates and the yacht search sends them."
-ui.sh tap 'desc=Yachts'
-ui.sh tap 'desc=Edit search'
-ui.sh wait 'text=Edit search' "text=$(date '+%B %Y')" > /dev/null
-test "$(ui.sh enabled 'desc=Previous month')" = false
+maestro.sh flow choose-dates <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Yachts'
+- tapOn:
+    text: 'Edit search'
+- extendedWaitUntil:
+    visible:
+      text: 'Edit search'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$month'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Previous month'
+      enabled: false
+    timeout: 20000
+EOF
 yesterday=$(date -d yesterday +%F)
 if [[ ${yesterday:0:7} == $(date +%Y-%m) ]]; then test "$(ui.sh enabled "desc=$(label "$yesterday")")" = false; fi
 fault.sh start
 dates.sh "$from" "$to"
-ui.sh wait "text=$(short "$from")" "text=$(short "$to")" > /dev/null
-ui.sh shot "$EVIDENCE/dates-sheet.png"
-ui.sh tap 'desc=Show results'
-ui.sh wait "text=$(date -d "$from" '+%-d %b') – $(short "$to") · 1 guest" 'desc=Edit search' > /dev/null
-ui.sh scroll "desc=$a" > /dev/null
+maestro.sh flow choose-dates-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$(short "$from")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(short "$to")'
+    timeout: 20000
+- takeScreenshot: dates-sheet
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+- extendedWaitUntil:
+    visible:
+      text: '$from_day – $(short "$to") · 1 guest'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Edit search'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$a'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/dates-sheet.png" "$EVIDENCE/dates-sheet.png"
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&from=$from&to=$to&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh shot "$EVIDENCE/dates-results.png"
+maestro.sh flow choose-dates-3 <<EOF
+- takeScreenshot: dates-results
+EOF
+mv "$VERIFY_DIR/dates-results.png" "$EVIDENCE/dates-results.png"
 
 step "Clear dates" "Reopen the dates and tap the day before the check-in, then the day before that; each becomes the check-in alone and Show results is off; Show results after Clear dates empties both dates."
 fault.sh start
 earlier=$(date -d "$from - 1 day" +%F)
 earliest=$(date -d "$from - 2 days" +%F)
-ui.sh scroll 'desc=Edit search' 8 up > /dev/null
-ui.sh tap 'desc=Edit search'
-ui.sh tap "desc=$(label "$earlier")"
-ui.sh wait "text=$(short "$earlier")" 'text=Add date' > /dev/null
-ui.sh tap "desc=$(label "$earliest")"
-ui.sh wait "text=$(short "$earliest")" 'text=Add date' > /dev/null
-test "$(ui.sh enabled 'desc=Show results')" = false
-ui.sh tap 'desc=Clear dates'
-ui.sh wait 'text=Add date@2' > /dev/null
-test "$(ui.sh enabled 'desc=Show results')" = true
-ui.sh tap 'desc=Show results'
-ui.sh wait 'desc=Edit search' 'text=Any dates · 1 guest' > /dev/null
+maestro.sh flow clear-dates <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Edit search'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: '$(label "$earlier")'
+- extendedWaitUntil:
+    visible:
+      text: '$(short "$earlier")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Add date'
+    timeout: 20000
+- tapOn:
+    text: '$(label "$earliest")'
+- extendedWaitUntil:
+    visible:
+      text: '$(short "$earliest")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Add date'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Show results'
+      enabled: false
+    timeout: 20000
+- tapOn:
+    text: 'Clear dates'
+- extendedWaitUntil:
+    visible:
+      text: 'Add date'
+      index: 1
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Show results'
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: 'Show results'
+- extendedWaitUntil:
+    visible:
+      text: 'Edit search'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Any dates · 1 guest'
+    timeout: 20000
+EOF
 wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null

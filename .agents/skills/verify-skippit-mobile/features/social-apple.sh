@@ -8,6 +8,7 @@
 # expects: an account that has a name does not get the name screen (social-login.tsx: isNameMissing) -> Log in with a name
 # expects: when the name cannot be checked, the login goes on (social-login.tsx: isNameMissing) -> Log in when the name check fails
 # expects: the native Apple button and dialog, and the name Apple sends (social-button.tsx: SocialButton, social-login.ts: signInWithApple) -> not driven: they exist on iOS only, which needs macOS or an Apple device
+# deadline: 210
 
 named=verify-social-apple-a${EPOCHSECONDS: -7}
 nameless=verify-social-apple-b${EPOCHSECONDS: -7}
@@ -17,33 +18,148 @@ cleanup() { fault.sh stop; social.sh stop; }
 
 step "Log in with a name" "Choose Apple, which gives the name Ada Apple; Profile shows it at once."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
+maestro.sh flow log-in-with-a-name <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+EOF
 social.sh apple "$(sub "$named")" '{"firstName": "Ada", "lastName": "Apple"}'
-ui.sh tap 'desc=Continue with Apple'
-ui.sh wait 'text=Ada Apple' 'desc=Log out' > /dev/null
+maestro.sh flow log-in-with-a-name-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue with Apple'
+- extendedWaitUntil:
+    visible:
+      text: 'Ada Apple'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 test "$(names "$named")" = 'Ada|Apple'
-ui.sh shot "$EVIDENCE/named.png"
+maestro.sh flow log-in-with-a-name-3 <<EOF
+- takeScreenshot: named
+EOF
+mv "$VERIFY_DIR/named.png" "$EVIDENCE/named.png"
 
 step "Add a missing name" "Log out and choose Apple as a person whose name Apple does not give; the name screen shows, and after saving Nina Newname, Profile shows it."
-ui.sh tap 'desc=Log out'
-ui.sh tap 'desc=Log in'
+maestro.sh flow add-a-missing-name <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+- tapOn:
+    text: 'Log in'
+EOF
 social.sh apple "$(sub "$nameless")"
-ui.sh tap 'desc=Continue with Apple'
-ui.sh wait 'text=Your name' 'desc=First name' > /dev/null
-ui.sh shot "$EVIDENCE/missing-name.png"
+maestro.sh flow add-a-missing-name-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue with Apple'
+- extendedWaitUntil:
+    visible:
+      text: 'Your name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'First name'
+    timeout: 20000
+- takeScreenshot: missing-name
+EOF
+mv "$VERIFY_DIR/missing-name.png" "$EVIDENCE/missing-name.png"
 test "$(names "$nameless")" = '|'
-ui.sh type 'desc=First name' Nina
-ui.sh type 'desc=Last name' Newname
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Nina Newname' 'desc=Log out' > /dev/null
+maestro.sh flow add-a-missing-name-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'First name'
+- eraseText: 50
+- inputText: 'Nina'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Last name'
+- eraseText: 50
+- inputText: 'Newname'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Nina Newname'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 test "$(names "$nameless")" = 'Nina|Newname'
-ui.sh shot "$EVIDENCE/name-added.png"
+maestro.sh flow add-a-missing-name-4 <<EOF
+- takeScreenshot: name-added
+EOF
+mv "$VERIFY_DIR/name-added.png" "$EVIDENCE/name-added.png"
 
 step "Log in when the name check fails" "Log out and choose Apple again while the account's details fail to load once; the login goes on to Profile without the name screen."
-ui.sh tap 'desc=Log out'
-ui.sh tap 'desc=Log in'
+maestro.sh flow log-in-when-the-name-check-fai <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log out'
+- tapOn:
+    text: 'Log in'
+EOF
 fault.sh start GET /api/settings/personal 500
-ui.sh tap 'desc=Continue with Apple'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow log-in-when-the-name-check-fai-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Continue with Apple'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 test "$(ui.sh has 'text=Your name' && echo shown || echo absent)" = absent

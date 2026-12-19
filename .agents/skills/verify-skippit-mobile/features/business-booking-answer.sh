@@ -7,7 +7,7 @@
 # expects: approving charges the guest's authorized card, emails the guest and takes the request off the pending list (booking-actions.tsx: BookingActions, refresh.ts: refreshBooking) -> Approve
 # expects: the request's own screen offers Approve and Reject too; Reject asks first, emails the guest and shows the request as rejected, off the list (booking-actions.tsx: BookingActions, booking-screen.tsx: BookingScreen) -> Reject
 # expects: an approved booking offers Cancel booking on its request alone, which asks first, says so when it fails, and leaves the booking cancelled with nothing more to choose (booking-actions.tsx: BookingActions, business-booking-card.tsx: BusinessBookingCard) -> Cancel the booking
-# deadline: 240
+# deadline: 300
 
 s=verify-business-answer
 owner=$s-owner@example.com
@@ -27,41 +27,145 @@ mailed() { test "$(mail.sh count "$client")" -gt "$mails"; }
 
 step "Keep it pending" "Log in and open Dashboard; both requests offer Approve and Reject. Approve the older one and choose Cancel; it stays pending."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Dashboard' > /dev/null
-ui.sh tap 'desc=Dashboard'
-ui.sh wait "text=#$paid" "text=#$unpaid" 'desc=Approve@2' 'desc=Reject@2' > /dev/null
-ui.sh shot "$EVIDENCE/requests.png"
-ui.sh tap 'desc=Approve@2'
-ui.sh wait 'text=You are about to approve this book request. Are you sure?' > /dev/null
-ui.sh shot "$EVIDENCE/confirm-approve.png"
-ui.sh tap 'text=CANCEL'
-ui.sh wait 'desc=Approve@2' > /dev/null
+maestro.sh flow keep-it-pending <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- tapOn:
+    text: 'Dashboard'
+- extendedWaitUntil:
+    visible:
+      text: '#$paid'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '#$unpaid'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+      index: 1
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Reject'
+      index: 1
+    timeout: 20000
+- takeScreenshot: requests
+- tapOn:
+    text: 'Approve'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'You are about to approve this book request\\. Are you sure\\?'
+    timeout: 20000
+- takeScreenshot: confirm-approve
+- tapOn:
+    text: 'CANCEL'
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+      index: 1
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/requests.png" "$EVIDENCE/requests.png"
+mv "$VERIFY_DIR/confirm-approve.png" "$EVIDENCE/confirm-approve.png"
 test "$(status "$paid")" = APPROVAL_PENDING
 
 step "Show failure" "Approve, then reject the request while the backend fails; the card says each could not be done, and the request stays pending."
 fault.sh start PUT /api/bookings 500 PUT /api/bookings 500
-ui.sh tap 'desc=Approve@2'
-ui.sh tap 'text=APPROVE'
-ui.sh wait 'text=The booking could not be approved. Please try again.' > /dev/null
-ui.sh tap 'desc=Reject@2'
-ui.sh wait 'text=You are about to reject this book request. If the customer has paid, they get all their money back. Are you sure?' > /dev/null
-ui.sh tap 'text=REJECT'
-ui.sh wait 'text=The booking could not be rejected. Please try again.' > /dev/null
-ui.sh shot "$EVIDENCE/failed.png"
+maestro.sh flow show-failure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Approve'
+    index: 1
+- tapOn:
+    text: 'APPROVE'
+- extendedWaitUntil:
+    visible:
+      text: 'The booking could not be approved\\. Please try again\\.'
+    timeout: 20000
+- tapOn:
+    text: 'Reject'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'You are about to reject this book request\\. If the customer has paid, they get all their money back\\. Are you sure\\?'
+    timeout: 20000
+- tapOn:
+    text: 'REJECT'
+- extendedWaitUntil:
+    visible:
+      text: 'The booking could not be rejected\\. Please try again\\.'
+    timeout: 20000
+- takeScreenshot: failed
+EOF
+mv "$VERIFY_DIR/failed.png" "$EVIDENCE/failed.png"
 test "$(status "$paid")" = APPROVAL_PENDING
 
 step "Approve" "Approve it; it leaves the list, the guest's card is charged and the guest gets an email."
 mails=$(mail.sh count "$client")
-ui.sh tap 'desc=Approve@2'
-ui.sh tap 'text=APPROVE'
-ui.sh gone "text=#$paid" > /dev/null
-ui.sh wait "text=#$unpaid" > /dev/null
-ui.sh shot "$EVIDENCE/approved.png"
+maestro.sh flow approve <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Approve'
+    index: 1
+- tapOn:
+    text: 'APPROVE'
+- extendedWaitUntil:
+    notVisible:
+      text: '#$paid'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '#$unpaid'
+    timeout: 20000
+- takeScreenshot: approved
+EOF
+mv "$VERIFY_DIR/approved.png" "$EVIDENCE/approved.png"
 test "$(db.sh "select book_status || '|' || payment_status from skp_booking where id = $paid")" = 'APPROVED|PAYMENT_CONFIRMED'
 transaction=$(db.sh "select braintree_id from skp_booking where id = $paid")
 curl -fsS "$stub/settles" | tee "$EVIDENCE/settles.json" | jq -e --arg t "$transaction" 'last == $t' > /dev/null
@@ -69,33 +173,119 @@ wait_for 10 mailed
 
 step "Reject" "Open the other request and reject it; it shows as rejected, the list has nothing left to answer, and the guest gets an email."
 mails=$(mail.sh count "$client")
-ui.sh tap "desc~= #$unpaid$"
-ui.sh wait "text=Booking #$unpaid" 'desc=Approve' 'desc=Reject' > /dev/null
-ui.sh tap 'desc=Reject'
-ui.sh tap 'text=REJECT'
-ui.sh wait 'text=Rejected' > /dev/null
-test "$(ui.sh has 'desc~=^(Approve|Reject|Cancel booking)$' && echo shown || echo absent)" = absent
-ui.sh shot "$EVIDENCE/rejected.png"
-ui.sh tap 'desc=Navigate up'
-ui.sh wait 'text=Nothing to show' > /dev/null
+maestro.sh flow reject <<EOF
+- tapOn:
+    text: '.* #$unpaid'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$unpaid'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Reject'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Reject'
+- tapOn:
+    text: 'REJECT'
+- extendedWaitUntil:
+    visible:
+      text: 'Rejected'
+    timeout: 20000
+- assertNotVisible:
+    text: 'Approve|Reject|Cancel booking'
+- takeScreenshot: rejected
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Navigate up'
+- extendedWaitUntil:
+    visible:
+      text: 'Nothing to show'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/rejected.png" "$EVIDENCE/rejected.png"
 test "$(status "$unpaid")" = REJECTED
 wait_for 10 mailed
 
 step "Cancel the booking" "Open the approved booking from Upcoming, whose card has nothing to choose. Cancel it while the backend fails, then again; it shows as cancelled, with nothing more to choose."
-ui.sh tap 'desc=Upcoming'
-ui.sh wait "text=#$paid" > /dev/null
-test "$(ui.sh has 'desc~=^(Approve|Reject|Cancel booking)$' && echo shown || echo absent)" = absent
-ui.sh tap "desc~= #$paid$"
-ui.sh wait 'text=Approved' 'text=Payment confirmed' 'desc=Cancel booking' > /dev/null
-ui.sh shot "$EVIDENCE/approved-request.png"
+maestro.sh flow cancel-the-booking <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Upcoming'
+- extendedWaitUntil:
+    visible:
+      text: '#$paid'
+    timeout: 20000
+- assertNotVisible:
+    text: 'Approve|Reject|Cancel booking'
+- tapOn:
+    text: '.* #$paid'
+- extendedWaitUntil:
+    visible:
+      text: 'Approved'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Payment confirmed'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Cancel booking'
+    timeout: 20000
+- takeScreenshot: approved-request
+EOF
+mv "$VERIFY_DIR/approved-request.png" "$EVIDENCE/approved-request.png"
 fault.sh start PUT /api/bookings 500
-ui.sh tap 'desc=Cancel booking'
-ui.sh wait 'text=You are about to cancel this booking. If the customer has paid, they get all their money back. Are you sure?' > /dev/null
-ui.sh tap 'text=CANCEL BOOKING'
-ui.sh wait 'text=The booking could not be cancelled. Please try again.' > /dev/null
-ui.sh tap 'desc=Cancel booking'
-ui.sh tap 'text=CANCEL BOOKING'
-ui.sh wait 'text=Cancelled' > /dev/null
-test "$(ui.sh has 'desc~=^(Approve|Reject|Cancel booking)$' && echo shown || echo absent)" = absent
-ui.sh shot "$EVIDENCE/cancelled.png"
+maestro.sh flow cancel-the-booking-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Cancel booking'
+- extendedWaitUntil:
+    visible:
+      text: 'You are about to cancel this booking\\. If the customer has paid, they get all their money back\\. Are you sure\\?'
+    timeout: 20000
+- tapOn:
+    text: 'CANCEL BOOKING'
+- extendedWaitUntil:
+    visible:
+      text: 'The booking could not be cancelled\\. Please try again\\.'
+    timeout: 20000
+- tapOn:
+    text: 'Cancel booking'
+- tapOn:
+    text: 'CANCEL BOOKING'
+- extendedWaitUntil:
+    visible:
+      text: 'Cancelled'
+    timeout: 20000
+- assertNotVisible:
+    text: 'Approve|Reject|Cancel booking'
+- takeScreenshot: cancelled
+EOF
+mv "$VERIFY_DIR/cancelled.png" "$EVIDENCE/cancelled.png"
 test "$(status "$paid")" = CANCELED

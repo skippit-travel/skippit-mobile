@@ -1,5 +1,6 @@
 # Filter and sort the skipper results on Explore: sort by price, a price range, boat types and languages, and Clear all.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 300
 # touches: src/components/search/filters-sheet.tsx src/utils/search.ts src/components/general/checkbox-field.tsx
 # covers: /
 # expects: Price expensive first sends sort=price:DESC and lists the dearer skipper first, with a badge counting the filter (filters-sheet.tsx: FiltersSheet, search.ts: searchQuery, activeFilterCount) -> Sort by price
@@ -32,44 +33,195 @@ ceiling=$(( (total_a + total_b) / 200 ))
 
 step "Sort by price" "Search the two skippers' dates, choose Price expensive first; the 200 a day skipper comes first and Filters shows 1."
 app.sh reset
-ui.sh tap 'desc=Edit search'
+maestro.sh flow sort-by-price <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+EOF
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Show results'
-ui.sh tap 'desc=Filters'
-ui.sh wait 'text=Sort by' 'text=Type of boat' 'text=Languages' 'text=Trip total' > /dev/null
-test "$(ui.sh checked 'desc=Default')" = true
+maestro.sh flow sort-by-price-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+- tapOn:
+    text: 'Filters'
+- extendedWaitUntil:
+    visible:
+      text: 'Sort by'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Type of boat'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Languages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Default'
+      checked: true
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Trip total'
+    direction: DOWN
+    timeout: 20000
+EOF
 fault.sh start
-ui.sh tap 'desc=Price expensive first'
-ui.sh tap 'desc=Show results'
+maestro.sh flow sort-by-price-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Price expensive first'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Price expensive first'
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "$crew=price%3ADESC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait "desc=$name_b" 'text=1' > /dev/null
-ui.sh gone "text=$name_a" > /dev/null
-ui.sh shot "$EVIDENCE/sorted.png"
+maestro.sh flow sort-by-price-4 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$name_b'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '1'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$name_a'
+    timeout: 20000
+- takeScreenshot: sorted
+EOF
+mv "$VERIFY_DIR/sorted.png" "$EVIDENCE/sorted.png"
 
 step "Price range" "Set Max (€) between the two skippers' trip totals; the search asks for that maximum in cents and only the cheaper skipper shows."
-ui.sh tap 'desc=Filters'
-ui.sh scroll 'desc=Max (€)' > /dev/null
-ui.sh type 'desc=Max (€)' "$ceiling"
-ui.sh tap 'desc=Show results'
+maestro.sh flow price-range <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Filters'
+- scrollUntilVisible:
+    element:
+      text: 'Max \\(€\\)'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Max \\(€\\)'
+- eraseText: 50
+- inputText: '$ceiling'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "$crew=price%3ADESC&from=$from&to=$to&types=SKIPPER&priceTo=$((ceiling * 100))&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait "desc=$name_a" 'text=2' > /dev/null
-ui.sh gone "desc=$name_b" > /dev/null
+maestro.sh flow price-range-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$name_a'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '$name_b'
+    timeout: 20000
+EOF
 
 step "Boat and language" "Tick Motorboat and Spanish; both reach the search and, with no skipper speaking Spanish, the list says no one is free."
-ui.sh tap 'desc=Filters'
-ui.sh tap 'desc=Motorboat'
-ui.sh scroll 'desc=Spanish' > /dev/null
-ui.sh tap 'desc=Spanish'
-test "$(ui.sh checked 'desc=Spanish')" = true
-ui.sh tap 'desc=Show results'
+maestro.sh flow boat-and-language <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Filters'
+- tapOn:
+    text: 'Motorboat'
+- scrollUntilVisible:
+    element:
+      text: 'Spanish'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Spanish'
+- extendedWaitUntil:
+    visible:
+      text: 'Spanish'
+      checked: true
+    timeout: 20000
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "$crew=price%3ADESC&from=$from&to=$to&types=SKIPPER&licenceTypes=POWERBOAT&languages=lang.spanish&priceTo=$((ceiling * 100))&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait "text=$none" 'text=4' > /dev/null
-ui.sh shot "$EVIDENCE/no-match.png"
+maestro.sh flow boat-and-language-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$none'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '4'
+    timeout: 20000
+- takeScreenshot: no-match
+EOF
+mv "$VERIFY_DIR/no-match.png" "$EVIDENCE/no-match.png"
 
 step "Clear all" "Open Filters and tap Clear all, then Show results; the default search comes back with both skippers and no badge."
-ui.sh tap 'desc=Filters'
-ui.sh tap 'desc=Clear all'
-ui.sh tap 'desc=Show results'
+maestro.sh flow clear-all <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Filters'
+- tapOn:
+    text: 'Clear all'
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "$crew=insertedAt%3AASC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait "desc=$name_a" > /dev/null
-ui.sh gone 'text=4' > /dev/null
+maestro.sh flow clear-all-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$name_a'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '4'
+    timeout: 20000
+EOF

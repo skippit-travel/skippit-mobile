@@ -12,7 +12,6 @@ admin=$s-admin@example.com
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
 connection=$(db.sh "select id from skp_provider_connection where provider = 'NAUSYS' and account = 'default' order by id limit 1")
 sync() { api.sh --as "$admin" POST "/api/admin/yacht-connections/$connection/imports" '{"mode":"SYNC","manager":"SKIPPIT"}' > /dev/null; }
-place_label='text=Alimos Marina, Athens'
 
 cleanup() {
   nausys-stub.sh post reset > /dev/null || true
@@ -50,12 +49,44 @@ departs() { api.sh --as "$client" GET "/api/bookings/$1" | jq -e --arg d "$alimo
 
 step "After the sync" "Log in; the admin accepts the Stub Breeze side of a trip from Alimos Marina and the skipper accepts theirs, which pushes the approval. Then Nausys stops returning Stub Breeze and a yachts sync withdraws its listing; both bookings still depart from Alimos Marina."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow after-the-sync <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 wait_for 10 registered
 push.sh reset
 api.sh --as "$admin" PUT "/api/bookings/$yacht_booking/approve" > /dev/null
@@ -77,18 +108,66 @@ other=$([[ $opened == "$yacht_booking" ]] && echo "$skipper_booking" || echo "$y
 body=$(jq -er .body "$EVIDENCE/push.json")
 wait_for 10 notified "$body"
 adb shell cmd statusbar expand-notifications
-ui.sh tap "text=$body"
-ui.sh wait "text=Booking #$opened" 'text=Approved' > /dev/null
-ui.sh scroll "$place_label" > /dev/null
-ui.sh shot "$EVIDENCE/pushed-trip-after-sync.png"
+maestro.sh flow push-opens-the-trip <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$body'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$opened'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approved'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: pushed-trip-after-sync
+EOF
+mv "$VERIFY_DIR/pushed-trip-after-sync.png" "$EVIDENCE/pushed-trip-after-sync.png"
 app.sh open "trips/$other"
-ui.sh wait "text=Booking #$other" > /dev/null
-ui.sh scroll "$place_label" > /dev/null
-ui.sh shot "$EVIDENCE/other-trip-after-sync.png"
+maestro.sh flow push-opens-the-trip-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$other'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: other-trip-after-sync
+EOF
+mv "$VERIFY_DIR/other-trip-after-sync.png" "$EVIDENCE/other-trip-after-sync.png"
 
 step "Booking in the chat" "Open the skipper's conversation and its Booking sheet; it names Alimos Marina."
 app.sh open "messages/$conversation"
-ui.sh tap 'desc=Booking'
-ui.sh wait 'text=View booking' > /dev/null
-ui.sh scroll "$place_label" > /dev/null
-ui.sh shot "$EVIDENCE/chat-booking-after-sync.png"
+maestro.sh flow booking-in-the-chat <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Booking'
+- extendedWaitUntil:
+    visible:
+      text: 'View booking'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Alimos Marina, Athens'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: chat-booking-after-sync
+EOF
+mv "$VERIFY_DIR/chat-booking-after-sync.png" "$EVIDENCE/chat-booking-after-sync.png"

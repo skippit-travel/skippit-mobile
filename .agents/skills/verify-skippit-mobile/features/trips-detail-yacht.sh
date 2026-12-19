@@ -31,21 +31,106 @@ percent=$(jq -er .cancellation.partialRefundPercent <<< "$trip")
 step "Yacht trip" "Open the yacht trip in July signed out and log in from it; it names the yacht a Yacht, shows the dates and four guests, then High season with its refund dates and partial refund percentage."
 app.sh reset
 app.sh open "trips/$booking"
-ui.sh wait 'text=Log in to see your trips.' > /dev/null
-ui.sh shot "$EVIDENCE/signed-out.png"
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait "text=Booking #$booking" "text=$s" 'text=Yacht' 'text=Sat, 10 Jul 2027, 17:00' 'text=Tue, 13 Jul 2027, 09:00' 'text=4' > /dev/null
-ui.sh shot "$EVIDENCE/yacht-trip.png"
-ui.sh scroll "text=No refund after $partial" > /dev/null
-ui.sh wait 'text=High season' "text=Full refund until $full" "text=$percent% refund until $partial" 'text=3 days trip' > /dev/null
-ui.sh shot "$EVIDENCE/high-season.png"
+maestro.sh flow yacht-trip <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to see your trips\\.'
+    timeout: 20000
+- takeScreenshot: signed-out
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$s'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Yacht'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sat, 10 Jul 2027, 17:00'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Tue, 13 Jul 2027, 09:00'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '4'
+    timeout: 20000
+- takeScreenshot: yacht-trip
+- scrollUntilVisible:
+    element:
+      text: 'No refund after $partial'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'High season'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Full refund until $full'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$percent% refund until $partial'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '3 days trip'
+    timeout: 20000
+- takeScreenshot: high-season
+EOF
+mv "$VERIFY_DIR/signed-out.png" "$EVIDENCE/signed-out.png"
+mv "$VERIFY_DIR/yacht-trip.png" "$EVIDENCE/yacht-trip.png"
+mv "$VERIFY_DIR/high-season.png" "$EVIDENCE/high-season.png"
 
 step "Not yours" "Open another guest's trip; We could not find this trip shows."
 app.sh restart
 app.sh open "trips/$foreign"
-ui.sh wait 'text=We could not find this trip.' > /dev/null
-ui.sh gone "text=Booking #$foreign" > /dev/null
-ui.sh shot "$EVIDENCE/not-found.png"
+maestro.sh flow not-yours <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this trip\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Booking #$foreign'
+    timeout: 20000
+- takeScreenshot: not-found
+EOF
+mv "$VERIFY_DIR/not-found.png" "$EVIDENCE/not-found.png"

@@ -1,4 +1,5 @@
 # Open Skippit's web links in the app: trips, messages, booking requests and profiles, and no other site's.
+# deadline: 270
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/+native-intent.tsx src/app/+not-found.tsx src/app/business/_layout.tsx app.config.ts src/utils/config.ts
 # covers: /trips, /trips/[id], /messages, /messages/[id], /business/messages, /business/bookings/[id], /profiles/[id]
@@ -17,7 +18,7 @@ s=verify-links-web
 owner=$s-owner@example.com
 client=$s-client@example.com
 site=http://localhost:3000
-export LC_ALL=C
+export LC_ALL=C.UTF-8
 cleanup() {
   db.sh "delete from skp_booking where user_fk in (select id from skp_user where email = '$client')" > /dev/null || true
   skipper.sh delete "$s" > /dev/null || true
@@ -30,65 +31,203 @@ conversation=$(jq -er .conversationId <<< "$created")
 from=$(date -d '+130 days' +%F)
 to=$(date -d '+132 days' +%F)
 total=$(api.sh GET "/api/availability/check/$skipper?from=$from&to=$to" | jq -er .offer.total | awk '{ printf "€%.2f", $1 / 100 }')
+dates="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
 
 fill_log_in() {
-  ui.sh type 'desc=Email' "$1"
-  ui.sh type 'desc=Password' "$PASSWORD"
-  ui.sh tap 'desc=Log in'
+  cat <<EOT
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$1'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+EOT
 }
 
 log_in() {
   app.sh reset
-  ui.sh tap 'desc=Profile'
-  ui.sh tap 'desc=Log in'
-  fill_log_in "$1"
-  ui.sh wait 'desc=Log out' > /dev/null
+  maestro.sh flow log-in <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+$(fill_log_in "$1")
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 }
 
 step "Profile with dates" "Signed out, open the web link of a skipper's profile with two nights; the profile shows their dates and price."
 app.sh reset
 app.sh link "$site/profiles/$skipper?from=$from&to=$to&guests=2"
-ui.sh wait "text=$total" "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
-ui.sh shot "$EVIDENCE/profile.png"
+maestro.sh flow profile-with-dates <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$total'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$dates'
+    timeout: 20000
+- takeScreenshot: profile
+EOF
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
 
 step "Trips" "Log in as the guest and open the web links of the trips and of one trip; the tab and the trip show."
 log_in "$client"
 app.sh link "$site/trips"
-ui.sh wait "desc~=#$booking$" > /dev/null
+maestro.sh flow trips-tab <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '.*#$booking'
+    timeout: 20000
+EOF
 app.sh link "$site/trips/$booking"
-ui.sh wait "text=Booking #$booking" > /dev/null
-ui.sh shot "$EVIDENCE/trip.png"
+maestro.sh flow trips <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- takeScreenshot: trip
+EOF
+mv "$VERIFY_DIR/trip.png" "$EVIDENCE/trip.png"
 
 step "Messages" "Open the web links of the messages and of the conversation; the tab and the conversation show."
 app.sh link "$site/messages"
-ui.sh wait 'text=Meet at the fuel dock' > /dev/null
+maestro.sh flow messages <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+EOF
 app.sh link "$site/messages/$conversation"
-ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null
+maestro.sh flow messages-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 
 step "Other sites" "Hand the app links to another site and to another port; the conversation stays."
 app.sh link "https://example.com/trips/$booking"
 app.sh link "$site.example.com/trips"
 app.sh link "${site}1/trips"
-for link in 1 2 3; do ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null; done
+maestro.sh flow other-sites <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 
 step "Greek site" "Open the Greek site's link of the trip; the trip shows."
 app.sh link "$site/el/trips/$booking"
-ui.sh wait "text=Booking #$booking" > /dev/null
+maestro.sh flow greek-site <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+EOF
 
 step "No screen" "Open a web address the app has no screen for; Explore shows."
 app.sh link "$site/legal/terms"
-ui.sh wait 'text=Explore' 'desc=Edit search' > /dev/null
+maestro.sh flow no-screen <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Explore'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Edit search'
+    timeout: 20000
+EOF
 
 step "Signed-out owner" "Signed out, open the web link of the booking request and log in as the owner; the request offers Approve and Reject."
 app.sh reset
 app.sh link "$site/business/bookings/$booking"
-ui.sh wait 'text=Welcome back' > /dev/null
-fill_log_in "$owner"
-ui.sh wait "text=Booking #$booking" 'desc=Approve' 'desc=Reject' > /dev/null
-ui.sh shot "$EVIDENCE/request.png"
+maestro.sh flow signed-out-owner <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Welcome back'
+    timeout: 20000
+$(fill_log_in "$owner")
+- extendedWaitUntil:
+    visible:
+      text: 'Booking #$booking'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Approve'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Reject'
+    timeout: 20000
+- takeScreenshot: request
+EOF
+mv "$VERIFY_DIR/request.png" "$EVIDENCE/request.png"
 
 step "Business messages" "Open the web's business links of the messages and of the conversation; both show."
 app.sh link "$site/business/messages"
-ui.sh wait 'text=Meet at the fuel dock' 'desc=Dashboard' 'desc=Listings' > /dev/null
+maestro.sh flow business-messages <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Dashboard'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Listings'
+    timeout: 20000
+EOF
 app.sh link "$site/business/messages/$conversation"
-ui.sh wait 'text=Meet at the fuel dock' 'desc=Write a message' > /dev/null
+maestro.sh flow business-messages-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Meet at the fuel dock'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF

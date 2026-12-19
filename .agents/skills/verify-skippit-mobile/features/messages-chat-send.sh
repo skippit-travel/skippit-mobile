@@ -1,4 +1,5 @@
 # Open a conversation, send messages and receive the other participant's messages live over the chat connection.
+# deadline: 400
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/components/messages/message-bubble.tsx src/hooks/use-chat.ts
 # covers: /messages, /messages/[id]
@@ -37,65 +38,213 @@ newest_is() {
   test "$(db.sh "select m.content || '|' || u.email || '|' || m.status from msg_message m join skp_user u on u.id = m.sender_fk
     where m.conversation_fk = $conversation order by m.inserted_at desc limit 1")" = "$1"
 }
-top() { ui.sh wait "$1" | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2; }
+top() { ui.sh bounds "$1" | cut -d, -f2; }
+count() { jq --arg t "$2" '[.. | .attributes? // empty | select(.text == $t)] | length' "$1"; }
 chat_logged() { fault.sh log | grep -q "GET /chat/native -> websocket $1"; }
 
 step "Open conversation" "Log in and open the conversation from Messages; the header names the owner, both sides' messages show, only my newest says Sent, and the owner's reply is stored as READ."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow open-conversation <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start
-ui.sh tap 'desc=Messages'
-ui.sh tap "desc=$name, Unread"
-ui.sh wait "text=$name" 'text=Hello from the client' 'text=Can we sail at nine?' 'text=See you on board' 'text=Sent' > /dev/null
-ui.sh dump "$EVIDENCE/opened.xml"
-test "$(grep -c 'text="Sent"' "$EVIDENCE/opened.xml")" = 1
+maestro.sh flow open-conversation-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Messages'
+- tapOn:
+    text: '$name, Unread'
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Hello from the client'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Can we sail at nine\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'See you on board'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+- takeScreenshot: opened
+EOF
+ui.sh dump "$EVIDENCE/opened.json"
+test "$(count "$EVIDENCE/opened.json" Sent)" = 1
 test "$(top 'text=Hello from the client')" -lt "$(top 'text=See you on board')"
 wait_for 10 newest_is "See you on board|$owner|READ"
 chat_logged opened
-ui.sh shot "$EVIDENCE/opened.png"
+mv "$VERIFY_DIR/opened.png" "$EVIDENCE/opened.png"
 
 step "Blank message" "With nothing typed, Send is disabled."
-test "$(ui.sh enabled 'desc=Send')" = false
+maestro.sh flow blank-message <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Send'
+      enabled: false
+    timeout: 20000
+EOF
 
 step "Send a message" "Type a message and tap Send; it shows once with Sent, the field empties, Send is disabled again, and the message is stored as mine with status SENT."
-ui.sh type 'desc=Write a message' 'Is there parking at the marina?'
-test "$(ui.sh enabled 'desc=Send')" = true
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Is there parking at the marina?' 'text=Sent' > /dev/null
-test "$(ui.sh enabled 'desc=Send')" = false
-test "$(ui.sh text 'desc=Write a message')" = 'Write a message'
+maestro.sh flow send-a-message <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Is there parking at the marina?'
+- extendedWaitUntil:
+    visible:
+      text: 'Send'
+      enabled: true
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Is there parking at the marina\\?'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Send'
+      enabled: false
+    timeout: 20000
+- takeScreenshot: sent
+EOF
+test -z "$(ui.sh text 'desc=Write a message')"
 wait_for 10 newest_is "Is there parking at the marina?|$client|SENT"
-ui.sh dump "$EVIDENCE/sent.xml"
-test "$(grep -c 'text="Is there parking at the marina?"' "$EVIDENCE/sent.xml")" = 1
-ui.sh shot "$EVIDENCE/sent.png"
+ui.sh dump "$EVIDENCE/sent.json"
+test "$(count "$EVIDENCE/sent.json" 'Is there parking at the marina?')" = 1
+mv "$VERIFY_DIR/sent.png" "$EVIDENCE/sent.png"
 
 step "Read receipt" "The owner opens the conversation; my message's status turns to Read without a reload."
 api.sh --as "$owner" PUT "/api/conversations/$conversation/read" > /dev/null
-ui.sh wait 'text=Read' > /dev/null
-ui.sh gone 'text=Sent' > /dev/null
-ui.sh shot "$EVIDENCE/read.png"
+maestro.sh flow read-receipt <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Read'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Sent'
+    timeout: 20000
+- takeScreenshot: read
+EOF
+mv "$VERIFY_DIR/read.png" "$EVIDENCE/read.png"
 
 step "Receive live" "The owner sends a message; it appears at the bottom without a reload, with no New messages button, and is stored as READ."
 chat.mjs "$owner" "$conversation" "Yes, right by the pier" > /dev/null
-ui.sh wait 'text=Yes, right by the pier' > /dev/null
-ui.sh gone 'desc=New messages' > /dev/null
+maestro.sh flow receive-live <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Yes, right by the pier'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'New messages'
+    timeout: 20000
+- takeScreenshot: received
+EOF
 wait_for 10 newest_is "Yes, right by the pier|$owner|READ"
-ui.sh shot "$EVIDENCE/received.png"
+mv "$VERIFY_DIR/received.png" "$EVIDENCE/received.png"
 
 step "Leave and reopen" "Go back, let the owner send a message meanwhile, and open the conversation again; the chat connection closed on leaving, and the new message shows once."
-ui.sh hide-keyboard
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait "desc=$name" > /dev/null
+maestro.sh flow leave-and-reopen <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- back
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+EOF
 wait_for 10 chat_logged closed
 chat.mjs "$owner" "$conversation" "Parking is free" > /dev/null
-ui.sh tap "desc~=^$name"
-ui.sh wait 'text=Parking is free' 'text=Yes, right by the pier' > /dev/null
-ui.sh dump "$EVIDENCE/reopened.xml"
-test "$(grep -c 'text="Yes, right by the pier"' "$EVIDENCE/reopened.xml")" = 1
-test "$(grep -c 'text="Parking is free"' "$EVIDENCE/reopened.xml")" = 1
-ui.sh shot "$EVIDENCE/reopened.png"
+maestro.sh flow leave-and-reopen-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '^$name.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Parking is free'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Yes, right by the pier'
+    timeout: 20000
+- takeScreenshot: reopened
+EOF
+ui.sh dump "$EVIDENCE/reopened.json"
+test "$(count "$EVIDENCE/reopened.json" 'Yes, right by the pier')" = 1
+test "$(count "$EVIDENCE/reopened.json" 'Parking is free')" = 1
+mv "$VERIFY_DIR/reopened.png" "$EVIDENCE/reopened.png"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cleanup.sh: remove everything one environment (VERIFY_RUN_ID) created: Metro, the emulator (adb emu kill) and the backend
+# cleanup.sh: remove everything one environment (VERIFY_RUN_ID) created: Metro, the emulator (adb emu kill), the run's ADB server and the backend
 # stack (containers, volumes, built images and stack files, after saving the app's log to
 # .cache/logs/<run id>/backend-app.log), then check none of it remains. Logs and evidence stay in .cache/logs/ and
 # .cache/evidence/. What the environments share is bin/verify's to remove. With none recorded it exits 0. Safe to repeat after a failure.
@@ -14,10 +14,6 @@ if alive "$RUN/metro.pid"; then
   kill -TERM -- "-$pid" 2> /dev/null
   for _ in $(seq 20); do alive "$RUN/metro.pid" || break; sleep 0.5; done
 fi
-for pid in $(marked_pids); do kill -KILL "$pid" 2> /dev/null; done
-for _ in $(seq 20); do [[ -z $(marked_pids) ]] && break; sleep 0.5; done
-[[ -z $(marked_pids) ]] || { echo "cleanup: processes of run $VERIFY_RUN_ID remain: $(marked_pids | tr '\n' ' ')" >&2; status=1; }
-
 if alive "$RUN/emulator.pid"; then
   adb logcat -d > "$LOGS/logcat.txt" 2> /dev/null
   timeout 30 adb emu kill > /dev/null 2>&1
@@ -29,6 +25,10 @@ if alive "$RUN/emulator.pid"; then
   fi
   alive "$RUN/emulator.pid" && { echo "cleanup: the emulator of run $VERIFY_RUN_ID is still running" >&2; status=1; }
 fi
+
+for pid in $(marked_pids); do kill -KILL "$pid" 2> /dev/null; done
+for _ in $(seq 20); do [[ -z $(marked_pids) ]] && break; sleep 0.5; done
+[[ -z $(marked_pids) ]] || { echo "cleanup: processes of run $VERIFY_RUN_ID remain: $(marked_pids | tr '\n' ' ')" >&2; status=1; }
 
 worktree=$BACKEND_WORKTREE
 project=$(recorded backend-project)

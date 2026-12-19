@@ -9,7 +9,7 @@
 # expects: once approved the listing is on sale, and Shown in search hides and shows it again (index.tsx: Overview, onVisible) -> Hide and show
 # expects: a published listing is renamed only through a proposal with a proof that staff approve (identity.tsx: Identity, onPropose; owner-review-panel.tsx: OwnerReviewPanel) -> Rename
 # expects: Add a yacht on Listings opens a new draft, and Delete draft removes it after a confirmation (owner-yachts.tsx: OwnerYachts; index.tsx: onDelete) -> Delete a draft
-# deadline: 480
+# deadline: 600
 
 s=verify-business-yacht-review
 owner=$s-owner@example.com
@@ -40,104 +40,420 @@ review=$(yacht | jq -er .review.id)
 step "Submit without a proof" "Log in, open the draft and choose Submit for review with no proof; the backend's reason shows and the listing stays a draft."
 photo.sh add
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$owner"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Personal & Security' > /dev/null
+maestro.sh flow submit-without-a-proof <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$owner'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Personal & Security'
+    timeout: 20000
+EOF
 reopen "business/yachts/$yid"
-ui.sh wait 'text=Verify Sirocco' > /dev/null
-ui.sh scroll 'text=Not submitted' > /dev/null
-ui.sh wait 'text=Listing review' 'text=Not submitted' > /dev/null
-ui.sh scroll 'desc=Submit for review' > /dev/null
-ui.sh tap 'desc=Submit for review'
-ui.sh scroll 'text=Add proof that you own the yacht before submitting' > /dev/null
+maestro.sh flow submit-without-a-proof-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Sirocco'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Not submitted'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Listing review'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Not submitted'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Submit for review'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Submit for review'
+- scrollUntilVisible:
+    element:
+      text: 'Add proof that you own the yacht before submitting'
+    direction: DOWN
+    timeout: 20000
+EOF
 yacht | jq -e '.status == "DRAFT"' > /dev/null
 
 step "Submit with a proof" "Add a photo of the proof and a note and submit; the review waits for staff, the listing waits for review and its details offer no Save."
-ui.sh scroll 'desc=Choose a photo: Add proof' > /dev/null
-ui.sh tap 'desc=Choose a photo: Add proof'
-ui.sh tap 'desc~=^Photo taken on'
-ui.sh scroll 'desc~=^Remove ' > /dev/null
-ui.sh type 'desc=Note for staff' 'The registration names me.'
-ui.sh hide-keyboard
-ui.sh scroll 'desc=Submit for review' > /dev/null
-ui.sh tap 'desc=Submit for review'
-ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
-ui.sh wait 'text=Waiting for staff' 'desc=Withdraw' > /dev/null
+maestro.sh flow submit-with-a-proof <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Choose a photo: Add proof'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Choose a photo: Add proof'
+- tapOn:
+    text: '^Photo taken on.*'
+- scrollUntilVisible:
+    element:
+      text: '^Remove .*'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Note for staff'
+- eraseText: 50
+- inputText: 'The registration names me.'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Submit for review'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Submit for review'
+- scrollUntilVisible:
+    element:
+      text: 'Staff are checking your proof\\.'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Waiting for staff'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Withdraw'
+    timeout: 20000
+EOF
 api.sh --as "$owner" GET "/api/business/yacht-reviews/$review" | jq -e '.state == "PENDING" and .note == "The registration names me." and (.proofs | length) == 1' > /dev/null
 yacht | jq -e '.status == "PENDING"' > /dev/null
-ui.sh shot "$EVIDENCE/submitted.png"
-ui.sh scroll 'desc~=^Details' '' up > /dev/null
-ui.sh tap 'desc~=^Details'
-ui.sh wait 'text=The listing waits for review. Withdraw the review to make changes.' > /dev/null
-ui.sh gone 'desc=Save' > /dev/null
-ui.sh tap 'desc=Navigate up'
+maestro.sh flow submit-with-a-proof-2 <<EOF
+- takeScreenshot: submitted
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '^Details.*'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: '^Details.*'
+- extendedWaitUntil:
+    visible:
+      text: 'The listing waits for review\\. Withdraw the review to make changes\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Save'
+    timeout: 20000
+- tapOn:
+    text: 'Navigate up'
+EOF
+mv "$VERIFY_DIR/submitted.png" "$EVIDENCE/submitted.png"
 
 step "Withdraw" "Choose Withdraw; the review is not submitted any more and the listing is a draft again."
-ui.sh scroll 'desc=Withdraw' > /dev/null
-ui.sh tap 'desc=Withdraw'
-ui.sh scroll 'desc=Submit for review' > /dev/null
-ui.sh wait 'text=Not submitted' > /dev/null
+maestro.sh flow withdraw <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Withdraw'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Withdraw'
+- scrollUntilVisible:
+    element:
+      text: 'Submit for review'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Not submitted'
+    timeout: 20000
+EOF
 yacht | jq -e '.status == "DRAFT" and .review.state == "DRAFT"' > /dev/null
 
 step "Answer a rejection" "Submit again; staff reject it with a reason, which the reopened listing shows with who rejected it; the owner submits once more and it waits for staff."
-ui.sh tap 'desc=Submit for review'
-ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
+maestro.sh flow answer-a-rejection <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Submit for review'
+- scrollUntilVisible:
+    element:
+      text: 'Staff are checking your proof\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$review/reject" '{"reason":"The photo is too dark to read"}' > /dev/null
 reopen "business/yachts/$yid"
-ui.sh scroll 'text=Staff rejected it: The photo is too dark to read' > /dev/null
-ui.sh scroll 'text~=^Rejected by Fixture Admin on ' > /dev/null
-ui.sh shot "$EVIDENCE/rejected.png"
-ui.sh scroll 'desc=Submit for review' '' up > /dev/null
-ui.sh tap 'desc=Submit for review'
-ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
+maestro.sh flow answer-a-rejection-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Staff rejected it: The photo is too dark to read'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '^Rejected by Fixture Admin on .*'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: rejected
+- scrollUntilVisible:
+    element:
+      text: 'Submit for review'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Submit for review'
+- scrollUntilVisible:
+    element:
+      text: 'Staff are checking your proof\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/rejected.png" "$EVIDENCE/rejected.png"
 yacht | jq -e '.status == "PENDING"' > /dev/null
 
 step "Hide and show" "Staff approve the listing; the reopened listing is On sale with Shown in search on, and the switch hides it and shows it again."
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$review/approve" "{\"revision\":$(revision "$review")}" > /dev/null
 reopen "business/yachts/$yid"
-ui.sh wait 'text=On sale' 'desc=Shown in search' > /dev/null
-test "$(ui.sh checked 'desc=Shown in search')" = true
-ui.sh tap 'desc=Shown in search'
-ui.sh wait 'text=Hidden' > /dev/null
+maestro.sh flow hide-and-show <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'On sale'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Shown in search'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Shown in search'
+      checked: true
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Shown in search'
+- extendedWaitUntil:
+    visible:
+      text: 'Hidden'
+    timeout: 20000
+EOF
 yacht | jq -e '.status == "HIDDEN"' > /dev/null
-ui.sh tap 'desc=Shown in search'
-ui.sh wait 'text=On sale' > /dev/null
+maestro.sh flow hide-and-show-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Shown in search'
+- extendedWaitUntil:
+    visible:
+      text: 'On sale'
+    timeout: 20000
+EOF
 yacht | jq -e '.status == "ACTIVE"' > /dev/null
-ui.sh shot "$EVIDENCE/on-sale.png"
+maestro.sh flow hide-and-show-3 <<EOF
+- takeScreenshot: on-sale
+EOF
+mv "$VERIFY_DIR/on-sale.png" "$EVIDENCE/on-sale.png"
 
 step "Rename" "Open Rename, propose the name Verify Sirocco Two, add a proof and submit; the listing keeps its name until staff approve, then shows the new one."
-ui.sh scroll 'desc~=^Rename' > /dev/null
-ui.sh tap 'desc~=^Rename'
-ui.sh type 'desc=Name' 'Verify Sirocco Two'
-ui.sh hide-keyboard
-ui.sh scroll 'desc=Propose' > /dev/null
-ui.sh tap 'desc=Propose'
-ui.sh scroll 'text=Name change' > /dev/null
+maestro.sh flow rename <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '^Rename.*'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: '^Rename.*'
+- tapOn:
+    text: 'Name'
+- eraseText: 50
+- inputText: 'Verify Sirocco Two'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Propose'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Propose'
+- scrollUntilVisible:
+    element:
+      text: 'Name change'
+    direction: DOWN
+    timeout: 20000
+EOF
 rename=$(yacht | jq -er 'select(.identityReview.proposal.name == "Verify Sirocco Two") | .identityReview.id')
-ui.sh scroll 'desc=Choose a photo: Add proof' > /dev/null
-ui.sh tap 'desc=Choose a photo: Add proof'
-ui.sh tap 'desc~=^Photo taken on'
-ui.sh scroll 'desc~=^Remove ' > /dev/null
-ui.sh scroll 'desc=Submit for review' > /dev/null
-ui.sh tap 'desc=Submit for review'
-ui.sh scroll 'text=Staff are checking your proof.' > /dev/null
+maestro.sh flow rename-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Choose a photo: Add proof'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Choose a photo: Add proof'
+- tapOn:
+    text: '^Photo taken on.*'
+- scrollUntilVisible:
+    element:
+      text: '^Remove .*'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Submit for review'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Submit for review'
+- scrollUntilVisible:
+    element:
+      text: 'Staff are checking your proof\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
 yacht | jq -e '.name == "Verify Sirocco" and .status == "ACTIVE"' > /dev/null
 api.sh --as "$admin" POST "/api/admin/yacht-reviews/$rename/approve" "{\"revision\":$(revision "$rename")}" > /dev/null
 reopen "business/yachts/$yid"
-ui.sh wait 'text=Verify Sirocco Two' 'text=On sale' > /dev/null
+maestro.sh flow rename-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Sirocco Two'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'On sale'
+    timeout: 20000
+EOF
 yacht | jq -e '.name == "Verify Sirocco Two"' > /dev/null
 
 step "Delete a draft" "On Listings choose Add a yacht; a new draft opens, and Delete draft with a confirmation removes it and returns to Listings, which lists Verify Sirocco Two alone."
 reopen business/listings
-ui.sh wait 'desc=Verify Sirocco Two' > /dev/null
-ui.sh tap 'desc=Add a yacht'
-ui.sh wait 'text=Unnamed yacht' > /dev/null
-ui.sh scroll 'desc=Delete draft' > /dev/null
-ui.sh tap 'desc=Delete draft'
-ui.sh tap 'text=DELETE DRAFT'
-ui.sh wait 'desc=Verify Sirocco Two' > /dev/null
-ui.sh gone 'desc=Unnamed yacht' > /dev/null
+maestro.sh flow delete-a-draft <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Sirocco Two'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Add a yacht'
+- extendedWaitUntil:
+    visible:
+      text: 'Unnamed yacht'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Delete draft'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Delete draft'
+- tapOn:
+    text: 'DELETE DRAFT'
+- extendedWaitUntil:
+    visible:
+      text: 'Verify Sirocco Two'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Unnamed yacht'
+    timeout: 20000
+EOF
 api.sh --as "$owner" GET /api/business/listings/yachts | jq -e --argjson y "$yid" '[.[].id] == [$y]' > /dev/null

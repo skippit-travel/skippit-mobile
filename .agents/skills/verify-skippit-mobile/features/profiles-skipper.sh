@@ -1,5 +1,6 @@
 # Open a skipper's profile: photo, facts, bio, photos, languages, licences and qualifications, trips, CV and the departure the booking needs.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 450
 # touches: src/app/profiles/[id].tsx src/components/product/product-screen.tsx src/components/product/product-intro.tsx src/components/product/gallery.tsx src/actions/paths.ts src/components/search/place-sheet.tsx src/hooks/use-place-search.ts src/hooks/use-check-availability.ts src/utils/place.ts
 # covers: /profiles/[id]
 # expects: an unknown skipper says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown skipper
@@ -39,21 +40,119 @@ qualification=$(jq -er '.qualifications[0].qualification.title' <<< "$profile")
 step "Unknown skipper" "Open a skipper link with an id no skipper has; the screen says the listing could not be found."
 app.sh reset
 app.sh open "profiles/999999999"
-ui.sh wait 'text=We could not find this listing.' > /dev/null
+maestro.sh flow unknown-skipper <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this listing\\.'
+    timeout: 20000
+EOF
 
 step "Open profile" "Open the new skipper; it shows the facts, bio, one photo, languages, licences, Departs from Attica, Cruises around the Cyclades and the qualification, with no Download CV."
 app.sh open "profiles/$id"
-ui.sh wait "text=$name" 'text~=(?i)^Professional Skipper$' 'text=New member' "text=Member since $since" 'desc=Open photo 1' 'desc=Open photo 2' > /dev/null
-ui.sh shot "$EVIDENCE/profile-top.png"
-ui.sh scroll "text=$s skipper bio: ten years sailing the Cyclades." > /dev/null
-ui.sh scroll 'text=Cyclades, Greece' > /dev/null
-ui.sh wait 'text=Where I sail' 'text=Departs from' 'text=Attica, Greece' 'text=Cruises around' 'text=Cyclades, Greece' > /dev/null
-ui.sh scroll "text=$qualification" > /dev/null
-ui.sh wait 'text=Qualifications' 'text=Licences' 'text~=Sailboat' 'text~=Motorboat' > /dev/null
-ui.sh scroll 'text=Speaks' > /dev/null
-ui.sh wait 'text~=English' 'text~=Greek' > /dev/null
-ui.sh gone 'desc=Download CV' > /dev/null
-ui.sh shot "$EVIDENCE/profile-details.png"
+maestro.sh flow open-profile <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Professional Skipper'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'New member'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Member since $since'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 1'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Open photo 2'
+    timeout: 20000
+- takeScreenshot: profile-top
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$s skipper bio: ten years sailing the Cyclades\\.'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Cyclades, Greece'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Where I sail'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Departs from'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Attica, Greece'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Cruises around'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Cyclades, Greece'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$qualification'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Qualifications'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Licences'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '.*Sailboat.*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '.*Motorboat.*'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Speaks'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '.*English.*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '.*Greek.*'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Download CV'
+    timeout: 20000
+- takeScreenshot: profile-details
+EOF
+mv "$VERIFY_DIR/profile-top.png" "$EVIDENCE/profile-top.png"
+mv "$VERIFY_DIR/profile-details.png" "$EVIDENCE/profile-details.png"
 
 step "Trips and CV" "After a completed trip and a CV are added, add a guest review and reopen the profile; it counts one trip, shows the review and Download CV opens the file outside the app."
 booking=$(booking.sh create "$s" --offset 3)
@@ -65,50 +164,226 @@ curl -fsS --max-time 30 -H "Authorization: Bearer $(account.sh token "$owner")" 
 api.sh GET "/api/product/crew/$id" | jq -e '.completedTrips == 1 and (.cv.url | length > 0)' > /dev/null
 app.sh restart
 app.sh open "profiles/$id"
-ui.sh wait 'text=1 completed trip' "text=Member since $since" > /dev/null
-ui.sh scroll 'text=Verification guest review' > /dev/null
-ui.sh wait 'desc=4 out of 5' 'text=From past guests' > /dev/null
-ui.sh scroll 'desc=Download CV' 8 up > /dev/null
-ui.sh shot "$EVIDENCE/trips-cv.png"
-ui.sh tap 'desc=Download CV'
+maestro.sh flow trips-and-cv <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '1 completed trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Member since $since'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Verification guest review'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '4 out of 5'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'From past guests'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Download CV'
+    direction: UP
+    timeout: 20000
+- takeScreenshot: trips-cv
+- tapOn:
+    text: 'Download CV'
+EOF
+mv "$VERIFY_DIR/trips-cv.png" "$EVIDENCE/trips-cv.png"
 wait_for 15 sh -c "adb shell dumpsys window | grep mCurrentFocus | grep -v gr.skippit.app" > /dev/null
-ui.sh shot "$EVIDENCE/cv-opened.png"
+maestro.sh flow trips-and-cv-2 <<EOF
+- takeScreenshot: cv-opened
+EOF
+mv "$VERIFY_DIR/cv-opened.png" "$EVIDENCE/cv-opened.png"
 
 step "Departure" "Open the skipper with dates while its departures fail to load and tap Request to book; the departure list loads them again and offers Alimos Marina and Olympic Marina with their places, and after Olympic Marina the booking step asks to log in, then shows the dates, two guests and Olympic Marina, Lavrio."
+span="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
+fromday=$(date -d "$from" '+%a, %-d %b %Y')
+endday=$(date -d "$to" '+%a, %-d %b %Y')
 app.sh restart
 fault.sh start GET "/api/product/crew/$id/departures" 500
 app.sh open "profiles/$id?from=$from&to=$to&guests=2"
-ui.sh wait "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
+maestro.sh flow departure <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$span'
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/product/crew/$id/departures -> 500" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Departure' 'desc=Search islands, regions and marinas' 'desc=Alimos Marina, Athens, Attica, Greece' > /dev/null
-ui.sh shot "$EVIDENCE/departures.png"
-ui.sh tap 'desc=Olympic Marina, Lavrio, Attica, Greece'
-ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
-ui.sh scroll 'text=Olympic Marina, Lavrio' > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Request to book' 'text=Log in to send your booking request.' > /dev/null
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$guest"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" "text=$(date -d "$to" '+%a, %-d %b %Y')" 'text=Olympic Marina, Lavrio' 'text=2' > /dev/null
-ui.sh shot "$EVIDENCE/book.png"
+maestro.sh flow departure-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+- extendedWaitUntil:
+    visible:
+      text: 'Departure'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Search islands, regions and marinas'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Alimos Marina, Athens, Attica, Greece'
+    timeout: 20000
+- takeScreenshot: departures
+- tapOn:
+    text: 'Olympic Marina, Lavrio, Attica, Greece'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Search islands, regions and marinas'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Olympic Marina, Lavrio'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Request to book'
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Log in to send your booking request\\.'
+    timeout: 20000
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$guest'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: '$fromday'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$endday'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2'
+    timeout: 20000
+- takeScreenshot: book
+EOF
+mv "$VERIFY_DIR/departures.png" "$EVIDENCE/departures.png"
+mv "$VERIFY_DIR/book.png" "$EVIDENCE/book.png"
 
 step "Back to the listing" "Send the request and press Back on the payment step; the profile shows the booked dates as Not available."
-ui.sh tap 'desc=Request to book'
-ui.sh wait 'text=Payment' 'desc=Pay now' 30 > /dev/null
-adb shell input keyevent KEYCODE_BACK
-ui.sh wait 'text=Not available' > /dev/null
-ui.sh scroll 'desc=Download CV' 8 up > /dev/null
-ui.sh shot "$EVIDENCE/listing-booked.png"
+maestro.sh flow back-to-the-listing <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- extendedWaitUntil:
+    visible:
+      text: 'Payment'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Pay now'
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible:
+      text: 'Not available'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Download CV'
+    direction: UP
+    timeout: 20000
+- takeScreenshot: listing-booked
+EOF
+mv "$VERIFY_DIR/listing-booked.png" "$EVIDENCE/listing-booked.png"
 
 step "Single departure" "Open a skipper who departs only from Olympic Marina, with dates; Departure shows Olympic Marina, Lavrio and Request to book opens the booking step at once."
 one_id=$(skipper.sh create "$one" --from "$(date -d '+39 days' +%F)" --to "$(date -d '+45 days' +%F)" | jq -er .skipperId)
 app.sh open "profiles/$one_id?from=$from&to=$to&guests=2"
-ui.sh scroll 'text=Departure' > /dev/null
-ui.sh wait 'text=Departure' 'text=Olympic Marina, Lavrio' > /dev/null
-ui.sh shot "$EVIDENCE/single-departure.png"
-ui.sh tap 'desc=Request to book'
-ui.sh wait "text=$(date -d "$from" '+%a, %-d %b %Y')" 'text=Olympic Marina, Lavrio' 'text=2' > /dev/null
-ui.sh gone 'desc=Search islands, regions and marinas' > /dev/null
+maestro.sh flow single-departure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Departure'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Departure'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio'
+    timeout: 20000
+- takeScreenshot: single-departure
+- tapOn:
+    text: 'Request to book'
+- extendedWaitUntil:
+    visible:
+      text: '$fromday'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Search islands, regions and marinas'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/single-departure.png" "$EVIDENCE/single-departure.png"

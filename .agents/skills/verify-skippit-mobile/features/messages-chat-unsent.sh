@@ -1,4 +1,5 @@
 # Keep messages when the chat cannot connect: a failed first connect, a message sent offline, leaving the chat before it reconnects, a failed reload and a lost echo.
+# deadline: 400
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/hooks/use-chat.ts src/app/messages/[id].tsx
 # covers: /messages/[id]
@@ -11,7 +12,6 @@
 s=verify-messages-chat-unsent
 client=$s-client@example.com
 owner=$s-owner@example.com
-failed='text=Something went wrong. Please try again.'
 
 cleanup() {
   fault.sh stop
@@ -27,68 +27,242 @@ stored_once() { test "$(db.sh "select count(*) from msg_message where conversati
 
 step "First connect fails" "Open the chat while its first two connects are refused, and let the owner write meanwhile; once the chat connects, the owner's message shows."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow first-connect-fails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start GET /chat/native 503 GET /chat/native 503
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Welcome aboard 1' > /dev/null
+maestro.sh flow first-connect-fails-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Welcome aboard 1'
+    timeout: 20000
+EOF
 chat.mjs "$owner" "$conversation" "Written before you connected" > /dev/null
-ui.sh wait 'text=Written before you connected' > /dev/null
+maestro.sh flow first-connect-fails-3 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Written before you connected'
+    timeout: 20000
+EOF
 logged 'GET /chat/native -> websocket opened'
 
 step "Send while disconnected" "Type a message, cut the connection while three reconnects are refused and send it; it shows Sending, then Sent once the chat is back, and is stored once."
-ui.sh type 'desc=Write a message' 'Sent from a tunnel'
+maestro.sh flow send-while-disconnected <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Sent from a tunnel'
+EOF
 fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Sent from a tunnel' 'text=Sending' > /dev/null
-ui.sh shot "$EVIDENCE/sending.png"
-ui.sh wait 'text=Sent' > /dev/null
+maestro.sh flow send-while-disconnected-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Sent from a tunnel'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sending'
+    timeout: 20000
+- takeScreenshot: sending
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/sending.png" "$EVIDENCE/sending.png"
 wait_for 10 stored_once 'Sent from a tunnel'
 
 step "Leave before it is sent" "Send a message while every reconnect is refused and leave the chat; reopening it once the network is back sends the message, stored once."
+maestro.sh flow leave-before-it-is-sent <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Sent after leaving'
+EOF
 fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
-ui.sh type 'desc=Write a message' 'Sent after leaving'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Sending' > /dev/null
-ui.sh hide-keyboard
-adb shell input keyevent KEYCODE_BACK
-ui.sh gone 'desc=Write a message' > /dev/null
+maestro.sh flow leave-before-it-is-sent-4 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Sending'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    notVisible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Sent after leaving'")" = 0
 fault.sh stop
 app.sh open "messages/$conversation"
-ui.sh wait 'text=Sent after leaving' 'text=Sent' > /dev/null
+maestro.sh flow leave-before-it-is-sent-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Sent after leaving'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent'
+    timeout: 20000
+- takeScreenshot: sent-after-leaving
+EOF
 wait_for 10 stored_once 'Sent after leaving'
-ui.sh shot "$EVIDENCE/sent-after-leaving.png"
+mv "$VERIFY_DIR/sent-after-leaving.png" "$EVIDENCE/sent-after-leaving.png"
 
 step "Reload fails" "Cut the connection while the reload after the reconnect fails once; the failure shows above the composer, and Try again removes it."
 fault.sh start GET "/api/conversations/$conversation/messages" 500
 fault.sh cut
-ui.sh wait "$failed" 'text=Try again' 'desc=Write a message' 'text=Sent after leaving' > /dev/null
-test "$(ui.sh wait 'text=Try again' | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2)" -gt 1000
-ui.sh shot "$EVIDENCE/reload-failed.png"
-ui.sh tap 'text=Try again'
-ui.sh gone "$failed" > /dev/null
+maestro.sh flow reload-fails <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sent after leaving'
+    timeout: 20000
+EOF
+test "$(ui.sh bounds 'text=Try again' | cut -d, -f2)" -gt 1000
+maestro.sh flow reload-fails-2 <<EOF
+- takeScreenshot: reload-failed
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/reload-failed.png" "$EVIDENCE/reload-failed.png"
 
 step "Echo lost" "Send a message whose echo never arrives, let the owner's next ten messages push it out of the newest page, and cut the connection; after the reconnect it is not sent again."
 fault.sh start
+fault.sh cut
+wait_for 10 logged 'GET /chat/native -> websocket opened'
 fault.sh deafen
-ui.sh type 'desc=Write a message' 'Saved without an echo'
-ui.sh tap 'desc=Send'
-ui.sh wait 'text=Saved without an echo' 'text=Sending' > /dev/null
+maestro.sh flow echo-lost <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Write a message'
+- eraseText: 50
+- inputText: 'Saved without an echo'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Send'
+- extendedWaitUntil:
+    visible:
+      text: 'Sending'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Saved without an echo'
+    timeout: 20000
+EOF
 wait_for 10 stored_once 'Saved without an echo'
 db.sh "insert into msg_message (id, conversation_fk, sender_fk, content, status, inserted_at)
   select nextval('msg_message_seq'), $conversation, (select id from skp_user where email = '$owner'), 'Later ' || n, 'SENT', m.inserted_at + n * interval '1 millisecond'
   from generate_series(1, 10) n, msg_message m where m.conversation_fk = $conversation and m.content = 'Saved without an echo'" > /dev/null
 fault.sh cut
-ui.sh wait 'text=Later 10' > /dev/null
-ui.sh gone 'text=Sending' > /dev/null
+maestro.sh flow echo-lost-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Later 10'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Sending'
+    timeout: 20000
+- takeScreenshot: echo-lost
+EOF
 stored_once 'Saved without an echo'
-ui.sh shot "$EVIDENCE/echo-lost.png"
+mv "$VERIFY_DIR/echo-lost.png" "$EVIDENCE/echo-lost.png"

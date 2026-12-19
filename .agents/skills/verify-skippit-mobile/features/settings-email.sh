@@ -23,53 +23,243 @@ cleanup() { fault.sh stop; }
 
 step "Refuse bad emails" "Log in and open Email; it shows the current one. An empty and a malformed email say why they are refused."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$user"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh tap 'desc=Personal & Security'
-ui.sh tap 'desc~=^Email,'
-ui.sh wait 'text=Your email' > /dev/null
+maestro.sh flow refuse-bad-emails <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$user'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Personal & Security'
+- tapOn:
+    text: '^Email,.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Your email'
+    timeout: 20000
+EOF
 test "$(ui.sh text 'desc=Email')" = "$user"
-ui.sh type 'desc=Email' ' '
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Enter your email' > /dev/null
-ui.sh type 'desc=Email' not-an-email
-ui.sh wait 'text=Enter a valid email address' > /dev/null
-ui.sh shot "$EVIDENCE/bad-email.png"
+maestro.sh flow refuse-bad-emails-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: ' '
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Enter your email'
+    timeout: 20000
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: 'not-an-email'
+- extendedWaitUntil:
+    visible:
+      text: 'Enter a valid email address'
+    timeout: 20000
+- takeScreenshot: bad-email
+EOF
+mv "$VERIFY_DIR/bad-email.png" "$EVIDENCE/bad-email.png"
 
 step "Refuse without the password" "Save a new email with no password, then with a wrong one; each says why it is refused and the account keeps its email."
-ui.sh type 'desc=Email' "$new"
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Enter your current password' > /dev/null
-ui.sh type 'desc=Current password' Wrong-pass-1
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Your current password is not correct' > /dev/null
-ui.sh shot "$EVIDENCE/wrong-password.png"
+maestro.sh flow refuse-without-the-password <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: '$new'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Enter your current password'
+    timeout: 20000
+- tapOn:
+    text: 'Current password'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: 'Wrong-pass-1'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Your current password is not correct'
+    timeout: 20000
+- takeScreenshot: wrong-password
+EOF
+mv "$VERIFY_DIR/wrong-password.png" "$EVIDENCE/wrong-password.png"
 test "$(db.sh "select count(*) from skp_user where email = '$user'")" = 1
-ui.sh type 'desc=Current password' "$PASSWORD"
+maestro.sh flow refuse-without-the-password-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Current password'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: '$PASSWORD'
+EOF
 
 step "Refuse taken email" "Save another account's email; There is already an account with this email shows."
-ui.sh type 'desc=Email' "$taken"
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=There is already an account with this email' > /dev/null
-ui.sh shot "$EVIDENCE/taken.png"
+maestro.sh flow refuse-taken-email <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: '$taken'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'There is already an account with this email'
+    timeout: 20000
+- takeScreenshot: taken
+EOF
+mv "$VERIFY_DIR/taken.png" "$EVIDENCE/taken.png"
 
 step "Show failure" "Save a new email while the backend answers 500; Your change could not be saved shows."
 fault.sh start PUT /api/settings/personal/email 500
-ui.sh type 'desc=Email' "$new"
-ui.sh tap 'desc=Save'
-ui.sh wait 'text=Your change could not be saved. Please try again.' > /dev/null
+maestro.sh flow show-failure <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: '$new'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Your change could not be saved\\. Please try again\\.'
+    timeout: 20000
+EOF
 fault.sh stop
 
 step "Change email" "Save again; Personal & Security shows the new email, the app stays signed in after a restart, and only the new email logs in."
-ui.sh tap 'desc=Save'
-ui.sh wait "desc=Email, $new" > /dev/null
-ui.sh shot "$EVIDENCE/changed.png"
+maestro.sh flow change-email <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Email, $new'
+    timeout: 20000
+- takeScreenshot: changed
+EOF
+mv "$VERIFY_DIR/changed.png" "$EVIDENCE/changed.png"
 app.sh restart
-ui.sh tap 'desc=Profile'
-ui.sh wait "text=$new" > /dev/null
+maestro.sh flow change-email-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- extendedWaitUntil:
+    visible:
+      text: '$new'
+    timeout: 20000
+EOF
 test "$(login "$new")" = 200
 test "$(login "$user")" = 403
 
@@ -77,12 +267,41 @@ step "Account without a password" "The account loses its email and password, as 
 first=verify-settings-email-f$seconds@example.com
 db.sh "update skp_user set email = null, password = 'SOCIAL_PASSWORD_SSO' where email = '$new'" > /dev/null
 app.sh restart
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Personal & Security'
-ui.sh tap 'desc~=^Email,'
-ui.sh type 'desc=Email' "$first"
-ui.sh shot "$EVIDENCE/first-email.png"
+maestro.sh flow account-without-a-password <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Personal & Security'
+- tapOn:
+    text: '^Email,.*'
+- tapOn:
+    text: 'Email'
+    index: 1
+    point: '98%,50%'
+- eraseText: 50
+- inputText: '$first'
+- takeScreenshot: first-email
+EOF
+mv "$VERIFY_DIR/first-email.png" "$EVIDENCE/first-email.png"
 if ui.sh has 'desc=Current password'; then echo "an account without a password is asked for one" >&2; exit 1; fi
-ui.sh tap 'desc=Save'
-ui.sh wait "desc=Email, $first" > /dev/null
+maestro.sh flow account-without-a-password-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Save'
+- extendedWaitUntil:
+    visible:
+      text: 'Email, $first'
+    timeout: 20000
+EOF
 test "$(db.sh "select count(*) from skp_user where email = '$first'")" = 1

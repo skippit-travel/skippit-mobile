@@ -1,4 +1,5 @@
 # See skipper results for dates and a marina on Explore: cards with photo, name, trips, member line and total, opening the profile.
+# deadline: 330
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/result-card.tsx src/components/search/place-search-sheet.tsx src/utils/search.ts src/utils/date.ts
 # covers: /
@@ -17,6 +18,7 @@ from=$(date -d '+40 days' +%F)
 to=$(date -d '+43 days' +%F)
 since=$(date +'%b %Y')
 lavrio=$(place.sh ref Lavrio)
+span="$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')"
 money() { python3 -c 'import sys; print("€{:,.2f}".format(int(sys.argv[1]) / 100))' "$1"; }
 
 cleanup() {
@@ -39,48 +41,219 @@ total_b=$(money "$(jq -er --argjson id "$id_b" '.content[] | select(.id == $id) 
 step "Open results" "Explore opens on Skippers; search three nights only the two new skippers are free; both cards show photo, name, trips line and total."
 fault.sh start
 app.sh reset
-test "$(ui.sh selected 'desc=Skippers')" = true
+maestro.sh flow open-results <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Skippers'
+      selected: true
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh wait 'text=from' 'text=per day' > /dev/null
-ui.sh shot "$EVIDENCE/skipper-undated.png"
-ui.sh tap 'desc=Edit search'
+maestro.sh flow open-results-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'from'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'per day'
+    timeout: 20000
+- takeScreenshot: skipper-undated
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+EOF
+mv "$VERIFY_DIR/skipper-undated.png" "$EVIDENCE/skipper-undated.png"
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Show results'
-ui.sh scroll "text=1 completed trip · Member since $since" > /dev/null
-ui.sh wait "text=$name_a" "text=$total_a" > /dev/null
+maestro.sh flow open-results-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Show results'
+- scrollUntilVisible:
+    element:
+      text: '1 completed trip · Member since $since'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$name_a'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$total_a'
+    timeout: 20000
+EOF
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh shot "$EVIDENCE/skipper-card.png"
-ui.sh scroll "text=New member · Member since $since" > /dev/null
-ui.sh wait "text=$name_b" "text=$total_b" > /dev/null
-ui.sh shot "$EVIDENCE/new-member-card.png"
+maestro.sh flow open-results-4 <<EOF
+- takeScreenshot: skipper-card
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'New member · Member since $since'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$name_b'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$total_b'
+    timeout: 20000
+- takeScreenshot: new-member-card
+EOF
+mv "$VERIFY_DIR/skipper-card.png" "$EVIDENCE/skipper-card.png"
+mv "$VERIFY_DIR/new-member-card.png" "$EVIDENCE/new-member-card.png"
 
 step "Choose a place" "Search Where for Lavrio and choose it; the crew search asks for its place ref and both skippers, who depart from Olympic Marina in Lavrio, still show."
-ui.sh scroll 'desc=Edit search' 8 up > /dev/null
-ui.sh tap 'desc=Edit search'
-ui.sh tap 'desc=Where'
-ui.sh type 'desc=Search islands, regions and marinas' Lavr
-ui.sh tap 'desc=Lavrio, Attica, Greece'
-ui.sh tap 'desc=Show results'
+maestro.sh flow choose-a-place <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Edit search'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: 'Where'
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: 'Lavr'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Lavrio, Attica, Greece'
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&place=${lavrio/:/%3A}&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh scroll "desc=$name_b" > /dev/null
+maestro.sh flow choose-a-place-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$name_b'
+    direction: DOWN
+    timeout: 20000
+EOF
 
 step "Switch product" "Tap Yachts, then Skippers; the skipper cards show again."
-ui.sh scroll 'desc=Yachts' 8 up > /dev/null
-ui.sh tap 'desc=Yachts'
-ui.sh gone "desc=$name_a" > /dev/null
-ui.sh tap 'desc=Skippers'
-ui.sh scroll "desc=$name_a" > /dev/null
+maestro.sh flow switch-product <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Yachts'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Yachts'
+- extendedWaitUntil:
+    notVisible:
+      text: '$name_a'
+    timeout: 20000
+- tapOn:
+    text: 'Skippers'
+- scrollUntilVisible:
+    element:
+      text: '$name_a'
+    direction: DOWN
+    timeout: 20000
+EOF
 
 step "Open a profile" "Set two guests and tap the second skipper; the profile shows the dates, two guests and Olympic Marina, Lavrio as departure."
-ui.sh scroll 'desc=Edit search' 8 up > /dev/null
-ui.sh tap 'desc=Edit search'
-ui.sh tap 'desc=More guests'
-ui.sh wait 'desc=2 guests' > /dev/null
-ui.sh tap 'desc=Show results'
-ui.sh scroll "desc=$name_b" > /dev/null
-ui.sh tap "desc=$name_b"
-ui.sh wait "text=$name_b" "text=$(date -d "$from" '+%-d %b') – $(date -d "$to" '+%-d %b')" > /dev/null
-ui.sh fling 3
-ui.sh scroll 'desc=2 guests' 6 > /dev/null
-ui.sh wait 'text=Olympic Marina, Lavrio' > /dev/null
-ui.sh shot "$EVIDENCE/profile-trip.png"
+maestro.sh flow open-a-profile <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Edit search'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Edit search'
+- tapOn:
+    text: 'More guests'
+- extendedWaitUntil:
+    visible:
+      text: '2 guests'
+    timeout: 20000
+- tapOn:
+    text: 'Show results'
+- scrollUntilVisible:
+    element:
+      text: '$name_b'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: '$name_b'
+- extendedWaitUntil:
+    visible:
+      text: '$name_b'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$span'
+    timeout: 20000
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,80%'
+    end: '50%,15%'
+    duration: 100
+- scrollUntilVisible:
+    element:
+      text: '2 guests'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio'
+    timeout: 20000
+- takeScreenshot: profile-trip
+EOF
+mv "$VERIFY_DIR/profile-trip.png" "$EVIDENCE/profile-trip.png"

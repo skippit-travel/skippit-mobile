@@ -1,4 +1,5 @@
 # Page back through a long chat history and use the scroll-to-latest arrow and the New messages button.
+# deadline: 330
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/messages/[id].tsx src/hooks/use-chat.ts
 # covers: /messages/[id]
@@ -25,66 +26,246 @@ account.sh create "$client" user Verify Client > /dev/null
 account.sh create "$owner" business Verify Owner > /dev/null
 conversation=$(conversation.sh create "$client" "$owner")
 conversation.sh messages "$conversation" "$owner" 21 "History"
-top() { ui.sh wait "$1" | grep -o 'bounds=\[[0-9]*,[0-9]*' | cut -d, -f2; }
+top() { ui.sh bounds "$1" | cut -d, -f2; }
 older_pages() { fault.sh log | grep -c "GET /api/conversations/$conversation/messages?cursor=" || true; }
 
 step "Open at the bottom" "Log in and open the conversation; the newest messages show at the bottom, older ones are not loaded, and there is no arrow and no Booking button."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow open-at-the-bottom <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 fault.sh start
 app.sh open "messages/$conversation"
-ui.sh wait 'text=History 21' 'text=History 20' 'desc=Write a message' > /dev/null
+maestro.sh flow open-at-the-bottom-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'History 21'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'History 20'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Write a message'
+    timeout: 20000
+EOF
 test "$(top 'text=History 20')" -lt "$(top 'text=History 21')"
-ui.sh gone 'desc~=^(Scroll to the latest message|Booking)$' > /dev/null
-ui.sh shot "$EVIDENCE/bottom.png"
+maestro.sh flow open-at-the-bottom-3 <<EOF
+- extendedWaitUntil:
+    notVisible:
+      text: '^(Scroll to the latest message|Booking)\$'
+    timeout: 20000
+- takeScreenshot: bottom
+EOF
+mv "$VERIFY_DIR/bottom.png" "$EVIDENCE/bottom.png"
 
 step "Scroll up" "Scroll up a few messages; the arrow shows."
-ui.sh scroll 'text=History 13' 4 up
-ui.sh wait 'desc=Scroll to the latest message' > /dev/null
-ui.sh shot "$EVIDENCE/arrow.png"
+maestro.sh flow scroll-up <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'History 13'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Scroll to the latest message'
+    timeout: 20000
+- takeScreenshot: arrow
+EOF
+mv "$VERIFY_DIR/arrow.png" "$EVIDENCE/arrow.png"
 
 step "Use the arrow" "Tap the arrow; the chat is back at the newest message and the arrow hides."
-ui.sh tap 'desc=Scroll to the latest message'
-ui.sh gone 'desc=Scroll to the latest message' > /dev/null
-ui.sh wait 'text=History 21' > /dev/null
+maestro.sh flow use-the-arrow <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Scroll to the latest message'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Scroll to the latest message'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'History 21'
+    timeout: 20000
+EOF
 
 step "Load older pages" "Scroll to the top; the two older pages load in order, and no further page is asked for."
-for _ in 1 2 3; do adb shell input swipe 540 300 540 1500 100; done
-ui.sh scroll 'text=History 1' 8 up
-ui.sh wait 'text=History 2' > /dev/null
+maestro.sh flow load-older-pages <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
+- swipe:
+    start: '50%,12%'
+    end: '50%,62%'
+    duration: 100
+- scrollUntilVisible:
+    element:
+      text: 'History 1'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'History 2'
+    timeout: 20000
+- takeScreenshot: top
+EOF
 test "$(top 'text=History 1')" -lt "$(top 'text=History 2')"
 test "$(older_pages)" = 2
-ui.sh shot "$EVIDENCE/top.png"
+mv "$VERIFY_DIR/top.png" "$EVIDENCE/top.png"
 
 step "New message above" "While at the top, the owner sends a message; New messages shows in place of the arrow and the oldest messages stay where they were."
 before=$(top 'text=History 2')
 chat.mjs "$owner" "$conversation" "Fresh news" > /dev/null
-ui.sh wait 'desc=New messages' > /dev/null
+maestro.sh flow new-message-above <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'New messages'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: 'Scroll to the latest message'
+    timeout: 20000
+- takeScreenshot: new-messages
+EOF
 test "$(top 'text=History 2')" = "$before"
-ui.sh gone 'desc=Scroll to the latest message' > /dev/null
 test "$(older_pages)" = 2
-ui.sh shot "$EVIDENCE/new-messages.png"
+mv "$VERIFY_DIR/new-messages.png" "$EVIDENCE/new-messages.png"
 
 step "Use the indicator" "Tap New messages; the chat shows the new message at the bottom and the button hides."
-ui.sh tap 'desc=New messages'
-ui.sh wait 'text=Fresh news' > /dev/null
-ui.sh gone 'desc~=^(New messages|Scroll to the latest message)$' > /dev/null
+maestro.sh flow use-the-indicator <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'New messages'
+- extendedWaitUntil:
+    visible:
+      text: 'Fresh news'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '^(New messages|Scroll to the latest message)\$'
+    timeout: 20000
+EOF
 
 step "Message at the bottom" "At the bottom, the owner sends another message; it shows with no button."
 chat.mjs "$owner" "$conversation" "Another one" > /dev/null
-ui.sh wait 'text=Another one' > /dev/null
-ui.sh gone 'desc~=^(New messages|Scroll to the latest message)$' > /dev/null
+maestro.sh flow message-at-the-bottom <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Another one'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '^(New messages|Scroll to the latest message)\$'
+    timeout: 20000
+EOF
 
 step "Scroll back by hand" "Scroll up, let a message arrive, then fling back down by hand; New messages hides at the bottom."
-ui.sh scroll 'text=History 14' 4 up
+maestro.sh flow scroll-back-by-hand <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'History 14'
+    direction: UP
+    timeout: 20000
+EOF
 chat.mjs "$owner" "$conversation" "Last one" > /dev/null
-ui.sh wait 'desc=New messages' > /dev/null
-ui.sh fling 4
-ui.sh wait 'text=Last one' > /dev/null
-ui.sh gone 'desc~=^(New messages|Scroll to the latest message)$' > /dev/null
-ui.sh shot "$EVIDENCE/back-by-hand.png"
+maestro.sh flow scroll-back-by-hand-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'New messages'
+    timeout: 20000
+- swipe:
+    start: '50%,70%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,70%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,70%'
+    end: '50%,15%'
+    duration: 100
+- swipe:
+    start: '50%,70%'
+    end: '50%,15%'
+    duration: 100
+- extendedWaitUntil:
+    visible:
+      text: 'Last one'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      text: '^(New messages|Scroll to the latest message)\$'
+    timeout: 20000
+- takeScreenshot: back-by-hand
+EOF
+mv "$VERIFY_DIR/back-by-hand.png" "$EVIDENCE/back-by-hand.png"

@@ -1,5 +1,6 @@
 # Open a yacht's profile: its details, equipment, times, location and specifications, and the price for the dates the calendar allows.
 # alone: the emulator's screen and the app's data (one emulator per environment)
+# deadline: 400
 # touches: src/app/yachts/[id].tsx src/components/product/yacht-profile.tsx src/components/product/product-screen.tsx src/components/product/offer-breakdown.tsx src/components/product/location-map.tsx src/components/product/fact-list.tsx src/components/product/product-intro.tsx src/components/product/yacht-equipment.tsx src/components/product/yacht-dimensions.tsx src/hooks/use-yacht-trip.ts src/utils/date.ts src/components/product/product-section.tsx app.config.ts src/utils/config.ts
 # covers: /yachts/[id]
 # expects: an unknown yacht says the listing could not be found (product-screen.tsx: ProductLoading) -> Unknown yacht
@@ -45,50 +46,311 @@ db.sh "update skp_place set latitude = 37.7097, longitude = 24.0547 where id = $
 step "Unknown yacht" "Open a yacht link with an id no yacht has; the screen says the listing could not be found."
 app.sh reset
 app.sh open "yachts/999999999"
-ui.sh wait 'text=We could not find this listing.' > /dev/null
+maestro.sh flow unknown-yacht <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'We could not find this listing\\.'
+    timeout: 20000
+EOF
 
 step "Open yacht" "Open the yacht with three nights and two guests while its first load fails; Try again loads it, and it shows details, equipment, times, the marina name for the map, specifications and the price breakdown."
+amount=$(money "$(jq -r .amount <<< "$offer")")
+commission=$(money "$(jq -r .commission <<< "$offer")")
+vat=$(money "$(jq -r .vat <<< "$offer")")
 fault.sh start GET "/api/product/yachts/$id" 500
 app.sh open "yachts/$id?from=$from&to=$to&guests=2"
-ui.sh wait 'text=Something went wrong. Please try again.' 'text=Try again' > /dev/null
-ui.sh tap 'text=Try again'
-ui.sh wait "text=$y" 'text=Olympic Marina, Lavrio, Attica, Greece' 'text~=(?i)^Sailing yacht / Bareboat$' 'text=8 guests' 'text=3 cabins' 'text=8 berths' 'text=2 baths' > /dev/null
-ui.sh wait "text=$(money "$(jq -r .total <<< "$offer")")" "text=$(range "$from" "$to")" > /dev/null
-ui.sh shot "$EVIDENCE/yacht-top.png"
-ui.sh scroll 'text=Length · 12 m' > /dev/null
-ui.sh wait 'text=Beam' 'text=Engine' 'text=40 hp' > /dev/null
-ui.sh scroll 'text=Full batten' > /dev/null
-ui.sh wait 'text=150 L' 'text=Water tank' 'text=300 L' > /dev/null
-ui.sh shot "$EVIDENCE/specs.png"
-ui.sh scroll 'desc=Navigation' > /dev/null
-ui.sh wait 'text=Equipment on board' 'text=GPS' > /dev/null
-ui.sh tap 'desc=Navigation'
-ui.sh gone 'text=GPS' > /dev/null
-ui.sh tap 'desc=Navigation'
-ui.sh wait 'text=GPS' > /dev/null
-ui.sh scroll 'text=Every day@2' > /dev/null
-ui.sh wait 'text=Departure & return' 'text=Olympic Marina' 'text=5:00 pm' 'text=9:00 am' 'text=Every day@2' > /dev/null
-ui.sh shot "$EVIDENCE/map-fallback.png"
-ui.sh scroll 'text=Price for your dates' > /dev/null
-ui.sh scroll 'text=Total' > /dev/null
-ui.sh wait 'text=3 days trip' "text=$(money "$(jq -r .amount <<< "$offer")")" 'text=Skippit fees' \
-  "text=$(money "$(jq -r .commission <<< "$offer")")" 'text=VAT' "text=$(money "$(jq -r .vat <<< "$offer")")" "text=You won't be charged yet" > /dev/null
-ui.sh shot "$EVIDENCE/price.png"
+maestro.sh flow open-yacht <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'Something went wrong\\. Please try again\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Try again'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Try again'
+- extendedWaitUntil:
+    visible:
+      text: '$y'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Olympic Marina, Lavrio, Attica, Greece'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Sailing yacht / Bareboat'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '8 guests'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '3 cabins'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '8 berths'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '2 baths'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq -r .total <<< "$offer")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(range "$from" "$to")'
+    timeout: 20000
+- takeScreenshot: yacht-top
+- scrollUntilVisible:
+    element:
+      text: 'Length · 12 m'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Beam'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Engine'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '40 hp'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Full batten'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '150 L'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Water tank'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '300 L'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: specs
+- scrollUntilVisible:
+    element:
+      text: 'Equipment on board'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Navigation'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'GPS'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: 'Navigation'
+- extendedWaitUntil:
+    notVisible:
+      text: 'GPS'
+    timeout: 20000
+- tapOn:
+    text: 'Navigation'
+- extendedWaitUntil:
+    visible:
+      text: 'GPS'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Departure & return'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Olympic Marina'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '5:00 pm'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: '9:00 am'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: 'Every day'
+      index: 1
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: map-fallback
+- scrollUntilVisible:
+    element:
+      text: 'Price for your dates'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Total'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '3 days trip'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$amount'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Skippit fees'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$commission'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'VAT'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$vat'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "You won't be charged yet"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: price
+EOF
+mv "$VERIFY_DIR/yacht-top.png" "$EVIDENCE/yacht-top.png"
+mv "$VERIFY_DIR/specs.png" "$EVIDENCE/specs.png"
+mv "$VERIFY_DIR/map-fallback.png" "$EVIDENCE/map-fallback.png"
+mv "$VERIFY_DIR/price.png" "$EVIDENCE/price.png"
 
 step "Change dates" "Tap Check-in and pick two nights next to a day the yacht is not free; that day is disabled and the price is for the new dates."
-ui.sh scroll 'desc=Check-in' 8 up > /dev/null
-ui.sh tap 'desc=Check-in'
-ui.sh wait 'text=Choose your dates' > /dev/null
+maestro.sh flow change-dates <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Check-in'
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: 'Check-in'
+- extendedWaitUntil:
+    visible:
+      text: 'Choose your dates'
+    timeout: 20000
+EOF
 dates.sh "$from2" "$to2"
 if [[ $(date -d "$gap" +%m) != $(date -d "$to2" +%m) ]]; then ui.sh tap 'desc=Next month'; fi
-test "$(ui.sh enabled "desc=$(date -d "$gap" '+%A, %B %-d, %Y')")" = false
-ui.sh shot "$EVIDENCE/disabled-day.png"
-ui.sh tap 'desc=Done'
-ui.sh wait 'text=2 days trip' "text=$(money "$(jq -r .total <<< "$offer2")")" "text=$(range "$from2" "$to2")" > /dev/null
+gapday=$(date -d "$gap" '+%A, %B %-d, %Y')
+maestro.sh flow change-dates-2 <<EOF
+- extendedWaitUntil:
+    visible:
+      text: '$gapday'
+      enabled: false
+    timeout: 20000
+- takeScreenshot: disabled-day
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Done'
+- extendedWaitUntil:
+    visible:
+      text: '2 days trip'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$(jq -r .total <<< "$offer2")")'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$(range "$from2" "$to2")'
+    timeout: 20000
+EOF
+mv "$VERIFY_DIR/disabled-day.png" "$EVIDENCE/disabled-day.png"
 
 step "Not available" "Open the yacht for the night of that day; Not available shows and Request to book stays disabled."
 app.sh open "yachts/$id?from=$gap&to=$(date -d '+48 days' +%F)"
-ui.sh scroll 'desc=Check-in' > /dev/null
-ui.sh wait 'text=Not available@2' > /dev/null
-test "$(ui.sh enabled 'desc=Request to book')" = false
-ui.sh shot "$EVIDENCE/not-available.png"
+maestro.sh flow not-available <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Check-in'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Not available'
+      index: 1
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'Request to book'
+      enabled: false
+    timeout: 20000
+- takeScreenshot: not-available
+EOF
+mv "$VERIFY_DIR/not-available.png" "$EVIDENCE/not-available.png"

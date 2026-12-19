@@ -1,4 +1,5 @@
 # A skipper who departs from a whole region is found in Explore at a marina an admin adds to that region later.
+# deadline: 180
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-search-sheet.tsx src/components/product/product-screen.tsx src/hooks/use-place-search.ts
 # covers: /, /profiles/[id]
@@ -29,16 +30,67 @@ name=$(api.sh GET "/api/search/crew?from=$from&to=$to&place=${point/:/%3A}&types
 step "Find at the new marina" "In Explore, pick dates the skipper is free, search Where for the new marina and choose it; the crew search asks for its ref and lists the skipper, whose profile shows the new marina as departure."
 fault.sh start
 app.sh reset
-ui.sh tap 'desc=Edit search'
+maestro.sh flow find-at-the-new-marina <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Edit search'
+EOF
 dates.sh "$from" "$to"
-ui.sh tap 'desc=Where'
-ui.sh type 'desc=Search islands, regions and marinas' "$marina"
-ui.sh tap "desc=$marina, Attica, Greece"
-ui.sh tap 'desc=Show results'
+maestro.sh flow find-at-the-new-marina-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Where'
+- tapOn:
+    text: 'Search islands, regions and marinas'
+- eraseText: 50
+- inputText: '$marina'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: '$marina, Attica, Greece'
+- tapOn:
+    text: 'Show results'
+EOF
 wait_for 10 grep -q "GET /api/search/crew?sort=insertedAt%3AASC&from=$from&to=$to&place=${point/:/%3A}&types=SKIPPER&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-ui.sh scroll "desc=$name" > /dev/null
-ui.sh shot "$EVIDENCE/results.png"
-ui.sh tap "desc=$name"
-ui.sh wait "text=$name" > /dev/null
-ui.sh scroll "text=$marina, Attica" > /dev/null
-ui.sh shot "$EVIDENCE/profile-new-marina.png"
+maestro.sh flow find-at-the-new-marina-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$name'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: results
+- tapOn:
+    text: '$name'
+- extendedWaitUntil:
+    visible:
+      text: '$name'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$marina, Attica'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: profile-new-marina
+EOF
+mv "$VERIFY_DIR/results.png" "$EVIDENCE/results.png"
+mv "$VERIFY_DIR/profile-new-marina.png" "$EVIDENCE/profile-new-marina.png"

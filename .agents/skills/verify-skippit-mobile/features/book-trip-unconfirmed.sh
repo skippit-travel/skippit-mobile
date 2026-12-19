@@ -30,32 +30,150 @@ link="book/yachts/$yacht?from=$from&to=$to&guests=4&departure=${marina/:/%3A}"
 
 step "No answer" "Choose a skipper and Request to book while the server gives no answer (a 502); the page says to check the trips, nothing is booked, and the skipper stays chosen."
 app.sh reset
-ui.sh tap 'desc=Profile'
-ui.sh tap 'desc=Log in'
-ui.sh type 'desc=Email' "$client"
-ui.sh type 'desc=Password' "$PASSWORD"
-ui.sh tap 'desc=Log in'
-ui.sh wait 'desc=Log out' > /dev/null
+maestro.sh flow no-answer <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Profile'
+- tapOn:
+    text: 'Log in'
+- tapOn:
+    text: 'Email'
+- eraseText: 50
+- inputText: '$client'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Password'
+- eraseText: 50
+- inputText: '$PASSWORD'
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: 'Log in'
+- extendedWaitUntil:
+    visible:
+      text: 'Log out'
+    timeout: 20000
+EOF
 app.sh open "$link"
-ui.sh scroll 'text=Add a skipper' > /dev/null
-ui.sh scroll "desc=$taken_name" > /dev/null
-ui.sh wait "desc=$free_name" > /dev/null
-ui.sh tap "desc=$taken_name"
-test "$(ui.sh checked "desc=$taken_name")" = true
+maestro.sh flow no-answer-2 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Add a skipper'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$taken_name'
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$free_name'
+    timeout: 20000
+- tapOn:
+    text: '$taken_name'
+- extendedWaitUntil:
+    visible:
+      text: '$taken_name'
+      checked: true
+    timeout: 20000
+EOF
 fault.sh start POST /api/bookings/trips 502
-ui.sh scroll 'desc=Request to book' > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh scroll 'text=We couldn’t confirm your booking request. Check your trips before you try again.' > /dev/null
+maestro.sh flow no-answer-3 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Request to book'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: 'We couldn’t confirm your booking request\\. Check your trips before you try again\\.'
+    direction: DOWN
+    timeout: 20000
+EOF
 test "$(db.sh "select count(*) from ($mine) b")" = 0
-ui.sh scroll "desc=$taken_name" 8 up > /dev/null
-test "$(ui.sh checked "desc=$taken_name")" = true
-ui.sh shot "$EVIDENCE/unconfirmed.png"
+maestro.sh flow no-answer-4 <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '$taken_name'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$taken_name'
+      checked: true
+    timeout: 20000
+- takeScreenshot: unconfirmed
+EOF
+mv "$VERIFY_DIR/unconfirmed.png" "$EVIDENCE/unconfirmed.png"
 
 step "Refused while free" "Request to book again while the server refuses with a 400 not about the skipper; the error shows and the skipper, still free, stays chosen."
 fault.sh start POST /api/bookings/trips 400
-ui.sh scroll 'desc=Request to book' > /dev/null
-ui.sh tap 'desc=Request to book'
-ui.sh scroll 'text=We could not send your booking request. Please try again.' > /dev/null
-ui.sh scroll "desc=$taken_name" 8 up > /dev/null
-test "$(ui.sh checked "desc=$taken_name")" = true
-ui.sh shot "$EVIDENCE/refused-while-free.png"
+maestro.sh flow refused-while-free <<EOF
+- runFlow:
+    when:
+      visible:
+        id: '.*keyboard_holder'
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Request to book'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: 'Request to book'
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: 'We could not send your booking request\\. Please try again\\.'
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '$taken_name'
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: '$taken_name'
+      checked: true
+    timeout: 20000
+- takeScreenshot: refused-while-free
+EOF
+mv "$VERIFY_DIR/refused-while-free.png" "$EVIDENCE/refused-while-free.png"
