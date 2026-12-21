@@ -60,10 +60,9 @@ fi
 [[ ${args[0]:-} == test ]] && args=(test --test-output-dir "$VERIFY_DIR" --debug-output "$VERIFY_DIR/maestro-debug" --flatten-debug-output "${args[@]:1}")
 export SOCKETS=$sockets MAESTRO=$install/maestro/bin/maestro
 export JAVA_TOOL_OPTIONS="-Duser.home=$cache/maestro-home" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
-start=$(date +%s.%N)
-status=0
 out_log=$(mktemp "$VERIFY_DIR/maestro-out.XXXXXX")
 for _attempt in 1 2; do
+  start=$(date +%s.%N)
   status=0
   # Inside the namespace the process is root, so Java would use /root as its home; JAVA_TOOL_OPTIONS points it at .cache.
   unshare --user --map-root-user --net bash -c '
@@ -79,6 +78,11 @@ for _attempt in 1 2; do
     done
     "$MAESTRO" --device "$ANDROID_SERIAL" "$@" 2>&1 | grep -v "^Picked up JAVA_TOOL_OPTIONS"
     exit "${PIPESTATUS[0]}"' maestro "${args[@]}" > "$out_log" 2>&1 || status=$?
+  elapsed=$(LC_ALL=C awk -v start="$start" -v end="$(date +%s.%N)" 'BEGIN { printf "%.3f", end-start }')
+  if [[ -n ${VERIFY_TIMING:-} ]]; then
+    echo "maestro ${elapsed/./}" >> "$VERIFY_TIMING"
+  fi
+  LC_ALL=C printf '%s %.1fs %s\n' "$(date +%T)" "$elapsed" "$*" | cut -c1-300 >> "$VERIFY_DIR/maestro-calls.log"
   ((status == 0)) && break
   if ((_attempt == 1)) && grep -qE 'MaestroDriverStartupException|AndroidDriverTimeoutException|deviceInfo.*(UNAVAILABLE|INTERNAL)' "$out_log" "$VERIFY_DIR/maestro-debug/maestro.log" 2> /dev/null; then
     sleep 1
@@ -91,5 +95,4 @@ rm -f "$out_log"
 if [[ -d $VERIFY_DIR/maestro-debug ]]; then
   find "$VERIFY_DIR/maestro-debug" -path '*/takeScreenshot/*.png' -exec mv -t "$VERIFY_DIR" {} +
 fi
-LC_ALL=C printf '%s %.1fs %s\n' "$(date +%T)" "$(echo "$(date +%s.%N) - $start" | bc)" "$*" | cut -c1-300 >> "$VERIFY_DIR/maestro-calls.log"
 exit "$status"
