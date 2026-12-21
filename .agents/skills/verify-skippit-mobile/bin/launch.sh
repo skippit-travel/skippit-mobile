@@ -61,7 +61,9 @@ if ! alive "$RUN/adb.pid"; then
   echo "$adb_port" > "$RUN/adb-port"
 fi
 export ANDROID_ADB_SERVER_PORT=$(cat "$RUN/adb-port")
+until=$((SECONDS + 30))
 until (exec 3<> "/dev/tcp/127.0.0.1/$ANDROID_ADB_SERVER_PORT") 2> /dev/null; do
+  ((SECONDS < until)) || { echo "launch: ADB did not listen on port $ANDROID_ADB_SERVER_PORT within 30 s" >&2; exit 1; }
   alive "$RUN/adb.pid" || { echo "launch: the run's ADB server exited:" >&2; cat "$LOGS/adb.log" >&2; exit 1; }
   sleep 0.5
 done
@@ -76,8 +78,8 @@ if ! alive "$RUN/emulator.pid"; then
   done
   [[ -n $pid ]] || { echo "launch: the emulator started but no process of it was found" >&2; exit 1; }
   echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
-  timeout 120 adb wait-for-device
-  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done'
+  timeout 120 adb wait-for-device || { echo "launch: failed waiting for the emulator" >&2; exit 1; }
+  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done' || { echo "launch: failed waiting for Android to boot" >&2; exit 1; }
   adb shell settings put secure autofill_service null
 fi
 
@@ -126,7 +128,7 @@ until curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/"; do
 done
 
 adb root > /dev/null # restarting adbd as root drops every adb reverse, so it comes first
-timeout 60 adb wait-for-device
+timeout 60 adb wait-for-device || { echo "launch: failed reconnecting after adb root" >&2; exit 1; }
 adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
 adb reverse "tcp:$STORAGE_PORT" "tcp:$STORAGE_PORT" > /dev/null

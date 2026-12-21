@@ -116,12 +116,15 @@ Before calling work on skippit-mobile complete, verify it with
 `.agents/skills/verify-skippit-mobile/bin/verify up`. It starts its own backend local stack
 (from a throwaway worktree of `skippit-backend` at `origin/main`), the Android emulator, Metro
 and the app. For a bug, drive the feature that shows it before the fix, and see it fail.
-Update the recipes for behavior the change adds, alters or removes. Drive only that feature
-until it passes. Then run `verify affected` once, drive by name the features it lists that your
-change alters, fix failures, and run `verify down` at the end. `verify affected` skips validated
-reference-only edits and drives changed recipes and the features that check the code it edited.
-Run `verify all` only when asked. A refactor is verified too, even though it is meant to change
-no behavior.
+Update the recipes for behavior the change adds, alters
+or removes. Drive only the changed behavior while working. Finish each drive
+before editing or reviewing. Wait for every reviewer before editing or driving.
+The outer caller owns one final regression after all reviews and simplification.
+Inspect `verify affected --dry`, then run `verify affected` once with any extra
+`--include <feature>` choices. Resolve failures and run `verify down` at the end.
+`verify affected` skips validated reference-only edits and drives changed recipes and the
+features that check the code it edited. Run `verify all` only when asked. A refactor is
+verified too, even though it is meant to change no behavior.
 
 Never attach to or change services, devices and data the verification did not create. Report
 each driven feature as pass, fail or blocked, include proof for the feature of the change

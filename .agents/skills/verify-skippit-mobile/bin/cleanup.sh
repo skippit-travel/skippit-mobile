@@ -2,7 +2,7 @@
 # cleanup.sh: remove everything one environment (VERIFY_RUN_ID) created: Metro, the emulator (adb emu kill), the run's ADB server and the backend
 # stack (containers, volumes, built images and stack files, after saving the app's log to
 # .cache/logs/<run id>/backend-app.log), then check none of it remains. Logs and evidence stay in .cache/logs/ and
-# .cache/evidence/. What the environments share is bin/verify's to remove. With none recorded it exits 0. Safe to repeat after a failure.
+# .cache/evidence/. With none recorded it exits 0. Safe to repeat after a failure.
 set -uo pipefail
 source "$(dirname "$0")/common.sh"
 [[ -d $RUN ]] || { echo "cleanup: no run $VERIFY_RUN_ID recorded"; exit 0; }
@@ -45,6 +45,15 @@ fi
 if [[ -n $project && -n $(project_resources "$project") ]]; then
   echo "cleanup: Docker resources of $project remain" >&2
   status=1
+fi
+
+if ((LANE == 0 && status == 0)) && [[ -f $worktree/.git ]]; then
+  if compgen -G "$RUN-l[0-9]*" > /dev/null; then
+    echo "cleanup: lanes still need the backend worktree of $VERIFY_RUN_ID" >&2
+    status=1
+  else
+    git -C "$worktree" worktree remove "$worktree" || status=1
+  fi
 fi
 
 if ((status)); then

@@ -48,16 +48,19 @@ device_ready() { [[ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/n
 # The skippit-backend clone next to this repo's main clone (SKIPPIT_BACKEND overrides it). Only its git refs and worktree
 # list are touched: the run's stack runs in a worktree of its own under .cache/backend/.
 backend_clone() {
-  local main folder url
+  local main folder url clone=
   if [[ -n ${SKIPPIT_BACKEND:-} ]]; then echo "$SKIPPIT_BACKEND"; return; fi
   main=$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")
   for folder in "$(dirname "$main")"/*/; do
     folder=${folder%/}
-    [[ -e $folder/.git ]] || continue
+    [[ -d $folder/.git ]] || continue
     url=$(git -C "$folder" remote get-url origin 2> /dev/null) || continue
     url=${url,,} url=${url%.git}
-    [[ $url == *[/:]skippit-travel/skippit-backend ]] && { echo "$folder"; return; }
+    [[ $url == *[/:]skippit-travel/skippit-backend ]] || continue
+    [[ -z $clone ]] || { echo "verify: multiple clones of skippit-travel/skippit-backend next to $main; set SKIPPIT_BACKEND" >&2; return 1; }
+    clone=$folder
   done
+  if [[ -n $clone ]]; then echo "$clone"; return; fi
   echo "verify: no clone of skippit-travel/skippit-backend next to $main; clone it there or set SKIPPIT_BACKEND" >&2
   return 1
 }

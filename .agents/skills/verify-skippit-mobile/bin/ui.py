@@ -191,7 +191,7 @@ def describe(attributes):
 
 
 def keyboard_shown():
-    result = subprocess.run(['adb', 'shell', 'dumpsys', 'input_method'], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(['adb', 'shell', 'dumpsys', 'input_method'], stdout=subprocess.PIPE, check=True, text=True, timeout=30)
     return 'mInputShown=true' in result.stdout
 
 
@@ -263,9 +263,11 @@ def main(argv):
             json.dump(hierarchy(), file)
     elif command == 'hide-keyboard':
         if keyboard_shown():
-            subprocess.run(['adb', 'shell', 'input', 'keyevent', 'KEYCODE_BACK'], check=True, capture_output=True, timeout=60)
+            subprocess.run(['adb', 'shell', 'input', 'keyevent', 'KEYCODE_BACK'], check=True, stdout=subprocess.DEVNULL, timeout=30)
             until = time.time() + 5
-            while keyboard_shown() and time.time() < until:
+            while keyboard_shown():
+                if time.time() >= until:
+                    raise SystemExit('ui: keyboard still visible after pressing Back')
                 time.sleep(0.2)
     else:
         raise SystemExit(f'ui: unknown command {command}\n{__doc__}')
