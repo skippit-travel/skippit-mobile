@@ -18,12 +18,6 @@ cleanup() { fault.sh stop; }
 step "Refuse bad names" "Log in and open Name; it shows Verify Before. An empty first name and a one-letter last name say why they are refused."
 app.sh reset
 maestro.sh flow refuse-bad-names <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Profile'
 - tapOn:
@@ -61,12 +55,6 @@ maestro.sh flow refuse-bad-names <<EOF
 EOF
 test "$(ui.sh text 'desc=First name')|$(ui.sh text 'desc=Last name')" = 'Verify|Before'
 maestro.sh flow refuse-bad-names-2 <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'First name'
 - eraseText: 50
@@ -105,12 +93,6 @@ test "$(stored)" = 'Verify|Before'
 step "Show failure" "Save a valid name while the backend answers 500; Your change could not be saved shows."
 fault.sh start PUT /api/settings/personal/name 500
 maestro.sh flow show-failure <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'First name'
 - eraseText: 50
@@ -144,12 +126,6 @@ fault.sh stop
 
 step "Change name" "Save again; Personal & Security and Profile show Changed After."
 maestro.sh flow change-name <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Save'
 - extendedWaitUntil:
@@ -160,12 +136,6 @@ EOF
 test "$(stored)" = 'Changed|After'
 maestro.sh flow change-name-2 <<EOF
 - takeScreenshot: changed
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Navigate up'
 - extendedWaitUntil:
