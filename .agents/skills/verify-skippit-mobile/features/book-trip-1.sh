@@ -9,7 +9,7 @@
 # expects: the trip's prices come from one server quote of the yacht and the chosen skipper (book/[product]/[id].tsx: BookScreen) -> Choose a skipper, Price changes
 # expects: a trip quote with no answer keeps the chosen skipper with Request to book off, says so and offers Try again, which fetches the quote again, so a retry cannot book the yacht alone (book/[product]/[id].tsx: BookScreen, isRefused) -> Choose a skipper
 # expects: a skipper's price that changed since the quote shows the old and new trip totals: when the quote is fetched again before a request, also in the chosen skipper's row, and when Request to book is refused with nothing booked; Request to book then books at the new total (book/[product]/[id].tsx: BookScreen, onRequest, changeNotice; skipper-picker.tsx: SkipperPicker) -> Price changes, Send the trip
-# expects: Request to book sends one trip request that stores both bookings, and opens the yacht's payment first (book/[product]/[id].tsx: send) -> Send the trip
+# expects: Request to book sends one trip request that stores both bookings, and opens the one payment for both (book/[product]/[id].tsx: send) -> Send the trip
 
 s=verify-book-trip-1
 client=$s-client@example.com
@@ -272,7 +272,7 @@ maestro.sh flow price-changes-3 <<EOF
 EOF
 mv "$VERIFY_DIR/price-changed.png" "$EVIDENCE/price-changed.png"
 
-step "Send the trip" "Tap Request to book again; one trip request stores, at the new total, the yacht and skipper bookings for the same dates, and the yacht's payment opens first."
+step "Send the trip" "Tap Request to book again; one trip request stores, at the new total, the yacht and skipper bookings for the same dates, and the one payment for both opens with that total."
 fault.sh start
 maestro.sh flow send-the-trip <<EOF
 - runFlow:
@@ -286,8 +286,12 @@ maestro.sh flow send-the-trip <<EOF
     index: 1
 - extendedWaitUntil:
     visible:
-      text: 'Payment 1 of 2: the yacht'
+      text: 'One payment covers the yacht and the skipper\\. We hold it on your card now and charge it only when both accept\\.'
     timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: '$(money "$third")'
+    timeout: 20000
 EOF
 test "$(fault.sh log | grep -c 'POST /api/bookings/trips -> 201')" = 1
 test "$(db.sh "select sum(total) from skp_booking where id in ($mine)")" = "$third"
@@ -297,6 +301,6 @@ skipper_booking=$(db.sh "$mine and b.product_fk = $skipper")
 api.sh --as "$client" GET "/api/bookings/$yacht_booking" | tee "$EVIDENCE/yacht-booking.json" | jq -e --argjson k "$skipper_booking" --arg d "$marina" \
   '.companion.id == $k and .companion.endsWithThisBooking and .departure.ref == $d and .guests == 4 and (.actions | index("PAY"))' > /dev/null
 maestro.sh flow send-the-trip-2 <<EOF
-- takeScreenshot: payment-yacht
+- takeScreenshot: payment-trip
 EOF
-mv "$VERIFY_DIR/payment-yacht.png" "$EVIDENCE/payment-yacht.png"
+mv "$VERIFY_DIR/payment-trip.png" "$EVIDENCE/payment-trip.png"

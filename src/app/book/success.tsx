@@ -9,7 +9,7 @@ import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, radius, space } from '@/styles/theme';
-import { formatCurrency } from '@/utils/money';
+import { formatCurrency, paysForTrip } from '@/utils/money';
 import type BookingDef from '@/utils/shapes/booking-def';
 
 export default function BookSuccessScreen() {
@@ -36,12 +36,13 @@ export default function BookSuccessScreen() {
     );
   }
 
-  const undecidedTrip = booking.companion?.endsWithThisBooking;
+  const { companion } = booking;
+  const undecidedTrip = companion?.endsWithThisBooking && [booking, companion].some(side => side.bookStatus === 'APPROVAL_PENDING');
   const failed = booking.confirmation === 'FAILED' || booking.confirmation === 'CANCELED';
   const successTexts = () => {
     if (failed) return 'BookSuccess.failed';
     if (booking.bookStatus !== 'APPROVED' || undecidedTrip) return 'BookSuccess';
-    return booking.confirmation === 'PENDING' ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
+    return booking.confirmation === 'PENDING' || companion?.endsWithThisBooking ? 'BookSuccess.pending' : 'BookSuccess.confirmed';
   };
   const texts = successTexts();
   const Icon = failed ? CircleAlert : CircleCheck;
@@ -53,14 +54,12 @@ export default function BookSuccessScreen() {
       <View style={styles.summary}>
         <View style={styles.row}>
           <Text style={styles.label}>{t('BookSuccess.booking')}</Text>
-          <Text style={styles.value}>{undecidedTrip ? `#${booking.id}, #${booking.companion?.id}` : `#${booking.id}`}</Text>
+          <Text style={styles.value}>{companion && paysForTrip(booking) ? `#${booking.id}, #${companion.id}` : `#${booking.id}`}</Text>
         </View>
-        {!undecidedTrip && (
-          <View style={styles.row}>
-            <Text style={styles.label}>{t('BookSuccess.amount')}</Text>
-            <Text style={styles.value}>{formatCurrency(booking.offer.total / 100)}</Text>
-          </View>
-        )}
+        <View style={styles.row}>
+          <Text style={styles.label}>{t('BookSuccess.amount')}</Text>
+          <Text style={styles.value}>{formatCurrency((booking.paymentTotal ?? booking.offer.total) / 100)}</Text>
+        </View>
       </View>
       <Button label={t('BookSuccess.view')} onPress={onView} />
     </View>

@@ -8,3 +8,6 @@ export function offerInEuros(offer?: OfferDef | null): OfferDef | null {
   if (!offer) return null;
   return { amount: offer.amount / 100, commission: offer.commission / 100, vat: offer.vat / 100, total: offer.total / 100 };
 }
+
+export const paysForTrip = (booking: { paymentTotal?: number; offer: { total: number } }) =>
+  booking.paymentTotal !== undefined && booking.paymentTotal !== booking.offer.total;

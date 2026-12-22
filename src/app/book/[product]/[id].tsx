@@ -108,10 +108,10 @@ export default function BookScreen() {
         : { pathname: '/payments/bank' as const, params: next };
     }
     const created = await api.post<Api.CreatedTripResponse>(paths.bookingsTrips, { ...request, yacht: Number(id), skipper: crew.id });
-    const yachtBooking = String(created.yachtBookingId);
+    const next = { bookingId: String(created.yachtBookingId) };
     return created.skipPayment
-      ? { pathname: '/book/success' as const, params: { bookingId: yachtBooking } }
-      : { pathname: '/payments/bank' as const, params: { bookingId: yachtBooking, skipperBookingId: String(created.skipperBookingId) } };
+      ? { pathname: '/book/success' as const, params: next }
+      : { pathname: '/payments/bank' as const, params: next };
   }
 
   function changeNotice() {

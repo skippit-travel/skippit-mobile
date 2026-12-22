@@ -1,14 +1,16 @@
 # Manage a yacht-and-skipper trip: the trip shows the other booking and the departure, Pay now while unpaid, and Cancel booking ends both.
 # alone: the emulator's screen and the app's data (one emulator per environment)
-# touches: src/components/booking/companion-booking.tsx src/components/booking/trip-actions.tsx src/components/booking/booking-screen.tsx src/app/trips/[id].tsx src/utils/shapes/booking-def.ts
+# touches: src/app/payments/bank.tsx src/utils/date.ts src/components/booking/companion-booking.tsx src/components/booking/trip-actions.tsx src/components/booking/booking-screen.tsx src/app/trips/[id].tsx src/utils/shapes/booking-def.ts
 # covers: /trips/[id], /payments/bank
 # expects: the yacht trip shows the departure, the skipper's booking under Also on this trip with its status and the ends-together note, and a link to it (booking-screen.tsx: BookingScreen, companion-booking.tsx: CompanionBooking) -> Paired trip
-# expects: a trip the server lets the guest pay offers Pay now, which opens its payment (trip-actions.tsx: TripActions) -> Pay now
+# expects: when the card of a trip both sides accepted cannot be charged, its page says until when to pay before the whole trip is canceled, and what the one payment comes to (booking-screen.tsx: BookingScreen, paymentDueText; trip-actions.tsx: TripActions; date.ts: formatMoment) -> Card refused
+# expects: a trip the server lets the guest pay offers Pay now, which opens its payment; once both accepted it says that the card is charged now (trip-actions.tsx: TripActions; bank.tsx: PaymentForm) -> Pay now
 # expects: a trip the server lets the guest cancel offers Cancel booking, which asks to cancel the whole trip and cancels both bookings (trip-actions.tsx: TripActions, cancelMessage) -> Cancel the trip
 
 s=verify-trips-paired
 export LC_ALL=C
-client=$s-client@example.com
+money() { python3 -I -c 'import sys; print(f"€{int(sys.argv[1]) / 100:,.2f}")' "$1"; }
+client=$s-client@example.com owner=$s-owner@example.com admin=verify-fixture-admin@example.com
 from=2027-07-10
 to=2027-07-13
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$client'"
@@ -28,6 +30,7 @@ quote=$(api.sh --as "$client" GET "/api/bookings/overview?product=$yacht&from=$f
 created=$(api.sh --as "$client" POST /api/bookings/trips "$(jq -nc --argjson y "$yacht" --argjson k "$skipper" --arg d "$marina" --arg q "$quote" '{yacht: $y, skipper: $k, from: "2027-07-10", to: "2027-07-13", guests: 4, departure: $d, quote: $q}')" | tee "$EVIDENCE/trip.json")
 yacht_booking=$(jq -er .yachtBookingId <<< "$created")
 skipper_booking=$(jq -er .skipperBookingId <<< "$created")
+total=$(money "$(db.sh "select sum(total) from skp_booking where id in ($yacht_booking, $skipper_booking)")")
 
 login() {
   app.sh reset
@@ -92,7 +95,7 @@ maestro.sh flow paired-trip <<EOF
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: 'Nothing is charged until both the charter company and the skipper accept\\. Until then, if one of them says no or the trip is canceled, both bookings end\\.'
+      text: 'The trip is one payment, charged only when both the charter company and the skipper accept\\. Until it is paid, if one of them says no or the trip is canceled, both bookings end\\.'
     direction: DOWN
     timeout: 20000
 - extendedWaitUntil:
@@ -114,7 +117,25 @@ maestro.sh flow paired-trip <<EOF
 EOF
 mv "$VERIFY_DIR/paired-trip.png" "$EVIDENCE/paired-trip.png"
 
-step "Pay now" "The unpaid trip offers Pay now; it opens the trip's payment."
+step "Card refused" "Both sides accept, but the customer's card cannot be charged. Opened again, the trip says until when to pay and shows the total of the one payment."
+api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$yacht_booking&nonce=stub-tx-stubnosettle-$s-$$" > /dev/null
+api.sh --as "$admin" PUT "/api/bookings/$yacht_booking/approve" > /dev/null
+api.sh --as "$owner" PUT "/api/bookings/$skipper_booking/approve" > /dev/null
+app.sh open "trips/$yacht_booking"
+maestro.sh flow card-refused <<EOF
+- extendedWaitUntil:
+    visible:
+      text: 'The yacht and the skipper are both accepted, but the trip is not paid yet\\. Pay by .+, [0-9]{2}:[0-9]{2}, or the whole trip is canceled\\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: 'One payment covers the yacht and the skipper: $total'
+    timeout: 20000
+- takeScreenshot: card-refused
+EOF
+mv "$VERIFY_DIR/card-refused.png" "$EVIDENCE/card-refused.png"
+
+step "Pay now" "That trip offers Pay now; it opens the trip's payment, which says that the card is charged now."
 maestro.sh flow pay-now <<EOF
 - runFlow:
     when:
@@ -131,7 +152,7 @@ maestro.sh flow pay-now <<EOF
     text: 'Pay now'
 - extendedWaitUntil:
     visible:
-      text: 'Payment'
+      text: 'One payment covers the yacht and the skipper\\. Both have accepted, so your card is charged now\\.'
     timeout: 30000 # slow: the payment page loads its Drop-in
 - extendedWaitUntil:
     visible:
@@ -157,7 +178,7 @@ maestro.sh flow cancel-the-trip <<EOF
     text: 'Cancel booking'
 - extendedWaitUntil:
     visible:
-      text: 'Cancel the whole trip, both the yacht and the skipper\\? Your cards will not be charged\\.'
+      text: 'Cancel the whole trip, both the yacht and the skipper\\? Your card will not be charged\\.'
     timeout: 20000
 - takeScreenshot: cancel-trip
 - tapOn:

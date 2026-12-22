@@ -13,12 +13,14 @@ import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import { Heading, Paragraph, TextLink } from '@/components/general/typography';
 import DropIn, { clearCard, requestNonce, type DropInHandle, type DropInMessage } from '@/components/payment/drop-in';
-import { refreshTrips } from '@/actions/refresh';
+import { refreshTrip, refreshTrips } from '@/actions/refresh';
 import useI18n from '@/i18n/use-i18n';
-import { colors, fonts, space } from '@/styles/theme';
+import { colors, fonts, radius, space } from '@/styles/theme';
+import { formatCurrency, paysForTrip } from '@/utils/money';
+import type BookingDef from '@/utils/shapes/booking-def';
 
 type Failure = 'declined' | 'notPayable' | 'unconfirmed';
-type PaymentParams = { bookingId: string; skipperBookingId?: string; yachtBookingId?: string };
+type PaymentParams = { bookingId: string };
 
 const cachePerVisit = { provider: () => new Map() };
 
@@ -31,23 +33,23 @@ function failureOf(error: unknown): Failure {
 
 export default function PaymentScreen() {
   const { t } = useI18n();
-  const { bookingId, skipperBookingId, yachtBookingId } = useLocalSearchParams<PaymentParams>();
+  const { bookingId } = useLocalSearchParams<PaymentParams>();
   const { initialized, isAuthenticated } = useAuthenticated();
 
   if (!initialized) return <ActivityIndicator color={colors.primary} style={styles.loading} />;
   if (!isAuthenticated) {
-    const redirect = `/payments/bank?bookingId=${bookingId}${skipperBookingId ? `&skipperBookingId=${skipperBookingId}` : ''}${yachtBookingId ? `&yachtBookingId=${yachtBookingId}` : ''}`;
-    return <LogInPrompt text={t('app.payment.signed.out')} redirect={redirect} />;
+    return <LogInPrompt text={t('app.payment.signed.out')} redirect={`/payments/bank?bookingId=${bookingId}`} />;
   }
   return (
     <SWRConfig value={cachePerVisit}>
-      <PaymentForm key={bookingId} bookingId={bookingId} skipperBookingId={skipperBookingId} yachtBookingId={yachtBookingId} />
+      <PaymentForm key={bookingId} bookingId={bookingId} />
     </SWRConfig>
   );
 }
 
-function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentParams) {
+function PaymentForm({ bookingId }: PaymentParams) {
   const { t } = useI18n();
+  const { data: booking } = useSWR<BookingDef, Error>(paths.booking(bookingId));
   const webView = useRef<DropInHandle>(null);
   const {
     data: clientToken,
@@ -85,13 +87,9 @@ function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentPar
     setPayStep('checkout');
     try {
       await api.post(paths.braintreeCheckout, undefined, { bookingId, nonce: message.nonce });
-      refreshTrips();
+      await (booking ? refreshTrip(booking) : refreshTrips());
       allowLeaving();
-      router.replace(
-        skipperBookingId
-          ? { pathname: '/payments/bank', params: { bookingId: skipperBookingId, yachtBookingId: bookingId } }
-          : { pathname: '/book/success', params: { bookingId: yachtBookingId ?? bookingId } }
-      );
+      router.replace({ pathname: '/book/success', params: { bookingId } });
     } catch (error) {
       refreshTrips();
       setFailure(failureOf(error));
@@ -103,10 +101,21 @@ function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentPar
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <View style={styles.header}>
-        <Heading>{t(skipperBookingId ? 'BankPage.title.yacht' : yachtBookingId ? 'BankPage.title.skipper' : 'BankPage.title')}</Heading>
+        <Heading>{t('BankPage.title')}</Heading>
+        {booking && (
+          <View style={styles.amount}>
+            <View style={styles.row}>
+              <Text style={styles.label}>{t(paysForTrip(booking) ? 'BookTrip.total' : 'BookSuccess.amount')}</Text>
+              <Text style={styles.value}>{formatCurrency((booking.paymentTotal ?? booking.offer.total) / 100)}</Text>
+            </View>
+            {paysForTrip(booking) && (
+              <Text style={styles.label}>{t(booking.paymentDueAt ? 'BankPage.trip.charged' : 'BankPage.trip.held')}</Text>
+            )}
+          </View>
+        )}
         <Alert tone="error" messages={failure ? [t(`BankPage.${failure}`)] : []} />
         {failure === 'notPayable' && (
-          <TextLink onPress={() => router.replace({ pathname: '/trips/[id]', params: { id: yachtBookingId ?? bookingId } })}>
+          <TextLink onPress={() => router.replace({ pathname: '/trips/[id]', params: { id: bookingId } })}>
             {t('BookSuccess.view')}
           </TextLink>
         )}
@@ -139,6 +148,10 @@ function PaymentForm({ bookingId, skipperBookingId, yachtBookingId }: PaymentPar
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   header: { gap: space(3), paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(3) },
+  amount: { gap: space(1), padding: space(3), borderRadius: radius.panel, backgroundColor: colors.tint },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space(4) },
+  label: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.body },
+  value: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink },
   unavailable: { gap: space(2), paddingHorizontal: space(5) },
   form: { flex: 1, paddingHorizontal: space(3) },
   loading: { ...StyleSheet.absoluteFill },

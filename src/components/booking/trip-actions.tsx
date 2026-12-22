@@ -5,11 +5,12 @@ import { paths } from '@/actions/paths';
 import { refreshTrip } from '@/actions/refresh';
 import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
+import { Paragraph } from '@/components/general/typography';
 import useSaving from '@/hooks/use-saving';
 import useI18n from '@/i18n/use-i18n';
 import { space } from '@/styles/theme';
 import { confirm } from '@/utils/confirm';
-import { formatCurrency } from '@/utils/money';
+import { formatCurrency, paysForTrip } from '@/utils/money';
 import type BookingDef from '@/utils/shapes/booking-def';
 
 const TripActions = ({ booking }: { booking: BookingDef }) => {
@@ -31,6 +32,9 @@ const TripActions = ({ booking }: { booking: BookingDef }) => {
 
   return (
     <View style={styles.block}>
+      {allows('PAY') && paysForTrip(booking) && (
+        <Paragraph>{t('PaymentDue.total', { total: formatCurrency((booking.paymentTotal ?? 0) / 100) })}</Paragraph>
+      )}
       {allows('PAY') && (
         <Button
           label={t('BankPage.pay')}
