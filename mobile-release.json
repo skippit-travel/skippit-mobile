@@ -1,11 +1,11 @@
 {
-  "version": "1.0.5",
+  "version": "1.1.0",
   "runtimeVersion": {
     "android": "2",
     "ios": "0"
   },
   "release": {
-    "bump": "patch",
+    "bump": "minor",
     "delivery": "auto",
     "channel": "preview",
     "platform": "android",
