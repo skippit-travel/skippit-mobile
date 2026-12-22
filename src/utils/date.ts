@@ -25,6 +25,11 @@ export const formatLongDate = (value: string) =>
 export const formatStayDay = (date: string, time?: string) =>
   time ? `${formatLongDate(date)}, ${time.slice(0, 5)}` : formatLongDate(date);
 
+export function formatMoment(dateTime: string) {
+  const date = new Date(dateTime);
+  return `${formatLongDate(toIsoDate(date))}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export const formatDayMonth = (value: string) => formatDate(value, { day: 'numeric', month: 'long' }, 'en-GB');
 
 export const formatTripDates = (from: string, to: string) =>

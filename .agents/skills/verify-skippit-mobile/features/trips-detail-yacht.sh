@@ -109,9 +109,10 @@ maestro.sh flow yacht-trip <<EOF
     visible:
       text: '$percent% refund until $partial'
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: '3 days trip'
+    direction: DOWN
     timeout: 20000
 - takeScreenshot: high-season
 EOF

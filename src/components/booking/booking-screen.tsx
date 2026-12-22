@@ -9,6 +9,7 @@ import BookingBadges from '@/components/booking/booking-badges';
 import CancellationPolicy from '@/components/booking/cancellation-policy';
 import CompanionBooking from '@/components/booking/companion-booking';
 import ProductSummary from '@/components/booking/product-summary';
+import Alert from '@/components/general/alert';
 import Button from '@/components/general/button';
 import RequestFailed from '@/components/general/request-failed';
 import { Heading } from '@/components/general/typography';
@@ -17,7 +18,7 @@ import OfferBreakdown from '@/components/product/offer-breakdown';
 import ProductSection from '@/components/product/product-section';
 import useI18n from '@/i18n/use-i18n';
 import { colors, fonts, space } from '@/styles/theme';
-import { formatLongDate, formatStayDay } from '@/utils/date';
+import { formatLongDate, formatMoment, formatStayDay } from '@/utils/date';
 import { offerInEuros } from '@/utils/money';
 import { placeLabel } from '@/utils/place';
 import type BookingDef from '@/utils/shapes/booking-def';
@@ -44,6 +45,11 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
     return <RequestFailed onRetry={() => mutate()} style={styles.message} />;
   }
 
+  const isClient = path === paths.booking(id);
+  const paymentDueText = () => {
+    if (!isClient) return 'PaymentDue.host';
+    return booking.companion?.endsWithThisBooking ? 'PaymentDue.trip' : 'PaymentDue';
+  };
   const offer = offerInEuros(booking.offer);
   return (
     <ScrollView
@@ -54,6 +60,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
         {error && <RequestFailed onRetry={() => mutate()} />}
         <Heading>{t('BookingDetailsSide.booking', { bookingId: booking.id })}</Heading>
         <BookingBadges bookStatus={booking.bookStatus} paymentStatus={booking.paymentStatus} confirmation={booking.confirmation} />
+        <Alert tone="error" messages={booking.paymentDueAt ? [t(paymentDueText(), { date: formatMoment(booking.paymentDueAt) })] : []} />
         {children?.(booking)}
         <ProductSummary
           product={booking.product}
@@ -67,7 +74,7 @@ const BookingScreen = ({ id, path, notFound, children }: Props) => {
           />
         )}
       </View>
-      {booking.companion && <CompanionBooking companion={booking.companion} isClient={path === paths.booking(id)} />}
+      {booking.companion && <CompanionBooking companion={booking.companion} isClient={isClient} />}
       <ProductSection title={t('BookingDetailsContent.trip')}>
         <FactList
           facts={[

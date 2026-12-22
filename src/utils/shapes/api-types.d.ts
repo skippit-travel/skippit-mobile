@@ -7486,6 +7486,8 @@ export interface components {
             marina?: string;
             message?: string;
             operator?: components["schemas"]["OperatorResponse"];
+            /** Format: date-time */
+            paymentDueAt?: string;
             paymentStatus?: components["schemas"]["PaymentStatus"];
             productName?: string;
             /** Format: int32 */
@@ -7870,7 +7872,11 @@ export interface components {
             insertedAt: string;
             isHighSeason?: boolean;
             offer: components["schemas"]["OfferResponse"];
+            /** Format: date-time */
+            paymentDueAt?: string;
             paymentStatus: components["schemas"]["PaymentStatus"];
+            /** Format: int32 */
+            paymentTotal?: number;
             product: components["schemas"]["ProductTeaserResponse"];
             productType: components["schemas"]["ProductType"];
             /** Format: int32 */
@@ -8208,7 +8214,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_CONFIRM" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_REQUEST_EXPIRED" | "INSTANT_BOOKING_USER" | "INSTANT_BOOKING_BUSINESS" | "INSTANT_BOOKING_EXPIRED" | "BOOKING_CANCELED" | "BOOKING_CANCELED_BUSINESS" | "BOOKING_REFUNDED" | "NEW_MESSAGE";
+        EmailEvent: "REGISTER" | "PASSWORD_FORGOT" | "PASSWORD_CHANGE" | "NEWSLETTER_CONFIRM" | "NEWSLETTER_SUBSCRIBE" | "NEWSLETTER_UNSUBSCRIBE" | "BOOKING_REQUEST_USER" | "BOOKING_REQUEST_BUSINESS" | "BOOKING_REQUEST_APPROVE" | "BOOKING_REQUEST_REJECT" | "BOOKING_REQUEST_EXPIRED" | "INSTANT_BOOKING_USER" | "INSTANT_BOOKING_BUSINESS" | "INSTANT_BOOKING_EXPIRED" | "BOOKING_PAYMENT_DUE" | "BOOKING_PAYMENT_DUE_BUSINESS" | "BOOKING_PAID_BUSINESS" | "BOOKING_CANCELED" | "BOOKING_CANCELED_BUSINESS" | "BOOKING_REFUNDED" | "BOOKING_PAYMENT_FAILED" | "NEW_MESSAGE";
         EmailTemplateDto: {
             event: components["schemas"]["EmailEvent"];
             status?: components["schemas"]["Status"];
@@ -8918,7 +8924,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        PaymentStatus: "PAYMENT_PENDING" | "PAYMENT_CONFIRMED";
+        PaymentStatus: "PAYMENT_PENDING" | "PAYMENT_CONFIRMED" | "PAYMENT_FAILED";
         PayoutDto: {
             /** Format: int32 */
             amount: number;

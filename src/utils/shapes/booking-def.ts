@@ -30,7 +30,10 @@ type BookingDef = {
   offer: OfferDef;
   cancellation?: CancellationDef;
   conversation?: { id: number };
-} & Pick<Api.BookingDetailsResponse, 'confirmation' | 'checkInTime' | 'checkOutTime' | 'breakdown' | 'companion' | 'cancellationRefund'> &
+} & Pick<
+  Api.BookingDetailsResponse,
+  'confirmation' | 'checkInTime' | 'checkOutTime' | 'breakdown' | 'companion' | 'cancellationRefund' | 'paymentTotal' | 'paymentDueAt'
+> &
   Partial<Pick<Api.BookingDetailsResponse, 'actions'>>;
 
 export default BookingDef;
