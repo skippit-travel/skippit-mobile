@@ -117,10 +117,11 @@ maestro.sh flow paired-trip <<EOF
 EOF
 mv "$VERIFY_DIR/paired-trip.png" "$EVIDENCE/paired-trip.png"
 
-step "Card refused" "Both sides accept, but the customer's card cannot be charged. Opened again, the trip says until when to pay and shows the total of the one payment."
+step "Card refused" "Both sides accept, but the customer's card cannot be charged. In the reopened app, the trip says until when to pay and shows the total of the one payment."
 api.sh --as "$client" POST "/api/payments/braintree/checkout?bookingId=$yacht_booking&nonce=stub-tx-stubnosettle-$s-$$" > /dev/null
 api.sh --as "$admin" PUT "/api/bookings/$yacht_booking/approve" > /dev/null
 api.sh --as "$owner" PUT "/api/bookings/$skipper_booking/approve" > /dev/null
+app.sh restart
 app.sh open "trips/$yacht_booking"
 maestro.sh flow card-refused <<EOF
 - extendedWaitUntil:

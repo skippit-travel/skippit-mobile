@@ -13,6 +13,7 @@ const tones: Record<BookStatus | PaymentStatus, Tone> = {
   CANCELED: 'error',
   PAYMENT_PENDING: 'warning',
   PAYMENT_CONFIRMED: 'success',
+  PAYMENT_FAILED: 'error',
 };
 
 const confirmationTones: Record<Api.BookingConfirmation, Tone> = {

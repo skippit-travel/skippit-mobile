@@ -248,6 +248,7 @@ const en = {
   CANCELED: 'Cancelled',
   PAYMENT_PENDING: 'Pending payment',
   PAYMENT_CONFIRMED: 'Payment confirmed',
+  PAYMENT_FAILED: 'Payment failed',
   'BookRequest.title': 'Request to book',
   'BookRequest.details.title': 'Your trip',
   'BookRequest.details.checkIn': 'Check-in',
