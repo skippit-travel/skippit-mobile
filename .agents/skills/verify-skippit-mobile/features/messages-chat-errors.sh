@@ -128,7 +128,8 @@ mv "$VERIFY_DIR/not-found.png" "$EVIDENCE/not-found.png"
 
 step "History fails" "Reopen the app and the conversation while its messages fail to load, both on opening and on the chat connection's reload; the failure shows above the composer, Send keeps what was typed, and Try again shows the messages."
 app.sh restart
-fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500
+# the older page's rule is set here: the list asks for that page as soon as the newest messages show
+fault.sh start GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages" 500 GET "/api/conversations/$conversation/messages?cursor=" 500
 app.sh open "messages/$conversation"
 maestro.sh flow history-fails <<EOF
 - extendedWaitUntil:
@@ -180,8 +181,7 @@ EOF
 mv "$VERIFY_DIR/history-failed.png" "$EVIDENCE/history-failed.png"
 test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = 'Too early'")" = 0
 
-step "Older page fails" "Scroll to the top while the older page fails once; the failure shows at the top and stays after the chat reconnects, and Try again shows the oldest message."
-fault.sh start GET "/api/conversations/$conversation/messages?cursor=" 500
+step "Older page fails" "Scroll to the top, where the older page has failed once; the failure shows at the top and stays after the chat reconnects, and Try again shows the oldest message."
 maestro.sh flow older-page-fails <<EOF
 - runFlow:
     when:
@@ -205,6 +205,7 @@ maestro.sh flow older-page-fails <<EOF
 - takeScreenshot: older-failed
 EOF
 mv "$VERIFY_DIR/older-failed.png" "$EVIDENCE/older-failed.png"
+test "$(fault.sh log | grep -c 'messages?cursor=.* -> 500')" = 1
 fault.sh start
 fault.sh cut
 wait_for 10 reloaded
