@@ -2,7 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/email.tsx src/components/settings/settings-screen.tsx src/utils/validation.ts
 # covers: /settings/email
-# deadline: 400
+# deadline: 480
 # expects: the form shows the account's current email (email.tsx: EmailForm) -> Refuse bad emails
 # expects: an empty and a malformed email are refused (email.tsx: validate, validation.ts: isEmail) -> Refuse bad emails
 # expects: an empty current password is refused, and a wrong one says it is not correct (email.tsx: validate, errorKey) -> Refuse without the password

@@ -1,4 +1,5 @@
 # A trip request that may have gone through, or a refusal while the chosen skipper is still free, keeps the skipper chosen, so trying again cannot book the yacht alone.
+# deadline: 210
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/book/[product]/[id].tsx src/components/booking/skipper-picker.tsx
 # covers: /book/[product]/[id]

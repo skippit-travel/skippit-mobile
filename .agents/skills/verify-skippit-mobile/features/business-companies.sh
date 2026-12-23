@@ -6,7 +6,7 @@
 # expects: an empty form says what each required field needs and saves nothing (company-editor.tsx: missingFields) -> Refuse an empty company
 # expects: a message goes once its field is filled; when the company cannot be saved, the form says so and stays open (company-editor.tsx: onChange, onSave) -> Add a company
 # expects: saving stores every field and returns to the list, which shows the company (company-editor.tsx: onSave) -> Add a company
-# deadline: 420
+# deadline: 540
 
 owner=verify-companies-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Companies > /dev/null

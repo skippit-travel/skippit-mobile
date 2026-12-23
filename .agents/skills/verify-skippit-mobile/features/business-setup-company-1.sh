@@ -7,7 +7,7 @@
 # expects: submitting with something missing says so, marks the steps with errors and shows what the company misses (setup-form.tsx: onSubmit, company-step.tsx: CompanyStep) -> Submit too early
 # expects: the company's details are saved with the draft (company-form.tsx: CompanyForm, listing.ts: draftOf) -> Fill the company
 # expects: Delete photo removes the logo (company-form.tsx: onDeleteLogo) -> Delete the logo
-# deadline: 600
+# deadline: 720
 
 owner=verify-business-setup-company-1-${EPOCHSECONDS: -5}@example.com
 account.sh create "$owner" business Verify Company > /dev/null

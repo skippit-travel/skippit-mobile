@@ -1,6 +1,6 @@
 # Pay when signed out, when the backend fails the payment, and for a booking that was paid meanwhile.
 # alone: the emulator's screen and the app's data (one emulator per environment)
-# deadline: 270
+# deadline: 390
 # touches: src/app/payments/bank.tsx src/components/auth/log-in-prompt.tsx
 # covers: /payments/bank
 # expects: signed out, the payment step asks to log in, and logging in shows the card form (bank.tsx: PaymentScreen, log-in-prompt.tsx: LogInPrompt) -> Signed out

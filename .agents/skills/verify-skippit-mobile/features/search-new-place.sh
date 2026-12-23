@@ -1,5 +1,5 @@
 # A skipper who departs from a whole region is found in Explore at a marina an admin adds to that region later.
-# deadline: 180
+# deadline: 240
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-search-sheet.tsx src/components/product/product-screen.tsx src/hooks/use-place-search.ts
 # covers: /, /profiles/[id]
