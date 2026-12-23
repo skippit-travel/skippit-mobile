@@ -19,7 +19,7 @@ case ${1:?$usage} in
     [[ ${4:-} == --age ]] && age=${5:?--age needs minutes}
     number "$age"
     "$db" "insert into msg_conversation (id, inserted_at, updated_at, participant1_fk, participant2_fk)
-      values (nextval('msg_conversation_seq'), now() - interval '$age minutes', now() - interval '$age minutes', $a, $b) returning id" | head -1
+      values (nextval('msg_conversation_seq'), now() - interval '$age minutes', now() - interval '$age minutes', $a, $b) returning id" | sed -n 1p
     ;;
   messages)
     id=${2:?$usage} sender=$(user_id "${3:?$usage}") count=${4:?$usage} text=${5:?$usage}
