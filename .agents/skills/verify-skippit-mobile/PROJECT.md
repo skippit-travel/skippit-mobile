@@ -330,3 +330,5 @@ restarts Metro, and a native input builds a new APK.
   "DD Mon - DD Mon, YYYY".
 - A result card below the fold can still be in the screen tree: check the order by the cards' tops, not
   with `notVisible`.
+- The backend hides the fake Nausys yachts from dated searches once its occupancy reading is over 2 h 5 min
+  old, so `launch.sh` has it read every minute.

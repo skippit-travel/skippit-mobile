@@ -42,6 +42,8 @@ if [[ ! -d $worktree ]]; then
 fi
 flock -u 8
 stack=$worktree/local-stack/stack
+# read again while the run lasts: the backend hides the dated availability of the fake Nausys after 2 h 5 min unread
+export SKIPPIT_NAUSYS_RESERVATIONS_ENABLED=true SKIPPIT_NAUSYS_RESERVATIONS_INTERVAL=PT1M
 export SKIPPIT_NAUSYS_BOOKINGS_ENABLED=true # off in production: here the yachts are booked at the backend's fake Nausys
 echo "launch: local-stack/stack up --app --stubs --name $VERIFY_RUN_ID (backend $(git -C "$worktree" rev-parse --short HEAD))"
 timeout -k 30 1800 "$stack" up --app --stubs --name "$VERIFY_RUN_ID" >> "$LOGS/stack-up.log" 2>&1 || # slow: a first start builds the backend image

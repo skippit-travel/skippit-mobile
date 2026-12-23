@@ -193,9 +193,10 @@ maestro.sh flow anywhere-2 <<EOF
     notVisible:
       text: 'Show results'
     timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: 'Anywhere'
+    direction: UP
     timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
 wait_for 30 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
