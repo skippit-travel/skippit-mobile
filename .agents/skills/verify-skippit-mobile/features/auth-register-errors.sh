@@ -111,6 +111,7 @@ maestro.sh flow refuse-taken-email <<EOF
     timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Email'
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$taken'
 - runFlow:

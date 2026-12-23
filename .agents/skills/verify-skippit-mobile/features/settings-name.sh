@@ -6,7 +6,7 @@
 # expects: the form shows the account's current name (name.tsx: NameForm) -> Refuse bad names
 # expects: an empty name and a name of one letter or of spaces are refused (name.tsx: validate) -> Refuse bad names
 # expects: a backend failure shows Your change could not be saved and keeps the form (name.tsx: NameForm) -> Show failure
-# expects: a valid name is saved without the spaces around it, and Personal & Security and Profile show it (name.tsx: NameForm) -> Change name
+# expects: a valid name is saved without the spaces around it, and Personal & Security and Profile show it (name.tsx: NameForm, onSubmit) -> Change name
 # expects: the session goes on with the tokens the change returned (api.ts: request, auth-store.ts: startSession) -> Change name
 
 user=verify-settings-name-${EPOCHSECONDS: -5}@example.com

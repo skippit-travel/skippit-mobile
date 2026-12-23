@@ -2,7 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/register/user.tsx src/components/auth/register-form.tsx src/app/auth/registered.tsx src/auth/auth-store.ts
 # covers: /auth/register/user, /auth/registered
-# expects: a valid form creates a pending role.user account and sends the verify email (register-form.tsx: RegisterForm, user.tsx: UserRegisterScreen) -> Register
+# expects: a valid form creates a pending role.user account and sends the verify email (register-form.tsx: onSubmit, user.tsx: UserRegisterScreen) -> Register
 # expects: after registering, Check your email names the address and the app is signed in (registered.tsx: RegisteredScreen, auth-store.ts: startSession) -> Register
 # expects: Continue to Skippit closes the flow on Profile with the new account (registered.tsx: RegisteredScreen) -> Continue
 

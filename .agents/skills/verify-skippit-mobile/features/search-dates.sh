@@ -10,7 +10,7 @@
 # expects: Show results updates the summary and the search sends from and to as yyyy-MM-dd (index.tsx: ExploreScreen, search.ts: searchQuery) -> Choose dates
 # expects: a day tapped after a full range, or one on or before a lone check-in, becomes the new check-in (date-range-calendar.tsx: tripAfter) -> Clear dates
 # expects: Show results cannot be chosen with a check-in alone (dates-sheet.tsx: DatesPicker) -> Clear dates
-# expects: Clear dates and Show results empty both dates and the search sends no from or to (dates-sheet.tsx: DatesPicker, search.ts: searchQuery) -> Clear dates
+# expects: Clear dates and Show results empty both dates and the search sends no from or to (dates-sheet.tsx: DatesPicker, dates-sheet.tsx: change, search.ts: searchQuery) -> Clear dates
 
 a=verify-search-dates-a
 export LC_ALL=C

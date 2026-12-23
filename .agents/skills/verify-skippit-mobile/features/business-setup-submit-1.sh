@@ -29,7 +29,8 @@ submit() {
     element:
       text: 'Submit for Review'
     direction: DOWN
-    timeout: 20000
+    speed: 90
+    timeout: 40000 # slow: scrolls the whole company form
 - tapOn:
     text: 'Submit for Review'
 - extendedWaitUntil:

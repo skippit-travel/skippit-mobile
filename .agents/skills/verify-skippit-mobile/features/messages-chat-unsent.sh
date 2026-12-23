@@ -226,10 +226,8 @@ mv "$VERIFY_DIR/reload-failed.png" "$EVIDENCE/reload-failed.png"
 step "Echo lost" "Send a message whose echo never arrives, let the owner's next ten messages push it out of the newest page, and cut the connection; after the reconnect it is not sent again."
 fault.sh start
 fault.sh cut
-wait_for 10 logged 'GET /chat/native -> websocket opened'
-fault.sh deafen
-# refused from before the send: the missing echo makes the chat reconnect, which must not load the message before the later ones exist
-refuse_chat
+# not "websocket opened": the proxy logs it before the backend's answer reaches the app, and the app reloads only once connected
+wait_for 20 logged "GET /api/conversations/$conversation/messages -> 200"
 maestro.sh flow echo-lost <<EOF
 - runFlow:
     when:
@@ -247,6 +245,12 @@ maestro.sh flow echo-lost <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
+EOF
+# typed first: the app drops a connection that has been silent for 20 s, the backend's heartbeats included
+fault.sh deafen
+# refused from before the send: the missing echo makes the chat reconnect, which must not load the message before the later ones exist
+refuse_chat
+maestro.sh flow echo-lost-send <<EOF
 - tapOn:
     text: 'Send'
 - extendedWaitUntil:

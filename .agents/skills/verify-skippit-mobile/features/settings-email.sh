@@ -9,7 +9,7 @@
 # expects: an account with no password, such as one made with Google, sets its email without being asked for one (email.tsx: EmailForm, validate) -> Account without a password
 # expects: an email another account has is refused with There is already an account with this email (email.tsx: EmailForm) -> Refuse taken email
 # expects: any other failure shows Your change could not be saved (email.tsx: EmailForm) -> Show failure
-# expects: a new email is saved, shows on Personal & Security, and the device stays signed in (email.tsx: EmailForm) -> Change email
+# expects: a new email is saved, shows on Personal & Security, and the device stays signed in (email.tsx: EmailForm, onSubmit) -> Change email
 # expects: the new email logs in and the old one does not (email.tsx: EmailForm) -> Change email
 
 seconds=${EPOCHSECONDS: -5}

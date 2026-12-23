@@ -4,7 +4,7 @@
 # touches: src/app/auth/register/skipper.tsx src/components/auth/register-form.tsx src/app/auth/registered.tsx
 # covers: /auth/register/skipper, /auth/registered
 # expects: Become a skipper on Profile opens the skipper sign-up form (skipper.tsx: SkipperRegisterScreen) -> Register skipper
-# expects: a valid form creates a pending account with role.user and role.business and sends the verify email (skipper.tsx: SkipperRegisterScreen, register-form.tsx: RegisterForm) -> Register skipper
+# expects: a valid form creates a pending account with role.user and role.business and sends the verify email (skipper.tsx: SkipperRegisterScreen, register-form.tsx: onSubmit) -> Register skipper
 # expects: Log in under the title replaces the form with the log-in form (skipper.tsx: SkipperRegisterScreen) -> Switch to log in
 
 user=verify-auth-register-skipper-${EPOCHSECONDS: -5}@example.com

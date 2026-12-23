@@ -4,7 +4,7 @@
 # covers: /business/listings/[id], /business/listings/[id]/edit/[field], /profiles/[id]
 # expects: a profile that fails to load says so, and Try again loads it (listing-screen.tsx: ListingScreen) -> Load the profile
 # expects: the name, licence types and qualifications are shown without an editor, with the address to write to (listings/[id]/index.tsx: Profile) -> Load the profile
-# expects: an empty description is refused, a failed save says so and keeps the text, and a saved one shows on the profile and to guests (listing-editors.tsx: FieldEditor, BioEditor) -> Change the description
+# expects: an empty description is refused, a failed save says so and keeps the text, and a saved one shows on the profile and to guests (listing-editors.tsx: FieldEditor, listing-editors.tsx: onSave, listing-editors.tsx: BioEditor) -> Change the description
 # expects: the languages are chosen from a list and at least one is required (listing-editors.tsx: LanguagesEditor) -> Change languages and places
 # expects: departure places are added by searching and removed one by one, at least one is required, and the skipper then departs from every marina inside them (listing-editors.tsx: DepartureAreasEditor, places-field.tsx: PlacesField) -> Change languages and places
 # expects: cruising places are added by searching, and none is required (listing-editors.tsx: CruisingAreasEditor) -> Change languages and places

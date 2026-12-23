@@ -5,10 +5,10 @@
 # covers: /auth/forgot/change
 # expects: the emailed link opens Choose a new password in the app (change.tsx: ForgotPasswordChangeScreen, +native-intent.tsx: redirectSystemPath) -> Open link
 # expects: empty fields, a password under 8 characters and a different repeat are refused (change.tsx: validate) -> Refuse bad values
-# expects: a backend failure shows We could not change your password (change.tsx: ForgotPasswordChangeScreen) -> Show failure
-# expects: a valid new password shows the success message and the old password stops working (change.tsx: ForgotPasswordChangeScreen) -> Change password
+# expects: a backend failure shows We could not change your password (change.tsx: onSubmit) -> Show failure
+# expects: a valid new password shows the success message and the old password stops working (change.tsx: onSubmit) -> Change password
 # expects: the Log in link opens the log-in form, where the new password signs in (change.tsx: ForgotPasswordChangeScreen) -> Log in with new password
-# expects: a used link shows This link has expired or was already used from the 404 (change.tsx: ForgotPasswordChangeScreen) -> Refuse used link
+# expects: a used link shows This link has expired or was already used from the 404 (change.tsx: onSubmit) -> Refuse used link
 
 user=verify-auth-reset-password-${EPOCHSECONDS: -5}@example.com
 new_password=Verify-Pass-5678

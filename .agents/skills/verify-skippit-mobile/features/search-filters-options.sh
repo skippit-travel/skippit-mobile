@@ -3,7 +3,7 @@
 # deadline: 240
 # touches: src/components/search/filters-sheet.tsx src/hooks/use-search-options.ts src/components/general/sheet.tsx src/utils/search.ts src/app/(tabs)/index.tsx
 # covers: /
-# expects: for yachts the filters offer sort, the boat types and a price per week without dates, and no licence or language filters (filters-sheet.tsx: FiltersSheet, use-search-options.ts: useSearchOptions) -> Yacht filters
+# expects: for yachts the filters offer sort, the boat types and a price per week without dates, and no licence or language filters (filters-sheet.tsx: FiltersSheet, filters-sheet.tsx: FiltersForm, use-search-options.ts: useSearchOptions) -> Yacht filters
 # expects: the sheet closes with Close without applying (sheet.tsx: Sheet) -> Yacht filters
 # expects: a blank maximum price means no limit: the badge goes off and no maximum of 0 is sent (search.ts: searchQuery, activeFilterCount) -> Blank maximum
 # expects: when the languages list fails to load the Languages group is left out, and opening Filters again loads it (use-search-options.ts: useSearchOptions, reload) -> Languages unavailable
