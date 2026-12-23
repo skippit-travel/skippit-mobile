@@ -5,7 +5,7 @@ Read this once before the first command. Paths are relative to
 
 ## Drivers
 
-- The app: the box's Android emulator (AVD `tourikos`), driven with Maestro through the shipped
+- The app: an Android 33 emulator from the skill's own AVD under `.cache/avd/`, driven with Maestro through the shipped
   `bin/maestro.sh` (`maestro-version`), which recipes call as `maestro.sh flow <name> <<EOF` with a step's taps and
   checks in one flow. `bin/ui.sh` runs a single command as a flow and reads values from Maestro's screen
   tree (`has`, `text`, `enabled`, `selected`, `checked`, `bounds`, `dump`); `bin/app.sh` starts and resets the app; plain `adb`
@@ -32,7 +32,8 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
   touched. `env.sh` exports `ANDROID_ADB_SERVER_PORT`, `ANDROID_SERIAL` (`emulator-<port>`) and `MAESTRO_APP_ID`
   (`gr.skippit.app`), which `adb` and `maestro.sh` read.
 - The emulator: started by `verify up` against the run's ADB server with the android-emulator skill's flags
-  (`-read-only`, so the AVD image of the box never changes; this replaces an AVD copy under `.cache/`) plus a port, 4 cores
+  from `.cache/avd/`, which `launch.sh` creates once from the SDK's `google_apis` Android 33 image (it must allow
+  `adb root`), with `-read-only` so environments share it, plus a port, 4 cores
   and 4 GB. `verify down` stops it with `adb emu kill`, then the ADB server.
 - Metro: `expo start` on a spare port, marked with `VERIFY_SKIPPIT_MOBILE_RUN=<run id>` in its
   environment, so cleanup finds it and nothing else.

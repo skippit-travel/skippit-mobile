@@ -103,11 +103,10 @@ maestro.sh flow scroll-up <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
-- scrollUntilVisible:
-    element:
-      text: 'History 13'
-    direction: UP
-    timeout: 20000
+- swipe:
+    start: '50%,40%'
+    end: '50%,60%'
+    duration: 300
 - extendedWaitUntil:
     visible:
       text: 'Scroll to the latest message'

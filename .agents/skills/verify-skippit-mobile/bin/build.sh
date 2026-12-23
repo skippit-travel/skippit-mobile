@@ -11,6 +11,7 @@ source "$(dirname "$0")/common.sh"
 apks=$VERIFY_SKILL/.cache/apk
 mkdir -p "$apks" "$LOGS"
 cd "$ROOT"
+export ANDROID_HOME=${ANDROID_HOME:-$(dirname "$(dirname "$(command -v emulator)")")}
 if [[ ! -d node_modules/expo ]]; then
   pnpm install --frozen-lockfile >> "$LOGS/pnpm-install.log" 2>&1 || { tail -n 20 "$LOGS/pnpm-install.log" >&2; exit 1; }
 fi

@@ -6,7 +6,7 @@
 #    (Spring, PostgreSQL, MinIO, Mailpit and the fakes of every outside API). A second up runs `stack up` again, which
 #    keeps what did not change.
 # 3. The run's own ADB server (adb -P <spare port> server nodaemon, marked, port in $RUN/adb-port; never the default server, which would
-#    also take a phone someone connects) and the box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
+#    also take a phone someone connects) and an Android emulator of the run's own AVD, started with the android-emulator skill's flags plus this environment's port and 4 cores
 #    and 4 GB (the AVD's 2 cores and 2 GB starve the app); autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
 #    (the app's dev command with VERIFY_APP=dev; with VERIFY_APP=build it serves the production bundle, `--no-dev --minify`, as a release does).
@@ -68,6 +68,7 @@ until (exec 3<> "/dev/tcp/127.0.0.1/$ANDROID_ADB_SERVER_PORT") 2> /dev/null; do
   sleep 0.5
 done
 if ! alive "$RUN/emulator.pid"; then
+  create_avd
   exec 7> "${XDG_RUNTIME_DIR:-/tmp}/verify-emulator-port.lock"
   flock -w 180 7 || { echo "launch: another emulator start held the port lock for 180 s" >&2; exit 1; } # slow: another environment's emulator is starting
   DEVICE_PORT=$(free_emulator_port)
@@ -75,7 +76,7 @@ if ! alive "$RUN/emulator.pid"; then
   export ANDROID_SERIAL=$DEVICE
   echo "$DEVICE_PORT" > "$RUN/device-port"
   echo "launch: starting the emulator on port $DEVICE_PORT"
-  setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
+  setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd "$AVD" -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
     -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null 7>&-
   for _ in {1..30}; do
     pid=$(emulator_pid || true)

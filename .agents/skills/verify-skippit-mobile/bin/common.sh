@@ -8,6 +8,9 @@ RUN=$VERIFY_SKILL/.cache/runs/$VERIFY_RUN_ID
 LOGS=$VERIFY_SKILL/.cache/logs/$VERIFY_RUN_ID
 MARKER=VERIFY_SKIPPIT_MOBILE_RUN
 PACKAGE=gr.skippit.app
+AVD=verify-skippit-mobile
+SYSTEM_IMAGE='system-images;android-33;google_apis;x86_64'
+export ANDROID_AVD_HOME=$VERIFY_SKILL/.cache/avd
 LANE=0
 [[ $VERIFY_RUN_ID =~ -l([0-9]+)$ ]] && LANE=${BASH_REMATCH[1]}
 DEVICE_PORT=$(cat "$RUN/device-port" 2> /dev/null || true)
@@ -43,7 +46,7 @@ project_resources() {
 }
 # Only this world's processes: other sessions' worlds run their own, each in its own network namespace.
 world_pgrep() { pgrep -u "$(id -u)" --ns $$ --nslist net "$@"; }
-emulator_pid() { world_pgrep -f -- "qemu-system.* -avd tourikos .*-port $DEVICE_PORT( |\$)" | head -n 1; }
+emulator_pid() { world_pgrep -f -- "qemu-system.* -avd $AVD .*-port $DEVICE_PORT( |\$)" | head -n 1; }
 free_emulator_port() {
   local port listening
   listening=$(ss -Hltn | awk '{ sub(/.*:/, "", $4); print $4 }')
@@ -52,6 +55,19 @@ free_emulator_port() {
   done
   echo "verify: no free emulator port from 5554 to 5682" >&2
   return 1
+}
+# The keyboard is off so the on-screen one shows, as on a phone.
+create_avd() {
+  local avdmanager
+  mkdir -p "$ANDROID_AVD_HOME"
+  (
+    flock 6
+    [[ -f $ANDROID_AVD_HOME/$AVD.avd/.ready ]] && exit 0
+    avdmanager=${ANDROID_HOME:-$(dirname "$(dirname "$(command -v emulator)")")}/cmdline-tools/latest/bin/avdmanager
+    echo no | "$avdmanager" create avd --force -n "$AVD" -k "$SYSTEM_IMAGE" -d medium_phone > /dev/null
+    printf '%s\n' hw.keyboard=no hw.mainKeys=no hw.camera.back=emulated hw.camera.front=emulated >> "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+    touch "$ANDROID_AVD_HOME/$AVD.avd/.ready"
+  ) 6> "$ANDROID_AVD_HOME/create.lock"
 }
 device_ready() { [[ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" == 1 ]]; }
 # The skippit-backend clone next to this repo's main clone (SKIPPIT_BACKEND overrides it). Only its git refs and worktree
