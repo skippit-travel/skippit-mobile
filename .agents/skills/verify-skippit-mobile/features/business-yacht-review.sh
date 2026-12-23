@@ -31,7 +31,7 @@ api.sh --as "$owner" PUT "/api/business/listings/yachts/$yid" "$(jq -nc --argjso
 marina=$(place.sh ref 'Olympic Marina')
 api.sh --as "$owner" PUT "/api/business/listings/yachts/$yid/schedules" "$(jq -nc --arg d "$marina" '[{departure: $d, checkInDays: ["SATURDAY"], checkOutDays: ["SATURDAY"], checkInTime: "17:00", checkOutTime: "09:00", minNights: 7}]')" > /dev/null
 api.sh --as "$owner" PUT "/api/business/listings/yachts/$yid/rates" '{"from":"2027-06-05","to":"2027-06-26","amount":30000}' > /dev/null
-convert -size 800x600 xc:'#2f6f9f' "$files/sirocco.png"
+python3 -I "$VERIFY_SKILL/bin/png.py" "$files/sirocco.png" 800 600 2f6f9f
 curl -fsS --max-time 30 -H "Authorization: Bearer $(account.sh token "$owner")" -H 'X-Skippit-Client: native' \
   -F "file=@$files/sirocco.png;type=image/png" "$API/api/business/listings/yachts/$yid/photos" > /dev/null
 yacht | jq -e '.missing == [] and .status == "DRAFT"' > /dev/null
