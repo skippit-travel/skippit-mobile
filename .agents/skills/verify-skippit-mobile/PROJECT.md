@@ -322,3 +322,11 @@ restarts Metro, and a native input builds a new APK.
   place. Setting the key changes `app.config.ts`'s output, which needs a new APK build.
 - The search results load more pages through `swr/infinite`, which does not read the
   `SWRConfig` provider in the app's bundle: `useSearchResults` passes the fetcher itself.
+- The backend sends chat heartbeats, so after `fault.sh deafen` the app drops the connection within 20 s:
+  type first, then deafen and tap Send.
+- A swipe that must turn a page covers more than half the screen (`adb shell input swipe`): Maestro's
+  starts at the element's centre and can snap back.
+- A booking can cross a month end, so a date check accepts both "DD - DD Mon, YYYY" and
+  "DD Mon - DD Mon, YYYY".
+- A result card below the fold can still be in the screen tree: check the order by the cards' tops, not
+  with `notVisible`.
