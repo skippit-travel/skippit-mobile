@@ -113,9 +113,9 @@ if ! alive "$RUN/metro.pid"; then
   echo "$! $(proc_start $!)" > "$RUN/metro.pid"
 fi
 port=$(cat "$RUN/metro-port")
-until=$((SECONDS + 120)) # slow: Metro starts while other environments boot
+until=$((SECONDS + 300)) # slow: Metro starts while other environments boot
 until out=$(curl -sS --max-time 5 "http://localhost:$port/status" 2>&1) && [[ $out == *running* ]]; do
-  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 120 s: $out" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
+  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 300 s: $out" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   alive "$RUN/metro.pid" || { echo "launch: Metro exited:" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   sleep 1
 done
