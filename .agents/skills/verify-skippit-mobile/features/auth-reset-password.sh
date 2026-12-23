@@ -21,7 +21,7 @@ login() { API_STATUS_OK="200 403" api.sh POST /authentication/token "{\"grant_ty
 step "Open link" "Open the link in the email; Choose a new password shows."
 app.sh reset
 app.sh link "$link"
-maestro.sh flow open-link <<EOF
+maestro_batch <<'BATCH'
 - extendedWaitUntil:
     visible:
       text: 'Choose a new password'
@@ -30,10 +30,8 @@ maestro.sh flow open-link <<EOF
     visible:
       text: 'New password'
     timeout: 20000
-EOF
 
 step "Refuse bad values" "Submit empty, then a 6-character password with a different repeat; each field says why."
-maestro.sh flow refuse-bad-values <<EOF
 - runFlow:
     when:
       visible:
@@ -73,7 +71,7 @@ maestro.sh flow refuse-bad-values <<EOF
       text: 'Passwords do not match'
     timeout: 20000
 - takeScreenshot: bad-values
-EOF
+BATCH
 mv "$VERIFY_DIR/bad-values.png" "$EVIDENCE/bad-values.png"
 
 step "Show failure" "Submit a valid password while the backend answers 500; We could not change your password shows."

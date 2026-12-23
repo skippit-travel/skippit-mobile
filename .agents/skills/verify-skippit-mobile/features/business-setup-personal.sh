@@ -370,7 +370,7 @@ EOF
 mv "$VERIFY_DIR/not-real.png" "$EVIDENCE/not-real.png"
 mv "$VERIFY_DIR/refused.png" "$EVIDENCE/refused.png"
 saved '.birthday == "2020-02-20" and .phone.rawValue == "6912345678"'
-maestro.sh flow refuse-wrong-values-2 <<EOF
+maestro_batch <<'BATCH'
 - runFlow:
     when:
       visible:
@@ -379,10 +379,8 @@ maestro.sh flow refuse-wrong-values-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Personal Details, This step has errors'
-EOF
 
 step "Complete the step" "Correct the year, choose two languages and choose Next; Personal Details is marked Complete and the draft has the values."
-maestro.sh flow complete-the-step <<EOF
 - runFlow:
     when:
       visible:
@@ -446,7 +444,7 @@ maestro.sh flow complete-the-step <<EOF
       text: 'Profile photo'
     timeout: 20000
 - takeScreenshot: complete
-EOF
+BATCH
 mv "$VERIFY_DIR/languages.png" "$EVIDENCE/languages.png"
 mv "$VERIFY_DIR/complete.png" "$EVIDENCE/complete.png"
 saved '.birthday == "1985-02-20" and .phone.rawValue == "6912345678" and [.languages[].description] == ["English"]'
