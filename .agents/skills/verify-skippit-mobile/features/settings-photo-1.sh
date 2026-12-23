@@ -101,7 +101,7 @@ EOF
 mv "$VERIFY_DIR/photo.png" "$EVIDENCE/photo.png"
 first=$(photo)
 curl -fsS --max-time 20 -o "$EVIDENCE/stored.jpg" "$first"
-test "$(identify -format '%m %wx%h' "$EVIDENCE/stored.jpg")" = 'JPEG 1440x1440'
+test "$(python3 -I "$VERIFY_SKILL/bin/jpeg-size.py" "$EVIDENCE/stored.jpg")" = 'JPEG 1440x1440'
 maestro.sh flow choose-a-photo-2 <<EOF
 - runFlow:
     when:
