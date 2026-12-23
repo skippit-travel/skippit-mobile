@@ -68,9 +68,15 @@ until (exec 3<> "/dev/tcp/127.0.0.1/$ANDROID_ADB_SERVER_PORT") 2> /dev/null; do
   sleep 0.5
 done
 if ! alive "$RUN/emulator.pid"; then
-  echo "launch: starting the emulator"
+  exec 7> "${XDG_RUNTIME_DIR:-/tmp}/verify-emulator-port.lock"
+  flock -w 180 7 || { echo "launch: another emulator start held the port lock for 180 s" >&2; exit 1; } # slow: another environment's emulator is starting
+  DEVICE_PORT=$(free_emulator_port)
+  DEVICE=emulator-$DEVICE_PORT
+  export ANDROID_SERIAL=$DEVICE
+  echo "$DEVICE_PORT" > "$RUN/device-port"
+  echo "launch: starting the emulator on port $DEVICE_PORT"
   setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
-    -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null
+    -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null 7>&-
   for _ in {1..30}; do
     pid=$(emulator_pid || true)
     [[ -z $pid ]] || break
@@ -78,8 +84,9 @@ if ! alive "$RUN/emulator.pid"; then
   done
   [[ -n $pid ]] || { echo "launch: the emulator started but no process of it was found" >&2; exit 1; }
   echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
-  timeout 120 adb wait-for-device || { echo "launch: failed waiting for the emulator" >&2; exit 1; }
-  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done' || { echo "launch: failed waiting for Android to boot" >&2; exit 1; }
+  timeout 120 adb wait-for-device || { echo "launch: the emulator did not reach ADB within 120 s" >&2; exit 1; } # slow: a cold emulator boot
+  flock -u 7
+  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done' || { echo "launch: Android did not finish booting within 300 s" >&2; exit 1; } # slow: a cold boot beside two others
   adb shell settings put secure autofill_service null
 fi
 
@@ -105,9 +112,9 @@ if ! alive "$RUN/metro.pid"; then
   echo "$! $(proc_start $!)" > "$RUN/metro.pid"
 fi
 port=$(cat "$RUN/metro-port")
-until=$((SECONDS + 120))
-until curl -fsS --max-time 5 "http://localhost:$port/status" 2> /dev/null | grep -q running; do
-  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 120 s:" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
+until=$((SECONDS + 120)) # slow: Metro starts while other environments boot
+until out=$(curl -sS --max-time 5 "http://localhost:$port/status" 2>&1) && [[ $out == *running* ]]; do
+  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 120 s: $out" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   alive "$RUN/metro.pid" || { echo "launch: Metro exited:" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   sleep 1
 done
@@ -128,7 +135,7 @@ until curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/"; do
 done
 
 adb root > /dev/null # restarting adbd as root drops every adb reverse, so it comes first
-timeout 60 adb wait-for-device || { echo "launch: failed reconnecting after adb root" >&2; exit 1; }
+timeout 30 adb wait-for-device || { echo "launch: the emulator did not reconnect within 30 s after adb root" >&2; exit 1; }
 adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
 adb reverse "tcp:$STORAGE_PORT" "tcp:$STORAGE_PORT" > /dev/null
@@ -143,8 +150,8 @@ if [[ $(recorded installed) != "$apk" ]] || ! adb shell pm path "$PACKAGE" > /de
 fi
 
 until=$((SECONDS + 120))
-until curl -fsS --max-time 10 "$SKIPPIT_API_URL/api/commons/languages" 2> /dev/null | grep -q '"code"'; do # slow: Spring starts
-  ((SECONDS < until)) || { echo "launch: the backend's /api/commons/languages did not answer within 120 s" >&2; exit 1; }
+until out=$(curl -sS --max-time 10 "$SKIPPIT_API_URL/api/commons/languages" 2>&1) && [[ $out == *'"code"'* ]]; do # slow: Spring starts
+  ((SECONDS < until)) || { echo "launch: the backend's /api/commons/languages did not answer within 120 s: ${out:0:500}" >&2; exit 1; }
   sleep 1
 done
 "$VERIFY_SKILL/bin/seed.sh"

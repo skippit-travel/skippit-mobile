@@ -17,8 +17,9 @@ Read this once before the first command. Paths are relative to
 ## Isolation
 
 Isolation level: full. The run owns everything it uses and removes it on `verify down`. It has the main
-environment, `<run>` (`VERIFY_RUN_ID`), on `emulator-5554`, and up to two lanes (the `lanes` file), `<run>-l1` and
-`<run>-l2`, on `-5556` and `-5558`. Lanes run the production bundle.
+environment, `<run>` (`VERIFY_RUN_ID`), and up to two lanes (the `lanes` file), `<run>-l1` and `<run>-l2`. Each has
+an emulator on the first free port from 5554, recorded in `.cache/runs/<run id>/device-port`, so another session's
+emulator is left alone. Lanes run the production bundle.
 They share the checkout, the APK and the backend worktree; the rest each has of its own:
 
 - The backend: a detached git worktree of the skippit-backend clone at `origin/main` (or
