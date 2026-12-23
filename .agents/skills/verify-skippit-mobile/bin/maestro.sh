@@ -51,16 +51,27 @@ for port in 5037 "$emulator_port" $((emulator_port + 1)); do
 done
 
 args=("$@")
+debug=$VERIFY_DIR/maestro-debug
 if [[ ${1:-} == flow ]]; then
   : "${MAESTRO_APP_ID:?maestro.sh: env.sh must export the app id}"
   flow=$(mktemp "$VERIFY_DIR/flow-${2:-step}.XXXXXX.yaml")
   { printf 'appId: %s\n---\n' "$MAESTRO_APP_ID"; cat; } > "$flow"
   args=(test "$flow")
+elif [[ ${1:-} == batch ]]; then
+  args=(test "$2")
+  debug=${2%/*}/maestro-debug
 fi
-[[ ${args[0]:-} == test ]] && args=(test --test-output-dir "$VERIFY_DIR" --debug-output "$VERIFY_DIR/maestro-debug" --flatten-debug-output "${args[@]:1}")
+[[ ${args[0]:-} == test ]] && args=(test --test-output-dir "$VERIFY_DIR" --debug-output "$debug" --flatten-debug-output "${args[@]:1}")
 export SOCKETS=$sockets MAESTRO=$install/maestro/bin/maestro
 export JAVA_TOOL_OPTIONS="-Duser.home=$cache/maestro-home" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 out_log=$(mktemp "$VERIFY_DIR/maestro-out.XXXXXX")
+capture() {
+  if [[ ${1:-} == batch ]]; then
+    tee "$out_log"
+  else
+    cat > "$out_log"
+  fi
+}
 for _attempt in 1 2; do
   start=$(date +%s.%N)
   status=0
@@ -76,23 +87,24 @@ for _attempt in 1 2; do
     for socket in "$SOCKETS"/*; do
       until (exec 3<> "/dev/tcp/127.0.0.1/${socket##*/}") 2> /dev/null; do sleep 0.05; done
     done
-    "$MAESTRO" --device "$ANDROID_SERIAL" "$@" 2>&1 | grep -v "^Picked up JAVA_TOOL_OPTIONS"
-    exit "${PIPESTATUS[0]}"' maestro "${args[@]}" > "$out_log" 2>&1 || status=$?
+    "$MAESTRO" --device "$ANDROID_SERIAL" "$@" 2>&1 | grep --line-buffered -v "^Picked up JAVA_TOOL_OPTIONS"
+    exit "${PIPESTATUS[0]}"' maestro "${args[@]}" 2>&1 | capture "${1:-}" || status=$?
   elapsed=$(LC_ALL=C awk -v start="$start" -v end="$(date +%s.%N)" 'BEGIN { printf "%.3f", end-start }')
   if [[ -n ${VERIFY_TIMING:-} ]]; then
     echo "maestro ${elapsed/./}" >> "$VERIFY_TIMING"
   fi
   LC_ALL=C printf '%s %.1fs %s\n' "$(date +%T)" "$elapsed" "$*" | cut -c1-300 >> "$VERIFY_DIR/maestro-calls.log"
   ((status == 0)) && break
-  if ((_attempt == 1)) && grep -qE 'MaestroDriverStartupException|AndroidDriverTimeoutException|deviceInfo.*(UNAVAILABLE|INTERNAL)' "$out_log" "$VERIFY_DIR/maestro-debug/maestro.log" 2> /dev/null; then
+  if [[ ${1:-} == batch ]] && grep -q '^Run step-' "$out_log"; then break; fi
+  if ((_attempt == 1)) && grep -qE 'MaestroDriverStartupException|AndroidDriverTimeoutException|deviceInfo.*(UNAVAILABLE|INTERNAL)' "$out_log" "$debug/maestro.log" 2> /dev/null; then
     sleep 1
     continue
   fi
   break
 done
-cat "$out_log"
+[[ ${1:-} == batch ]] || cat "$out_log"
 rm -f "$out_log"
-if [[ -d $VERIFY_DIR/maestro-debug ]]; then
-  find "$VERIFY_DIR/maestro-debug" -path '*/takeScreenshot/*.png' -exec mv -t "$VERIFY_DIR" {} +
+if [[ -d $debug ]]; then
+  find "$debug" -path '*/takeScreenshot/*.png' -exec mv -t "$VERIFY_DIR" {} +
 fi
 exit "$status"

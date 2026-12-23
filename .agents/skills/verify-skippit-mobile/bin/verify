@@ -406,11 +406,19 @@ performance_hints() {
   ((${#files[@]})) || return 0
   awk '
     function hint(text) { print name ": line " FNR ": performance hint: " text }
-    FNR == 1 { name = FILENAME; sub(/^.*\//, "", name); sub(/\.sh$/, "", name); previous = "" }
+    FNR == 1 { name = FILENAME; sub(/^.*\//, "", name); sub(/\.sh$/, "", name); previous = terminator = ""; adjacent = 0 }
     /^[ \t]*(#|\/\/|$)/ { next }
     {
       line = $0
       sub(/^[ \t]+/, "", line)
+      if (terminator != "") {
+        if ($0 == terminator) { terminator = ""; adjacent = 1 }
+      } else if (line ~ /^maestro\.sh flow([ \t]+[[:alnum:]_-]+)?[ \t]*<<[ \t]*\047[[:alnum:]_]+\047[ \t]*$/) {
+        if (adjacent) hint("consider maestro_batch for adjacent flows with no shell work between them")
+        split(line, parts, /\047/)
+        terminator = parts[2]
+        adjacent = 0
+      } else if (line !~ /^step "[^"]+" "[^"]+"$/) adjacent = 0
       if (line ~ /waitForLoadState\([ ]*["\047]networkidle|waitUntil:[ ]*["\047]networkidle/)
         hint("wait for the action result instead of network idle")
       if (line ~ /^await new Promise\(\(?[a-zA-Z_]+\)? *=> *setTimeout\([a-zA-Z_]+, *[0-9]+\)\);?$/)
