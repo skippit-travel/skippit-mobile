@@ -5,9 +5,9 @@
 # covers: /auth/forgot
 # expects: Forgot password? on the log-in form opens Reset your password (login.tsx: LoginScreen) -> Open reset
 # expects: an empty email shows Enter your email (index.tsx: validate) -> Refuse empty email
-# expects: a backend failure shows We could not send the reset link and keeps the form (index.tsx: ForgotPasswordScreen) -> Show failure
-# expects: a 429 from the backend shows Too many attempts. Please try again later. and keeps the form (index.tsx: ForgotPasswordScreen) -> Too many attempts
-# expects: sending shows Check your inbox and the backend emails a change-password link (index.tsx: ForgotPasswordScreen, backend-client.ts: backendFetch) -> Send link
+# expects: a backend failure shows We could not send the reset link and keeps the form (forgot/index.tsx: onSubmit) -> Show failure
+# expects: a 429 from the backend shows Too many attempts. Please try again later. and keeps the form (forgot/index.tsx: onSubmit) -> Too many attempts
+# expects: sending shows Check your inbox and the backend emails a change-password link (forgot/index.tsx: onSubmit, backend-client.ts: backendFetch) -> Send link
 # expects: Back to log in returns to the log-in form (index.tsx: ForgotPasswordScreen) -> Back to log in
 
 user=verify-auth-forgot-password-1@example.com

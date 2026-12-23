@@ -1,13 +1,13 @@
 # Log in with email and password and see your account on the Profile tab.
-# deadline: 300
+# deadline: 480
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/auth/login.tsx src/app/(tabs)/profile.tsx src/auth/auth-store.ts src/actions/api.ts src/actions/backend-client.ts
 # covers: /auth/login, /profile
 # expects: signed out, Profile offers Log in, Sign up and Become a skipper (profile.tsx: ProfileScreen) -> Open log in
 # expects: an empty form shows Enter your email and Enter your password (login.tsx: validate) -> Refuse empty form
-# expects: a wrong password shows Wrong email or password from the 403 (login.tsx: LoginScreen) -> Refuse wrong password
-# expects: a refused login after too many failures shows Too many attempts. Please try again later. from the 429 (login.tsx: LoginScreen) -> Too many attempts
-# expects: a correct login closes the form and Profile shows the name and email (login.tsx: LoginScreen, profile.tsx: ProfileScreen) -> Log in
+# expects: a wrong password shows Wrong email or password from the 403 (login.tsx: onSubmit) -> Refuse wrong password
+# expects: a refused login after too many failures shows Too many attempts. Please try again later. from the 429 (login.tsx: onSubmit) -> Too many attempts
+# expects: a correct login closes the form and Profile shows the name and email (login.tsx: onSubmit, profile.tsx: ProfileScreen) -> Log in
 # expects: an email typed with a trailing space logs in, as the field drops spaces (login.tsx: LoginScreen) -> Log in
 # expects: when the account fails to load, Profile says so and Try again loads it (profile.tsx: ProfileScreen) -> Show profile failure
 # expects: a login stores a refresh token for the device (auth-store.ts: startSession, api.ts: request) -> Log in

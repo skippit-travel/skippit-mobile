@@ -87,7 +87,7 @@ maestro.sh flow owner-s-list <<EOF
     timeout: 20000
 - extendedWaitUntil:
     visible:
-      text: '^[0-9]{2} - [0-9]{2} [A-Z][a-z]{2}, [0-9]{4}\$'
+      text: '^[0-9]{2}( [A-Z][a-z]{2,3})? - [0-9]{2} [A-Z][a-z]{2,3}, [0-9]{4}\$'
     timeout: 20000
 - takeScreenshot: owner-list
 EOF

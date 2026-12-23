@@ -2,12 +2,12 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/business/(tabs)/listings.tsx src/components/business/listing-card.tsx src/utils/confirm.ts src/hooks/use-create-listing.ts src/hooks/use-saving.ts src/actions/refresh.ts src/components/general/paged-list.tsx
 # covers: /business/listings, /business/listings/[id]/setup, /profiles/[id]
-# expects: a listing guests see has its switch on; turning it off asks first, and Cancel keeps it (listing-card.tsx: ListingCard) -> Hide the listing
+# expects: a listing guests see has its switch on; turning it off asks first, and Cancel keeps it (listing-card.tsx: onToggle) -> Hide the listing
 # expects: when the state cannot be saved, the card says so and the switch keeps its state (listing-card.tsx: ListingCard) -> Show failure
-# expects: a hidden listing can be shown again (listing-card.tsx: ListingCard) -> Show it again
+# expects: a hidden listing can be shown again (listing-card.tsx: onToggle) -> Show it again
 # expects: Preview listing opens the profile guests see, and Edit the listing's profile (listing-card.tsx: ListingCard) -> Preview the listing
 # expects: pull to refresh shows what an admin decided: a listing under review, refused or disabled has its state in place of the switch, and the first two say why (listing-card.tsx: ListingCard) -> Follow the review
-# expects: Delete listing asks first, says so when it fails, and leaves No listings yet with Create a listing, which opens a new setup (listing-card.tsx: ListingCard, listings.tsx: NoListings) -> Delete the listing
+# expects: Delete listing asks first, says so when it fails, and leaves No listings yet with Create a listing, which opens a new setup (listing-card.tsx: onDelete, listings.tsx: NoListings) -> Delete the listing
 # deadline: 480
 
 s=verify-business-listings

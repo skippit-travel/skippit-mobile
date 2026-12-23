@@ -103,11 +103,10 @@ maestro.sh flow scroll-up <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
-- scrollUntilVisible:
-    element:
-      text: 'History 13'
-    direction: UP
-    timeout: 20000
+- swipe:
+    start: '50%,40%'
+    end: '50%,60%'
+    duration: 300
 - extendedWaitUntil:
     visible:
       text: 'Scroll to the latest message'
@@ -117,7 +116,7 @@ EOF
 mv "$VERIFY_DIR/arrow.png" "$EVIDENCE/arrow.png"
 
 step "Use the arrow" "Tap the arrow; the chat is back at the newest message and the arrow hides."
-maestro.sh flow use-the-arrow <<EOF
+maestro_batch <<'BATCH'
 - runFlow:
     when:
       visible:
@@ -134,10 +133,8 @@ maestro.sh flow use-the-arrow <<EOF
     visible:
       text: 'History 21'
     timeout: 20000
-EOF
 
 step "Load older pages" "Scroll to the top; the two older pages load in order, and no further page is asked for."
-maestro.sh flow load-older-pages <<EOF
 - runFlow:
     when:
       visible:
@@ -166,7 +163,7 @@ maestro.sh flow load-older-pages <<EOF
       text: 'History 2'
     timeout: 20000
 - takeScreenshot: top
-EOF
+BATCH
 test "$(top 'text=History 1')" -lt "$(top 'text=History 2')"
 test "$(older_pages)" = 2
 mv "$VERIFY_DIR/top.png" "$EVIDENCE/top.png"

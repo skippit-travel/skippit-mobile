@@ -6,7 +6,7 @@
 #    (Spring, PostgreSQL, MinIO, Mailpit and the fakes of every outside API). A second up runs `stack up` again, which
 #    keeps what did not change.
 # 3. The run's own ADB server (adb -P <spare port> server nodaemon, marked, port in $RUN/adb-port; never the default server, which would
-#    also take a phone someone connects) and the box's Android emulator, started with the android-emulator skill's flags plus this environment's port and 4 cores
+#    also take a phone someone connects) and an Android emulator of the run's own AVD, started with the android-emulator skill's flags plus this environment's port and 4 cores
 #    and 4 GB (the AVD's 2 cores and 2 GB starve the app); autofill off.
 # 4. Metro (`expo start`, 4 workers: one per CPU exceeds the memory limit) on a spare port, with SKIPPIT_ENV=local, SKIPPIT_API_URL set to the stack's API
 #    (the app's dev command with VERIFY_APP=dev; with VERIFY_APP=build it serves the production bundle, `--no-dev --minify`, as a release does).
@@ -42,6 +42,8 @@ if [[ ! -d $worktree ]]; then
 fi
 flock -u 8
 stack=$worktree/local-stack/stack
+# read again while the run lasts: the backend hides the dated availability of the fake Nausys after 2 h 5 min unread
+export SKIPPIT_NAUSYS_RESERVATIONS_ENABLED=true SKIPPIT_NAUSYS_RESERVATIONS_INTERVAL=PT1M
 export SKIPPIT_NAUSYS_BOOKINGS_ENABLED=true # off in production: here the yachts are booked at the backend's fake Nausys
 echo "launch: local-stack/stack up --app --stubs --name $VERIFY_RUN_ID (backend $(git -C "$worktree" rev-parse --short HEAD))"
 timeout -k 30 1800 "$stack" up --app --stubs --name "$VERIFY_RUN_ID" >> "$LOGS/stack-up.log" 2>&1 || # slow: a first start builds the backend image
@@ -68,9 +70,16 @@ until (exec 3<> "/dev/tcp/127.0.0.1/$ANDROID_ADB_SERVER_PORT") 2> /dev/null; do
   sleep 0.5
 done
 if ! alive "$RUN/emulator.pid"; then
-  echo "launch: starting the emulator"
-  setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd tourikos -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
-    -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null
+  create_avd
+  exec 7> "${XDG_RUNTIME_DIR:-/tmp}/verify-emulator-port.lock"
+  flock -w 180 7 || { echo "launch: another emulator start held the port lock for 180 s" >&2; exit 1; } # slow: another environment's emulator is starting
+  DEVICE_PORT=$(free_emulator_port)
+  DEVICE=emulator-$DEVICE_PORT
+  export ANDROID_SERIAL=$DEVICE
+  echo "$DEVICE_PORT" > "$RUN/device-port"
+  echo "launch: starting the emulator on port $DEVICE_PORT"
+  setsid -f "$VERIFY_SKILL/bin/detach" emulator -avd "$AVD" -read-only -no-window -no-audio -no-boot-anim -gpu swangle -feature -Vulkan \
+    -port "$DEVICE_PORT" -cores 4 -memory 4096 > "$LOGS/emulator.log" 2>&1 < /dev/null 7>&-
   for _ in {1..30}; do
     pid=$(emulator_pid || true)
     [[ -z $pid ]] || break
@@ -78,8 +87,9 @@ if ! alive "$RUN/emulator.pid"; then
   done
   [[ -n $pid ]] || { echo "launch: the emulator started but no process of it was found" >&2; exit 1; }
   echo "$pid $(proc_start "$pid")" > "$RUN/emulator.pid"
-  timeout 120 adb wait-for-device || { echo "launch: failed waiting for the emulator" >&2; exit 1; }
-  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done' || { echo "launch: failed waiting for Android to boot" >&2; exit 1; }
+  timeout 120 adb wait-for-device || { echo "launch: the emulator did not reach ADB within 120 s" >&2; exit 1; } # slow: a cold emulator boot
+  flock -u 7
+  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 1; done' || { echo "launch: Android did not finish booting within 300 s" >&2; exit 1; } # slow: a cold boot beside two others
   adb shell settings put secure autofill_service null
 fi
 
@@ -105,9 +115,9 @@ if ! alive "$RUN/metro.pid"; then
   echo "$! $(proc_start $!)" > "$RUN/metro.pid"
 fi
 port=$(cat "$RUN/metro-port")
-until=$((SECONDS + 120))
-until curl -fsS --max-time 5 "http://localhost:$port/status" 2> /dev/null | grep -q running; do
-  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 120 s:" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
+until=$((SECONDS + 300)) # slow: Metro starts while other environments boot
+until out=$(curl -sS --max-time 5 "http://localhost:$port/status" 2>&1) && [[ $out == *running* ]]; do
+  ((SECONDS < until)) || { echo "launch: Metro did not answer on port $port within 300 s: $out" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   alive "$RUN/metro.pid" || { echo "launch: Metro exited:" >&2; tail -n 20 "$LOGS/metro.log" >&2; exit 1; }
   sleep 1
 done
@@ -128,7 +138,7 @@ until curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$proxy_port/"; do
 done
 
 adb root > /dev/null # restarting adbd as root drops every adb reverse, so it comes first
-timeout 60 adb wait-for-device || { echo "launch: failed reconnecting after adb root" >&2; exit 1; }
+timeout 30 adb wait-for-device || { echo "launch: the emulator did not reconnect within 30 s after adb root" >&2; exit 1; }
 adb reverse "tcp:$API_PORT" "tcp:$proxy_port" > /dev/null
 adb reverse "tcp:$port" "tcp:$port" > /dev/null
 adb reverse "tcp:$STORAGE_PORT" "tcp:$STORAGE_PORT" > /dev/null
@@ -143,8 +153,8 @@ if [[ $(recorded installed) != "$apk" ]] || ! adb shell pm path "$PACKAGE" > /de
 fi
 
 until=$((SECONDS + 120))
-until curl -fsS --max-time 10 "$SKIPPIT_API_URL/api/commons/languages" 2> /dev/null | grep -q '"code"'; do # slow: Spring starts
-  ((SECONDS < until)) || { echo "launch: the backend's /api/commons/languages did not answer within 120 s" >&2; exit 1; }
+until out=$(curl -sS --max-time 10 "$SKIPPIT_API_URL/api/commons/languages" 2>&1) && [[ $out == *'"code"'* ]]; do # slow: Spring starts
+  ((SECONDS < until)) || { echo "launch: the backend's /api/commons/languages did not answer within 120 s: ${out:0:500}" >&2; exit 1; }
   sleep 1
 done
 "$VERIFY_SKILL/bin/seed.sh"

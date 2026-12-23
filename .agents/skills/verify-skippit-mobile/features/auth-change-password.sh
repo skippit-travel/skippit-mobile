@@ -7,7 +7,7 @@
 # expects: empty fields, a new password under 8 characters and a different repeat are refused (password.tsx: validate) -> Refuse bad values
 # expects: a wrong current password shows Your current password is not correct from the 400 (password.tsx: ChangePasswordScreen) -> Refuse wrong password
 # expects: a backend failure shows Your change could not be saved (password.tsx: ChangePasswordScreen) -> Show failure
-# expects: a valid change shows Your password is changed and clears the form (password.tsx: ChangePasswordScreen) -> Change password
+# expects: a valid change shows Your password is changed and clears the form (password.tsx: ChangePasswordScreen, onSubmit) -> Change password
 # expects: the backend deletes the old refresh tokens and returns a new one in the body, which the app stores (backend-client.ts: backendFetch, api.ts: request, auth-store.ts: startSession) -> Change password, Stay signed in
 
 user=verify-auth-change-password-${EPOCHSECONDS: -5}@example.com

@@ -15,6 +15,10 @@ to=$(date -d '+43 days' +%F)
 none='No one is free for these dates. Try other dates or fewer filters.'
 crew="GET /api/search/crew?sort"
 
+card_top() {
+  jq --arg name "$1" 'first(.. | objects | select(.accessibilityText? == $name) | .bounds | capture("^\\[[0-9]+,(?<top>[0-9]+)\\]").top | tonumber) // 100000' "$VERIFY_DIR/sorted.json"
+}
+
 cleanup() {
   fault.sh stop
   skipper.sh delete "$a" > /dev/null || true
@@ -106,13 +110,11 @@ maestro.sh flow sort-by-price-4 <<EOF
     visible:
       text: '1'
     timeout: 20000
-- extendedWaitUntil:
-    notVisible:
-      text: '$name_a'
-    timeout: 20000
 - takeScreenshot: sorted
 EOF
 mv "$VERIFY_DIR/sorted.png" "$EVIDENCE/sorted.png"
+ui.sh dump "$VERIFY_DIR/sorted.json"
+test "$(card_top "$name_b")" -lt "$(card_top "$name_a")"
 
 step "Price range" "Set Max (€) between the two skippers' trip totals; the search asks for that maximum in cents and only the cheaper skipper shows."
 maestro.sh flow price-range <<EOF

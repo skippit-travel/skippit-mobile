@@ -385,6 +385,37 @@ a cold start. Leave unrelated recipes alone.
   server errors since the failing step began to `server-errors.txt`. The summary line then
   shows the first of them.
 
+### Android batches
+
+Use `maestro_batch` for consecutive Maestro steps in one recipe on the same
+app and actor. It runs one `maestro test` with a `runFlow` per step. Keep each
+`step` line at column one, with literal double-quoted text, and keep every
+assertion and screenshot in order. Only put Maestro commands between steps.
+If the first step already started outside the batch, begin with its remaining
+Maestro commands and omit the repeated `step` line. Combine consecutive flows
+within one step under its original label.
+
+```bash
+maestro_batch <<'BATCH'
+step "Open editor" "Choose New note and see the empty editor."
+- tapOn: "New note"
+- assertVisible: "Title"
+- takeScreenshot: editor
+step "Cancel note" "Cancel and return to the notes list."
+- tapOn: "Cancel"
+- assertVisible: "Notes"
+- takeScreenshot: notes
+BATCH
+mv "$VERIFY_DIR/editor.png" "$VERIFY_DIR/notes.png" "$EVIDENCE/"
+```
+
+End the batch before any shell work, including fixture changes, reading or
+moving evidence, branching, changing the environment or applying a timeout.
+Use distinct screenshot names. Keep `maestro.sh flow <name> <<'EOF'` for
+single steps and calls that need shell expansion, their own exit status,
+relative files or fresh Maestro state. Never defer a shell command to batch
+more steps. Use the regular CLI, never `--continuous`.
+
 ### Waits and errors
 
 These rules hold for recipes and for every helper in `bin/`.
@@ -458,8 +489,7 @@ users, reloads that prove persistence and screenshots that show the result.
 Split a slow feature at independent outcomes. Separate display, rejection,
 timeout and recovery. Share navigation selectors in helpers. Preserve a real
 end-to-end path for setup. Use isolated fixtures for other starting states.
-For Android inspect `maestro-calls.log` and `verify --profile`. Combine adjacent
-commands until a fixture or evidence boundary. Use controlled timers only
+For Android inspect `maestro-calls.log` and `verify --profile`. Use controlled timers only
 when allowed and check both sides of an expiry.
 
 ### Done

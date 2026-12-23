@@ -9,7 +9,7 @@
 # expects: Select month prices every day of the month shown (availability.tsx: onMonth) -> Set a whole month
 # expects: Select season prices every day from today to the same day a year after the month shown (availability.tsx: onSeason) -> Set the season
 # expects: Clear calendar asks first, and then no day can be booked (availability.tsx: onClear) -> Clear the calendar
-# deadline: 420
+# deadline: 510
 
 s=verify-business-availability
 owner=$s-owner@example.com

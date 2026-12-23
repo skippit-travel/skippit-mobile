@@ -2,6 +2,7 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/trips/[id].tsx src/components/booking/booking-screen.tsx src/components/booking/booking-badges.tsx src/components/booking/product-summary.tsx src/components/booking/cancellation-policy.tsx src/i18n/lang/i18n.en.ts src/utils/date.ts
 # covers: /trips/[id]
+# expects: tapping a trip card on Trips opens that trip (trip-card.tsx: openTrip) -> Skipper trip
 # expects: a trip shows Booking #, the booking and payment status, the skipper as Skipper, check-in, check-out, guests and the request date (booking-screen.tsx: BookingScreen, product-summary.tsx: ProductSummary) -> Skipper trip
 # expects: a low-season trip shows Low season with inclusive refund deadlines, the booking's partial refund percentage and the price details (booking-screen.tsx: BookingScreen, cancellation-policy.tsx: CancellationPolicy) -> Skipper trip
 # expects: after the host approves, pulling the trip down shows Approved and Payment confirmed, Braintree charged the authorized payment, and Trips shows the same without a pull (booking-screen.tsx: onRefresh, booking-badges.tsx: BookingBadges) -> Host approves

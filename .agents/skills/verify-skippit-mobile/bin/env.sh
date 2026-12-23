@@ -17,9 +17,8 @@ if [[ -f $VERIFY_RUN_DIR/stack.env ]]; then
 fi
 PASSWORD=Verify-Pass-1234
 PUSH_TOKEN='ExponentPushToken[verify-stub-device]'
-lane=0
-[[ $VERIFY_RUN_ID =~ -l([0-9]+)$ ]] && lane=${BASH_REMATCH[1]}
-export ANDROID_SERIAL=emulator-$((5554 + 2 * lane))
+device_port=$(cat "$VERIFY_RUN_DIR/device-port" 2> /dev/null || true)
+export ANDROID_SERIAL=emulator-${device_port:-none}
 ANDROID_ADB_SERVER_PORT=$(cat "$VERIFY_RUN_DIR/adb-port" 2> /dev/null || true)
 MAESTRO_APP_ID=gr.skippit.app
 export ANDROID_ADB_SERVER_PORT MAESTRO_APP_ID VERIFY_SKILL VERIFY_RUN_ID VERIFY_RUN_DIR PASSWORD PUSH_TOKEN API MAIL MEDIA METRO

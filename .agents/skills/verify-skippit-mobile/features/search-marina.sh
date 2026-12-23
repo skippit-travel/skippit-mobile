@@ -1,5 +1,5 @@
 # Narrow the yacht search on Explore to a place found by typing its name: a region covers every marina inside it.
-# deadline: 330
+# deadline: 450
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/(tabs)/index.tsx src/components/search/place-sheet.tsx src/components/search/place-search-sheet.tsx src/hooks/use-place-search.ts src/utils/search.ts src/utils/place.ts src/utils/shapes/place-def.ts
 # covers: /
@@ -34,7 +34,7 @@ maestro.sh flow open-yachts <<EOF
 - tapOn:
     text: 'Yachts'
 EOF
-wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 30 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 maestro.sh flow open-yachts-2 <<EOF
 - runFlow:
     when:
@@ -46,12 +46,12 @@ maestro.sh flow open-yachts-2 <<EOF
     element:
       text: '$a'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - scrollUntilVisible:
     element:
       text: '$b'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
 
 step "Search places" "Open Where; it offers Anywhere and Attica with its country, zzz shows No place matches, and att leaves Attica without Anywhere."
@@ -66,7 +66,7 @@ maestro.sh flow search-places <<EOF
     element:
       text: 'Edit search'
     direction: UP
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Edit search'
 - tapOn:
@@ -74,15 +74,15 @@ maestro.sh flow search-places <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Search islands, regions and marinas'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     visible:
       text: 'Anywhere'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     visible:
       text: 'Attica, Greece'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Search islands, regions and marinas'
 - eraseText: 50
@@ -90,11 +90,11 @@ maestro.sh flow search-places <<EOF
 - extendedWaitUntil:
     visible:
       text: 'No place matches'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     notVisible:
       text: 'Attica, Greece'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - runFlow:
     when:
       visible:
@@ -108,11 +108,11 @@ maestro.sh flow search-places <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Attica, Greece'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     notVisible:
       text: 'Anywhere'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - takeScreenshot: where-sheet
 EOF
 mv "$VERIFY_DIR/where-sheet.png" "$EVIDENCE/where-sheet.png"
@@ -131,20 +131,20 @@ maestro.sh flow filter-by-region <<EOF
 - extendedWaitUntil:
     notVisible:
       text: 'Search islands, regions and marinas'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Show results'
 - extendedWaitUntil:
     visible:
       text: 'Attica'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - scrollUntilVisible:
     element:
       text: '$a'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
-wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 30 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&place=${attica/:/%3A}&guests=1&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 api.sh GET "/api/search/yachts?sort=insertedAt:ASC&place=$attica&page=0" | tee "$EVIDENCE/attica.json" | jq -e --arg a "$a" '[.content[].name | select(startswith("verify-search-marina-"))] == [$a]' > /dev/null
 maestro.sh flow filter-by-region-2 <<EOF
 - takeScreenshot: attica-results
@@ -163,7 +163,7 @@ maestro.sh flow anywhere <<EOF
     element:
       text: 'Edit search'
     direction: UP
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Edit search'
 - tapOn:
@@ -171,7 +171,7 @@ maestro.sh flow anywhere <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Anywhere'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
 fault.sh start
 maestro.sh flow anywhere-2 <<EOF
@@ -183,14 +183,23 @@ maestro.sh flow anywhere-2 <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Anywhere'
+- extendedWaitUntil:
+    notVisible:
+      text: 'Search islands, regions and marinas'
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Show results'
 - extendedWaitUntil:
-    visible:
+    notVisible:
+      text: 'Show results'
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
+- scrollUntilVisible:
+    element:
       text: 'Anywhere'
-    timeout: 20000
+    direction: UP
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
-wait_for 10 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
+wait_for 30 grep -q 'GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&page=0 -> 200' "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
 maestro.sh flow anywhere-3 <<EOF
 - runFlow:
     when:
@@ -202,6 +211,6 @@ maestro.sh flow anywhere-3 <<EOF
     element:
       text: '$b'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 EOF
 test "$(grep -c 'place=' "$VERIFY_RUN_DIR/fault-proxy.log" || true)" = 0

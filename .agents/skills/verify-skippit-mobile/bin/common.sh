@@ -1,6 +1,6 @@
 # common.sh: shared values and functions of launch.sh, cleanup.sh, doctor.sh and the helpers. Sourced; never creates resources.
-# A run has one environment or more. VERIFY_RUN_ID names one of them: "<run>" is the main copy, which has emulator-5554, and
-# "<run>-l<number>" is lane <number>, which has emulator-<5554 + 2 * number>.
+# A run has one environment or more. VERIFY_RUN_ID names one of them: "<run>" is the main copy and "<run>-l<number>" is lane
+# <number>. Each has an emulator of its own on the port launch.sh picked and recorded.
 : "${VERIFY_SKILL:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 : "${VERIFY_RUN_ID:=$(cat "$VERIFY_SKILL/.cache/run-id" 2> /dev/null || echo none)}"
 ROOT=$(cd "$VERIFY_SKILL/../../.." && pwd)
@@ -8,10 +8,13 @@ RUN=$VERIFY_SKILL/.cache/runs/$VERIFY_RUN_ID
 LOGS=$VERIFY_SKILL/.cache/logs/$VERIFY_RUN_ID
 MARKER=VERIFY_SKIPPIT_MOBILE_RUN
 PACKAGE=gr.skippit.app
+AVD=verify-skippit-mobile
+SYSTEM_IMAGE='system-images;android-33;google_apis;x86_64'
+export ANDROID_AVD_HOME=$VERIFY_SKILL/.cache/avd
 LANE=0
 [[ $VERIFY_RUN_ID =~ -l([0-9]+)$ ]] && LANE=${BASH_REMATCH[1]}
-DEVICE_PORT=$((5554 + 2 * LANE))
-DEVICE=emulator-$DEVICE_PORT
+DEVICE_PORT=$(cat "$RUN/device-port" 2> /dev/null || true)
+DEVICE=emulator-${DEVICE_PORT:-none}
 BACKEND_WORKTREE=$VERIFY_SKILL/.cache/backend/${VERIFY_RUN_ID%-l[0-9]*}
 export ANDROID_SERIAL=$DEVICE
 [[ -f $RUN/adb-port ]] && export ANDROID_ADB_SERVER_PORT=$(cat "$RUN/adb-port")
@@ -43,7 +46,29 @@ project_resources() {
 }
 # Only this world's processes: other sessions' worlds run their own, each in its own network namespace.
 world_pgrep() { pgrep -u "$(id -u)" --ns $$ --nslist net "$@"; }
-emulator_pid() { world_pgrep -f -- "qemu-system.* -avd tourikos .*-port $DEVICE_PORT( |\$)" | head -n 1; }
+emulator_pid() { world_pgrep -f -- "qemu-system.* -avd $AVD .*-port $DEVICE_PORT( |\$)" | head -n 1; }
+free_emulator_port() {
+  local port listening
+  listening=$(ss -Hltn | awk '{ sub(/.*:/, "", $4); print $4 }')
+  for ((port = 5554; port <= 5682; port += 2)); do
+    grep -qxE "$port|$((port + 1))" <<< "$listening" || { echo "$port"; return; }
+  done
+  echo "verify: no free emulator port from 5554 to 5682" >&2
+  return 1
+}
+# The keyboard is off so the on-screen one shows, as on a phone.
+create_avd() {
+  local avdmanager
+  mkdir -p "$ANDROID_AVD_HOME"
+  (
+    flock 6
+    [[ -f $ANDROID_AVD_HOME/$AVD.avd/.ready ]] && exit 0
+    avdmanager=${ANDROID_HOME:-$(dirname "$(dirname "$(command -v emulator)")")}/cmdline-tools/latest/bin/avdmanager
+    echo no | "$avdmanager" create avd --force -n "$AVD" -k "$SYSTEM_IMAGE" -d medium_phone > /dev/null
+    printf '%s\n' hw.keyboard=no hw.mainKeys=no hw.camera.back=emulated hw.camera.front=emulated >> "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+    touch "$ANDROID_AVD_HOME/$AVD.avd/.ready"
+  ) 6> "$ANDROID_AVD_HOME/create.lock"
+}
 device_ready() { [[ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" == 1 ]]; }
 # The skippit-backend clone next to this repo's main clone (SKIPPIT_BACKEND overrides it). Only its git refs and worktree
 # list are touched: the run's stack runs in a worktree of its own under .cache/backend/.
@@ -66,10 +91,10 @@ backend_clone() {
 }
 # probe <label> <command...>: retry a read-only check for up to 30 s, so a loaded machine never fails a drive.
 probe() {
-  local label=$1 until=$((SECONDS + 30))
+  local label=$1 until=$((SECONDS + 30)) out
   shift
-  until "$@" > /dev/null 2>&1; do
-    ((SECONDS < until)) || { echo "doctor: FAIL: $label" >&2; return 1; }
+  until out=$("$@" 2>&1); do
+    ((SECONDS < until)) || { printf 'doctor: FAIL: %s\n%s\n' "$label" "$(tail -n 5 <<< "$out")" >&2; return 1; }
     sleep 1
   done
   echo "doctor: ok: $label"

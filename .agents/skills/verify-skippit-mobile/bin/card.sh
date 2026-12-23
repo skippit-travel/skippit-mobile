@@ -3,8 +3,9 @@
 #   one Maestro flow, one key at a time because the Drop-in's fields reformat while typing. 4111111111111111 is authorized;
 #   4000111111111115 is declined (the Braintree stub turns it into its declined nonce). The form sits in a WebView that the
 #   keyboard shrinks, and a field below its edge reports bounds of no height, so a tap misses it (the CVV field also sits under the
-#   Pay now bar, and a tap there lands in the expiry field). The flow therefore hides a keyboard left open by the previous fill,
-#   and before each field waits for the form to stop moving and swipes it up.
+#   Pay now bar, and a tap there lands in the expiry field). The flow therefore hides a keyboard left open by the previous fill
+#   before it waits for the card number, which that keyboard pushes below the edge after a refused payment, and before each
+#   field waits for the form to stop moving and swipes it up.
 # Example: card.sh 4111111111111111
 set -euo pipefail
 number=${1:?usage: card.sh <number>}
@@ -15,7 +16,7 @@ keys() {
 "$(dirname "$0")/maestro.sh" flow card > /dev/null <<EOT
 - extendedWaitUntil:
     visible:
-      id: 'credit-card-number'
+      id: 'cardholder-name'
     timeout: 30000
 - runFlow:
     when:
@@ -23,6 +24,10 @@ keys() {
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: 'credit-card-number'
+    timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
     id: 'cardholder-name'

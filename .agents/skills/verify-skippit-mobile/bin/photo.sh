@@ -13,7 +13,7 @@ case ${1:?usage: photo.sh add | remove} in
     file=$VERIFY_SKILL/.cache/verify-photo.png
     [[ -s $file ]] || {
       temporary=$VERIFY_SKILL/.cache/verify-photo.$$.png
-      convert -size 3000x2000 'gradient:#cc3604-#0b6cff' -fill white -gravity center -pointsize 400 -annotate 0 PHOTO "$temporary"
+      python3 -I "$VERIFY_SKILL/bin/png.py" "$temporary" 3000 2000 cc3604 0b6cff
       mv "$temporary" "$file"
     }
     adb push "$file" "$photo" > /dev/null

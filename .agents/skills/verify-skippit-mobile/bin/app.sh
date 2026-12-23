@@ -26,11 +26,10 @@ connect() {
 launch() {
   adb shell am force-stop "$package"
   connect
-  # slow: the first launch after Metro starts bundles the app
   "$VERIFY_SKILL/bin/maestro.sh" flow app-launch >&2 <<'EOF'
 - extendedWaitUntil:
     visible: Explore
-    timeout: 90000
+    timeout: 90000 # slow: the first launch after Metro starts bundles the app
 EOF
 }
 

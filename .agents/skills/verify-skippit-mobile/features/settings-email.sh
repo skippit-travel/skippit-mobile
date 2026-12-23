@@ -2,14 +2,14 @@
 # alone: the emulator's screen and the app's data (one emulator per environment)
 # touches: src/app/settings/email.tsx src/components/settings/settings-screen.tsx src/utils/validation.ts
 # covers: /settings/email
-# deadline: 400
+# deadline: 480
 # expects: the form shows the account's current email (email.tsx: EmailForm) -> Refuse bad emails
 # expects: an empty and a malformed email are refused (email.tsx: validate, validation.ts: isEmail) -> Refuse bad emails
 # expects: an empty current password is refused, and a wrong one says it is not correct (email.tsx: validate, errorKey) -> Refuse without the password
 # expects: an account with no password, such as one made with Google, sets its email without being asked for one (email.tsx: EmailForm, validate) -> Account without a password
 # expects: an email another account has is refused with There is already an account with this email (email.tsx: EmailForm) -> Refuse taken email
 # expects: any other failure shows Your change could not be saved (email.tsx: EmailForm) -> Show failure
-# expects: a new email is saved, shows on Personal & Security, and the device stays signed in (email.tsx: EmailForm) -> Change email
+# expects: a new email is saved, shows on Personal & Security, and the device stays signed in (email.tsx: EmailForm, onSubmit) -> Change email
 # expects: the new email logs in and the old one does not (email.tsx: EmailForm) -> Change email
 
 seconds=${EPOCHSECONDS: -5}

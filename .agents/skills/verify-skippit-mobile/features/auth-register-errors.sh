@@ -1,6 +1,6 @@
 # See the backend's reasons when it refuses a sign-up: an email it does not accept, one that has an account, or too many attempts.
 # alone: the emulator's screen and the app's data (one emulator per environment)
-# deadline: 320
+# deadline: 450
 # touches: src/components/auth/register-form.tsx src/components/general/checkbox-field.tsx src/components/general/alert.tsx
 # covers: /auth/register/user
 # expects: an email the backend's validation refuses shows its message from the 400 errors (register-form.tsx: errorsOf) -> Show server validation
@@ -85,13 +85,13 @@ maestro.sh flow show-server-validation-2 <<EOF
     element:
       text: 'Create account'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Create account'
 - extendedWaitUntil:
     visible:
       text: 'Email does not have proper format'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - takeScreenshot: server-validation
 EOF
 mv "$VERIFY_DIR/server-validation.png" "$EVIDENCE/server-validation.png"
@@ -108,9 +108,10 @@ maestro.sh flow refuse-taken-email <<EOF
     element:
       text: 'Email'
     direction: UP
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Email'
+    point: '98%,50%'
 - eraseText: 50
 - inputText: '$taken'
 - runFlow:
@@ -123,17 +124,17 @@ maestro.sh flow refuse-taken-email <<EOF
     element:
       text: 'Create account'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - tapOn:
     text: 'Create account'
 - extendedWaitUntil:
     visible:
       text: 'There is already an account with this email'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     notVisible:
       text: 'Email does not have proper format'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - takeScreenshot: taken-email
 EOF
 mv "$VERIFY_DIR/taken-email.png" "$EVIDENCE/taken-email.png"
@@ -152,11 +153,11 @@ maestro.sh flow too-many-attempts <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Too many attempts\\. Please try again later\\.'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - extendedWaitUntil:
     notVisible:
       text: 'There is already an account with this email'
-    timeout: 20000
+    timeout: 60000 # slow: the software-GPU emulator draws and answers late beside other environments
 - takeScreenshot: too-many-attempts
 EOF
 mv "$VERIFY_DIR/too-many-attempts.png" "$EVIDENCE/too-many-attempts.png"

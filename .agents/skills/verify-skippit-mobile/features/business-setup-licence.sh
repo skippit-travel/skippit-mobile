@@ -3,9 +3,12 @@
 # touches: src/components/business/setup/licence-step.tsx src/components/business/setup/setup-form.tsx src/components/business/listing-qualifications.tsx src/components/business/document-field.tsx src/components/general/select-field.tsx src/components/general/checkbox-field.tsx src/hooks/use-commons.ts src/utils/photo.ts
 # covers: /business/listings/[id]/setup
 # expects: a left step says a licence type and a qualification are required (licence-step.tsx: LicenceStep) -> Show what is missing
-# expects: Add stays off until a licence and its photo are chosen; a failed upload says so, and the added licence shows on the step (listing-qualifications.tsx: AddForm, document-field.tsx: DocumentField) -> Add a licence
-# expects: a qualification that is not in the list takes a title of its own (listing-qualifications.tsx: AddForm) -> Add another qualification
+# expects: Add stays off until a licence and its photo are chosen; a failed upload says so, and the added licence shows on the step (listing-qualifications.tsx: AddForm, document-field.tsx: DocumentField, licence-step.tsx: store, listing-qualifications.tsx: onAdd, listing-qualifications.tsx: ListingQualifications) -> Add a licence
+# expects: closing the sheet before adding leaves the step with nothing added (listing-qualifications.tsx: onClose) -> Add a licence
+# expects: searching a list and choosing an entry fills the field and closes the list (select-field.tsx: OptionsList, onClose) -> Add a licence
+# expects: a qualification that is not in the list takes a title of its own (listing-qualifications.tsx: AddForm, listing-qualifications.tsx: onAdd) -> Add another qualification
 # expects: a removed qualification is gone; a failed removal says so and keeps it (licence-step.tsx: onRemove) -> Remove a qualification
+# expects: ticking a boat type chooses it, and it is saved with the step (checkbox-field.tsx: CheckboxField) -> Complete the step
 # expects: with a licence type and a qualification the step is marked Complete (licence-step.tsx: LicenceStep) -> Complete the step
 # expects: the only qualification can be removed too (licence-step.tsx: onRemove) -> Remove the last qualification
 # deadline: 450
@@ -93,7 +96,7 @@ maestro.sh flow show-what-is-missing-2 <<EOF
 EOF
 mv "$VERIFY_DIR/missing.png" "$EVIDENCE/missing.png"
 
-step "Add a licence" "Open Add licence; Add is off until a licence and a photo are chosen. Adding it while the backend fails says so; adding it again shows it on the step."
+step "Add a licence" "Open Add licence and close it, which adds nothing; open it again, where Add is off until a licence and a photo are chosen. Adding it while the backend fails says so; adding it again shows it on the step."
 maestro.sh flow add-a-licence <<EOF
 - runFlow:
     when:
@@ -108,6 +111,16 @@ maestro.sh flow add-a-licence <<EOF
       text: 'Add'
       enabled: false
     timeout: 20000
+- tapOn:
+    text: 'Close'
+- extendedWaitUntil:
+    visible:
+      text: 'Add licence'
+    timeout: 20000
+- assertNotVisible:
+    text: '^Remove .*'
+- tapOn:
+    text: 'Add licence'
 - tapOn:
     text: 'Licence, Choose one'
 - tapOn:

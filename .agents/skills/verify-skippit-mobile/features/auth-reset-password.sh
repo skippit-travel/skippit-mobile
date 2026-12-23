@@ -5,10 +5,10 @@
 # covers: /auth/forgot/change
 # expects: the emailed link opens Choose a new password in the app (change.tsx: ForgotPasswordChangeScreen, +native-intent.tsx: redirectSystemPath) -> Open link
 # expects: empty fields, a password under 8 characters and a different repeat are refused (change.tsx: validate) -> Refuse bad values
-# expects: a backend failure shows We could not change your password (change.tsx: ForgotPasswordChangeScreen) -> Show failure
-# expects: a valid new password shows the success message and the old password stops working (change.tsx: ForgotPasswordChangeScreen) -> Change password
+# expects: a backend failure shows We could not change your password (change.tsx: onSubmit) -> Show failure
+# expects: a valid new password shows the success message and the old password stops working (change.tsx: onSubmit) -> Change password
 # expects: the Log in link opens the log-in form, where the new password signs in (change.tsx: ForgotPasswordChangeScreen) -> Log in with new password
-# expects: a used link shows This link has expired or was already used from the 404 (change.tsx: ForgotPasswordChangeScreen) -> Refuse used link
+# expects: a used link shows This link has expired or was already used from the 404 (change.tsx: onSubmit) -> Refuse used link
 
 user=verify-auth-reset-password-${EPOCHSECONDS: -5}@example.com
 new_password=Verify-Pass-5678
@@ -21,7 +21,7 @@ login() { API_STATUS_OK="200 403" api.sh POST /authentication/token "{\"grant_ty
 step "Open link" "Open the link in the email; Choose a new password shows."
 app.sh reset
 app.sh link "$link"
-maestro.sh flow open-link <<EOF
+maestro_batch <<'BATCH'
 - extendedWaitUntil:
     visible:
       text: 'Choose a new password'
@@ -30,10 +30,8 @@ maestro.sh flow open-link <<EOF
     visible:
       text: 'New password'
     timeout: 20000
-EOF
 
 step "Refuse bad values" "Submit empty, then a 6-character password with a different repeat; each field says why."
-maestro.sh flow refuse-bad-values <<EOF
 - runFlow:
     when:
       visible:
@@ -73,7 +71,7 @@ maestro.sh flow refuse-bad-values <<EOF
       text: 'Passwords do not match'
     timeout: 20000
 - takeScreenshot: bad-values
-EOF
+BATCH
 mv "$VERIFY_DIR/bad-values.png" "$EVIDENCE/bad-values.png"
 
 step "Show failure" "Submit a valid password while the backend answers 500; We could not change your password shows."

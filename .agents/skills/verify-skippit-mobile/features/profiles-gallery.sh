@@ -143,22 +143,10 @@ maestro.sh flow open-viewer <<EOF
     timeout: 20000
 EOF
 short_drag 'Photo 2' 2
+# more than half the screen, so it turns the page at any speed: Maestro's swipe starts at the centre and often snaps back
+IFS=, read -r x1 y1 x2 y2 <<< "$(ui.sh bounds 'desc=Photo 2')"
+adb shell input swipe "$(( x1 + (x2 - x1) * 5 / 6 ))" "$(( (y1 + y2) / 2 ))" "$(( x1 + (x2 - x1) / 6 ))" "$(( (y1 + y2) / 2 ))" 300
 maestro.sh flow open-viewer-2 <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
-- extendedWaitUntil:
-    visible:
-      text: 'Photo 2'
-    timeout: 20000
-- swipe:
-    from:
-      text: 'Photo 2'
-    direction: LEFT
-    duration: 400
 - extendedWaitUntil:
     visible:
       text: 'Photo 3'

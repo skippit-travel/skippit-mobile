@@ -64,15 +64,13 @@ maestro.sh flow boat-type <<EOF
     text: 'Show results'
 EOF
 wait_for 10 grep -q "GET /api/search/yachts?sort=insertedAt%3AASC&guests=1&categories=$sailing&priceTo=50000&page=0 -> 200" "$VERIFY_RUN_DIR/fault-proxy.log" > /dev/null
-maestro.sh flow boat-type-3 <<EOF
+maestro_batch <<'BATCH'
 - extendedWaitUntil:
     visible:
       text: '2'
     timeout: 20000
-EOF
 
 step "Price basis" "Choose dates; the price per week is cleared, the boat type stays, and Filters now asks for the trip total."
-maestro.sh flow price-basis <<EOF
 - runFlow:
     when:
       visible:
@@ -81,7 +79,7 @@ maestro.sh flow price-basis <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Edit search'
-EOF
+BATCH
 dates.sh "$from" "$to"
 maestro.sh flow price-basis-2 <<EOF
 - runFlow:

@@ -5,9 +5,9 @@
 # covers: /yachts/[id], /book/[product]/[id]
 # expects: a departure without coordinates shows its name in the departure section (yacht-profile.tsx: YachtProfile) -> Add dates
 # expects: a failed price for new dates says something went wrong and keeps Request to book disabled, and Try again checks again (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Price check fails
-# expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen) -> Add dates
+# expects: without dates the bar offers Add dates, which opens the calendar (product-screen.tsx: ProductScreen, product-screen.tsx: openDates) -> Add dates
 # expects: a link whose return is before its arrival, or whose guests are not a positive whole number, asks for the details without them, so the yacht still shows (use-yacht-trip.ts: useYachtTrip) -> Add dates
-# expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, book/[product]/[id].tsx: BookScreen) -> Request to book
+# expects: Request to book opens the booking step, which asks a signed-out visitor to log in (product-screen.tsx: ProductScreen, product-screen.tsx: onBook, book/[product]/[id].tsx: BookScreen) -> Request to book
 # expects: a yacht that sails from two marinas offers a Departure choice listing both, and picking one shows it (product-screen.tsx: ProductScreen, use-yacht-trip.ts: useYachtTrip) -> Two departures
 
 y=verify-profiles-yacht-dates

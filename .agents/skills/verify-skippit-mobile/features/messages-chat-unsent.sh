@@ -23,6 +23,11 @@ account.sh create "$owner" business Verify Owner > /dev/null
 conversation=$(conversation.sh create "$client" "$owner")
 conversation.sh messages "$conversation" "$owner" 1 "Welcome aboard"
 logged() { fault.sh log | grep -q "$1"; }
+refuse_chat() {
+  local rules=()
+  for _ in {1..60}; do rules+=(GET /chat/native 503); done
+  fault.sh start "${rules[@]}"
+}
 stored_once() { test "$(db.sh "select count(*) from msg_message where conversation_fk = $conversation and content = '$1'")" = 1; }
 
 step "First connect fails" "Open the chat while its first two connects are refused, and let the owner write meanwhile; once the chat connects, the owner's message shows."
@@ -82,7 +87,7 @@ maestro.sh flow first-connect-fails-3 <<EOF
 EOF
 logged 'GET /chat/native -> websocket opened'
 
-step "Send while disconnected" "Type a message, cut the connection while three reconnects are refused and send it; it shows Sending, then Sent once the chat is back, and is stored once."
+step "Send while disconnected" "Type a message, cut the connection while reconnects are refused and send it; it shows Sending, then Sent once the chat is back, and is stored once."
 maestro.sh flow send-while-disconnected <<EOF
 - runFlow:
     when:
@@ -95,7 +100,7 @@ maestro.sh flow send-while-disconnected <<EOF
 - eraseText: 50
 - inputText: 'Sent from a tunnel'
 EOF
-fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
+refuse_chat
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
 maestro.sh flow send-while-disconnected-2 <<EOF
@@ -116,6 +121,9 @@ maestro.sh flow send-while-disconnected-2 <<EOF
       text: 'Sending'
     timeout: 20000
 - takeScreenshot: sending
+EOF
+fault.sh stop
+maestro.sh flow send-while-disconnected-3 <<EOF
 - extendedWaitUntil:
     visible:
       text: 'Sent'
@@ -137,7 +145,7 @@ maestro.sh flow leave-before-it-is-sent <<EOF
 - eraseText: 50
 - inputText: 'Sent after leaving'
 EOF
-fault.sh start GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503 GET /chat/native 503
+refuse_chat
 fault.sh cut
 wait_for 10 logged 'GET /chat/native -> 503'
 maestro.sh flow leave-before-it-is-sent-4 <<EOF
@@ -218,8 +226,8 @@ mv "$VERIFY_DIR/reload-failed.png" "$EVIDENCE/reload-failed.png"
 step "Echo lost" "Send a message whose echo never arrives, let the owner's next ten messages push it out of the newest page, and cut the connection; after the reconnect it is not sent again."
 fault.sh start
 fault.sh cut
-wait_for 10 logged 'GET /chat/native -> websocket opened'
-fault.sh deafen
+# not "websocket opened": the proxy logs it before the backend's answer reaches the app, and the app reloads only once connected
+wait_for 20 logged "GET /api/conversations/$conversation/messages -> 200"
 maestro.sh flow echo-lost <<EOF
 - runFlow:
     when:
@@ -237,6 +245,12 @@ maestro.sh flow echo-lost <<EOF
         id: '.*keyboard_holder'
     commands:
       - hideKeyboard
+EOF
+# typed first: the app drops a connection that has been silent for 20 s, the backend's heartbeats included
+fault.sh deafen
+# refused from before the send: the missing echo makes the chat reconnect, which must not load the message before the later ones exist
+refuse_chat
+maestro.sh flow echo-lost-send <<EOF
 - tapOn:
     text: 'Send'
 - extendedWaitUntil:
@@ -253,6 +267,7 @@ db.sh "insert into msg_message (id, conversation_fk, sender_fk, content, status,
   select nextval('msg_message_seq'), $conversation, (select id from skp_user where email = '$owner'), 'Later ' || n, 'SENT', m.inserted_at + n * interval '1 millisecond'
   from generate_series(1, 10) n, msg_message m where m.conversation_fk = $conversation and m.content = 'Saved without an echo'" > /dev/null
 fault.sh cut
+fault.sh stop
 maestro.sh flow echo-lost-2 <<EOF
 - extendedWaitUntil:
     visible:

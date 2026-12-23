@@ -5,7 +5,7 @@
 # covers: /messages, /messages/[id]
 # expects: Log in on Messages opens the login, and after it Messages shows your conversations (messages.tsx: MessagesScreen) -> Log in from Messages
 # expects: an account with no conversation sees that conversations start when a booking is requested (paged-list.tsx: PagedList) -> Log in from Messages
-# expects: a pull to refresh loads conversations that started meanwhile (paged-list.tsx: PagedList, refresh.ts: refreshConversations) -> Pull to refresh
+# expects: a pull to refresh loads conversations that started meanwhile (paged-list.tsx: PagedList, paged-list.tsx: onRefresh, refresh.ts: refreshConversations) -> Pull to refresh
 # expects: a card shows the other participant's name, the last message, its time and the booked dates (conversation-card.tsx: ConversationCard) -> Pull to refresh
 # expects: a card whose last message came from the other participant and is not read yet is marked Unread (conversation-card.tsx: ConversationCard) -> Pull to refresh
 # expects: the newest conversation comes first (paged-list.tsx: PageItems) -> Pull to refresh

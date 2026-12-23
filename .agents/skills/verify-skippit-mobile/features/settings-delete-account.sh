@@ -3,7 +3,7 @@
 # touches: src/app/settings/delete.tsx src/auth/auth-store.ts src/components/general/button.tsx
 # covers: /settings/delete
 # deadline: 300
-# expects: the screen says the sign-out everywhere, the listings and the bookings left, and asks once more before it deletes (delete.tsx: DeleteAccount) -> Ask before deleting
+# expects: the screen says the sign-out everywhere, the listings and the bookings left, and asks once more before it deletes (delete.tsx: DeleteAccount, onPress) -> Ask before deleting
 # expects: Cancel deletes nothing (delete.tsx: DeleteAccount) -> Ask before deleting
 # expects: when the backend fails, the app says the account could not be deleted and stays signed in (delete.tsx: DeleteAccount) -> Show failure
 # expects: after the confirmation the account is deleted with its sessions and push devices, and the app goes back to the tabs signed out, also after a restart (delete.tsx: DeleteAccount, auth-store.ts: logout) -> Delete the account

@@ -5,7 +5,7 @@
 # expects: the dashboard opens on the bookings pending approval, and says Nothing to show when there are none (index.tsx: DashboardScreen) -> Empty
 # expects: Availability opens the calendar of the only skipper listing (index.tsx: Availability) -> Open availability
 # expects: pull to refresh loads new bookings; a card shows the client, the dates, the guests, the departure, the listing, the booking and payment status, the total and the booking number (business-booking-card.tsx: BusinessBookingCard, paged-list.tsx: PagedList) -> New booking
-# expects: Currently on trip, Upcoming and All show the bookings in that state (index.tsx: DashboardScreen) -> Filter bookings
+# expects: Currently on trip, Upcoming and All show the bookings in that state (index.tsx: DashboardScreen, booking-tabs.tsx: BookingTabs) -> Filter bookings
 # expects: when the bookings fail to load, Try again loads them (paged-list.tsx: PagedList) -> Load fails
 # deadline: 300
 

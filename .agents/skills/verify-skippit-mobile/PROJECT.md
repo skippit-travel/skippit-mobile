@@ -5,7 +5,7 @@ Read this once before the first command. Paths are relative to
 
 ## Drivers
 
-- The app: the box's Android emulator (AVD `tourikos`), driven with Maestro through the shipped
+- The app: an Android 33 emulator from the skill's own AVD under `.cache/avd/`, driven with Maestro through the shipped
   `bin/maestro.sh` (`maestro-version`), which recipes call as `maestro.sh flow <name> <<EOF` with a step's taps and
   checks in one flow. `bin/ui.sh` runs a single command as a flow and reads values from Maestro's screen
   tree (`has`, `text`, `enabled`, `selected`, `checked`, `bounds`, `dump`); `bin/app.sh` starts and resets the app; plain `adb`
@@ -17,8 +17,9 @@ Read this once before the first command. Paths are relative to
 ## Isolation
 
 Isolation level: full. The run owns everything it uses and removes it on `verify down`. It has the main
-environment, `<run>` (`VERIFY_RUN_ID`), on `emulator-5554`, and up to two lanes (the `lanes` file), `<run>-l1` and
-`<run>-l2`, on `-5556` and `-5558`. Lanes run the production bundle.
+environment, `<run>` (`VERIFY_RUN_ID`), and up to two lanes (the `lanes` file), `<run>-l1` and `<run>-l2`. Each has
+an emulator on the first free port from 5554, recorded in `.cache/runs/<run id>/device-port`, so another session's
+emulator is left alone. Lanes run the production bundle.
 They share the checkout, the APK and the backend worktree; the rest each has of its own:
 
 - The backend: a detached git worktree of the skippit-backend clone at `origin/main` (or
@@ -31,7 +32,8 @@ They share the checkout, the APK and the backend worktree; the rest each has of 
   touched. `env.sh` exports `ANDROID_ADB_SERVER_PORT`, `ANDROID_SERIAL` (`emulator-<port>`) and `MAESTRO_APP_ID`
   (`gr.skippit.app`), which `adb` and `maestro.sh` read.
 - The emulator: started by `verify up` against the run's ADB server with the android-emulator skill's flags
-  (`-read-only`, so the AVD image of the box never changes; this replaces an AVD copy under `.cache/`) plus a port, 4 cores
+  from `.cache/avd/`, which `launch.sh` creates once from the SDK's `google_apis` Android 33 image (it must allow
+  `adb root`), with `-read-only` so environments share it, plus a port, 4 cores
   and 4 GB. `verify down` stops it with `adb emu kill`, then the ADB server.
 - Metro: `expo start` on a spare port, marked with `VERIFY_SKIPPIT_MOBILE_RUN=<run id>` in its
   environment, so cleanup finds it and nothing else.
@@ -320,3 +322,13 @@ restarts Metro, and a native input builds a new APK.
   place. Setting the key changes `app.config.ts`'s output, which needs a new APK build.
 - The search results load more pages through `swr/infinite`, which does not read the
   `SWRConfig` provider in the app's bundle: `useSearchResults` passes the fetcher itself.
+- The backend sends chat heartbeats, so after `fault.sh deafen` the app drops the connection within 20 s:
+  type first, then deafen and tap Send.
+- A swipe that must turn a page covers more than half the screen (`adb shell input swipe`): Maestro's
+  starts at the element's centre and can snap back.
+- A booking can cross a month end, so a date check accepts both "DD - DD Mon, YYYY" and
+  "DD Mon - DD Mon, YYYY".
+- A result card below the fold can still be in the screen tree: check the order by the cards' tops, not
+  with `notVisible`.
+- The backend hides the fake Nausys yachts from dated searches once its occupancy reading is over 2 h 5 min
+  old, so `launch.sh` has it read every minute.

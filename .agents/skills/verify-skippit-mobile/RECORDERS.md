@@ -106,7 +106,8 @@ sharing what they learn in `<skill>/.cache/traps.txt`.
      feature `# alone` only when it genuinely restarts or breaks a shared service for
      other features.
    - Separate display, errors, timers and recovery when independently reachable.
-     Share navigation in helpers and batch adjacent Maestro actions. Keep the
+     Share navigation in helpers. Use `maestro_batch` as in "Android batches" for
+     adjacent Maestro steps, keeping every label and check. Keep the
      setup path covered. Keep each actor isolated and wait for observable results.
 4. As your last action, write your result to `<skill>/.cache/results/<area>.<n>.txt`,
    through a temporary file and `mv`. Then return the same lines:
