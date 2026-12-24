@@ -83,6 +83,10 @@ maestro.sh flow find-at-the-new-marina-3 <<EOF
     text: '$name'
 - extendedWaitUntil:
     visible:
+      text: 'Navigate up'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$name'
     timeout: 20000
 - scrollUntilVisible:

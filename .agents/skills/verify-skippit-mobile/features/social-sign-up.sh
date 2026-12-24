@@ -26,6 +26,10 @@ maestro.sh flow sign-up-as-a-skipper <<EOF
     text: 'Become a skipper'
 - extendedWaitUntil:
     visible:
+      text: 'Email'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: 'Become a skipper'
     timeout: 20000
 EOF

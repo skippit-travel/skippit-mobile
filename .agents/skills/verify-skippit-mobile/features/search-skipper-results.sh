@@ -227,6 +227,10 @@ maestro.sh flow open-a-profile <<EOF
     text: '$name_b'
 - extendedWaitUntil:
     visible:
+      text: 'Navigate up'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$name_b'
     timeout: 20000
 - extendedWaitUntil:
