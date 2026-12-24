@@ -94,10 +94,6 @@ Measured on this box:
 | `verify up` reusing the run (main environment and 2 lanes) | about 40 s |
 | `verify up` reusing the run when every changed file is under `reloads` (no Metro restart) | 15 to 25 s |
 | Metro's first bundle (3716 modules) | 3 s |
-| One `maestro.sh` call (JVM and driver start) | 6 s, plus about 1.5 s per command |
-| `maestro.sh hierarchy` | 3 s |
-| One recipe (drive time, one emulator) | 70 to 400 s: every flow costs about 6 s to start, and recipes carry `# deadline:` headers |
-| All 102 recipes by name on three environments | 105 min |
 
 The APK is 98 MB. The app reaches the backend at `http://localhost:<API_PORT>` inside the
 emulator, the same address as on the host, through adb reverse.
@@ -222,8 +218,8 @@ restarts Metro, and a native input builds a new APK.
   picker shows as `desc~=^Photo taken on`. The crop screen's button is `desc=Crop`; the camera's
   are `desc=Shutter` and `desc=Done`.
 - `bin/maestro.sh flow <name> <<EOF`: a step's commands in one flow (unquoted heredoc, so `$var` expands in bash; a literal
-  `$` or backslash in the YAML is escaped). Each flow costs about 6 s to start and 1.5 s per command, so keep neighbouring
-  taps and checks together and put bash only where a value is needed. Commands in use: `tapOn`, `inputText`,
+  `$` or backslash in the YAML is escaped). The first flow starts Maestro for this emulator. Later flows and hierarchy reads reuse it until the
+  emulator disconnects or a caller stops during a flow. Wait for a control unique to the destination screen after navigation. Commands in use: `tapOn`, `inputText`,
   `eraseText`, `extendedWaitUntil` with `visible:` or `notVisible:` and `timeout:` (in milliseconds; a flow that waits over 30 s
   needs `# slow: <reason>` on that line), `scrollUntilVisible`, `swipe`, `back`, `takeScreenshot: <name>` (written
   to `$VERIFY_DIR/<name>.png`; the recipe then `mv`s it to `$EVIDENCE`) and `runFlow: when:`.
@@ -251,6 +247,25 @@ restarts Metro, and a native input builds a new APK.
 - `bin/db.sh "<sql>"`, `bin/mail.sh`, `bin/account.sh`, `bin/fault.sh`, `bin/clock.sh`.
 - `bin/observe.sh` and `bin/server-errors.sh` run on a failure: screenshot, screen tree (`failure.txt.json`), last API
   response, the app's JavaScript log, backend errors and Metro's log.
+
+## Quick look
+
+From the repository root after `verify up`, open Profile with the current session and capture
+the legal links. This took 1 s on the warm emulator. To check another screen, replace
+`profile` in `app.sh open` with its path (for example `trips`) and match a label unique to that screen.
+
+```bash
+.agents/skills/verify-skippit-mobile/bin/verify look <<'EOF'
+app.sh open profile
+maestro.sh flow profile <<'FLOW'
+- extendedWaitUntil:
+    visible: 'Privacy policy'
+    timeout: 20000
+- takeScreenshot: profile
+FLOW
+mv "$VERIFY_DIR/profile.png" "$EVIDENCE/profile.png"
+EOF
+```
 
 ## Focused checks
 

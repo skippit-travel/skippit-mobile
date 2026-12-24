@@ -220,6 +220,10 @@ maestro.sh flow leave-and-reopen <<EOF
 - back
 - extendedWaitUntil:
     visible:
+      text: 'Messages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$name'
     timeout: 20000
 EOF

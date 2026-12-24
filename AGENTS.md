@@ -112,32 +112,34 @@ There are no unit tests. CI (`.github/workflows/ci.yml`) runs `pnpm install --fr
 ## Verification
 
 Before calling work on skippit-mobile complete, verify it with
-[verify-skippit-mobile](.agents/skills/verify-skippit-mobile/SKILL.md). Run
-`.agents/skills/verify-skippit-mobile/bin/verify up`. It starts its own backend local stack
-(from a throwaway worktree of `skippit-backend` at `origin/main`), the Android emulator, Metro
-and the app. For a bug, drive the feature that shows it before the fix, and see it fail.
-Update the recipes for behavior the change adds, alters
-or removes. Drive only the changed behavior while working. Finish each drive
-before editing or reviewing. Wait for every reviewer before editing or driving.
-The outer caller owns one final regression after all reviews and simplification.
-Inspect `verify affected --dry`, then run `verify affected` once with any extra
-`--include <feature>` choices. Resolve failures and run `verify down` at the end.
-`verify affected` skips validated reference-only edits and drives changed recipes and the
-features that check the code it edited. Run `verify all` only when asked. A refactor is
-verified too, even though it is meant to change no behavior.
+[verify-skippit-mobile](.agents/skills/verify-skippit-mobile/SKILL.md), as its "Check a change" section says.
+Run `.agents/skills/verify-skippit-mobile/bin/verify up` before a live check. It starts
+its own backend stack from a throwaway worktree of `skippit-backend` at `origin/main`,
+the Android emulator, Metro and the app. iOS requires a real device and a manual check.
 
-Never attach to or change services, devices and data the verification did not create. Report
-each driven feature as pass, fail or blocked, include proof for the feature of the change
-(embedded `.png` screenshot for a UI, or a short verbatim response, output, or log excerpt otherwise, with absolute paths checked after `verify down`), and report
-cleanup failures separately.
+Size the check to what could go wrong: no drive for a change nobody can notice, one
+`verify look` for one that only alters how something looks or reads, a recipe up to the step
+that matters for one result, and whole recipes for changed behavior.
 
-Never write tests (unit, integration, regression or end-to-end) unless the user asks for them.
-The verify skill's recipes are the project's verification and are kept up to date.
+For a bug, drive the feature that shows it before the fix, and see it fail. Update the
+recipes for behavior the change adds, alters or removes. An edited recipe need not be run.
+Drive only the changed behavior while working. Finish each drive before editing or reviewing.
+Wait for every reviewer before editing or driving. After all reviews, the outer caller runs
+`.agents/skills/verify-skippit-mobile/bin/verify affected` once, which lists recipes near the change
+and drives nothing. It then drives only those with a result the change could alter, resolves
+failures and runs `verify down`. Run `verify all` only when asked.
 
-Run the focused checks as well: `pnpm lint` and `pnpm typecheck`.
+Never attach to or change services, devices and data the verification did not create. Report each
+driven feature as pass, fail or blocked, include proof for the feature of the change
+(embedded `.png` screenshot for a UI, or a short verbatim response, output, or log excerpt
+otherwise, with absolute paths checked after `verify down`), and report cleanup failures
+separately.
 
-`/verify-skippit-mobile full` drives every feature, repairs the failing ones and records what no
-recipe covers. `/maintain-project-verification-skill` brings this skill up to date with its generator.
+Run `pnpm lint` and `pnpm typecheck` as well. Never write tests (unit, integration, regression or end-to-end)
+unless the user asks for them. Keep the verification recipes up to date.
+
+`/verify-skippit-mobile full` drives every feature, repairs the failing ones and records what no recipe
+covers. `/maintain-project-verification-skill` brings this skill up to date with its generator.
 
 ## Code layout
 

@@ -141,6 +141,10 @@ maestro.sh flow open-a-yacht <<EOF
     text: '$last'
 - extendedWaitUntil:
     visible:
+      text: 'Navigate up'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$last'
     timeout: 20000
 - extendedWaitUntil:

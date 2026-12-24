@@ -308,6 +308,10 @@ maestro.sh flow delete-a-bank-account <<EOF
     text: 'Delete Aegean Bank'
 - extendedWaitUntil:
     visible:
+      text: 'DELETE'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: 'Delete Aegean Bank'
     timeout: 20000
 - takeScreenshot: confirm-delete

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// chat.mjs <email> <conversation id> <content>: send a chat message as that account, the way the app does: STOMP CONNECT
-// with its bearer token (account.sh token) on ws://<api>/chat/native, SUBSCRIBE to the conversation's topic, half a second
-// later (the backend's broker sends no receipt for a subscription) SEND {"content","uuid"} to /app/chat/<id>, and wait for the echo with that uuid. Prints the saved message as one JSON line.
-// Exits 1 with the server's ERROR frame, or after 20 s naming the frame it waited for.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
@@ -40,7 +36,7 @@ socket.onmessage = async event => {
     if (command === 'CONNECTED') {
       waiting = 'MESSAGE echo';
       socket.send(frame('SUBSCRIBE', { id: 'sub-0', destination: `/topic/conversations/${conversationId}/messages` }));
-      setTimeout(() => socket.send(frame('SEND', { destination: `/app/chat/${conversationId}`, 'content-type': 'application/json' }, JSON.stringify({ content, uuid }))), 500);
+      socket.send(frame('SEND', { destination: `/app/chat/${conversationId}`, 'content-type': 'application/json' }, JSON.stringify({ content, uuid })));
     } else if (command === 'MESSAGE') {
       const message = JSON.parse(body);
       if (message.uuid !== uuid) continue;

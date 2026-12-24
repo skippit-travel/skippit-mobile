@@ -30,12 +30,6 @@ account.sh create "$client" user Verify Client > /dev/null
 step "Signed out" "Open Messages signed out; it asks to log in to see your messages."
 app.sh reset
 maestro.sh flow signed-out <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Messages'
 - extendedWaitUntil:
@@ -52,17 +46,10 @@ mv "$VERIFY_DIR/signed-out.png" "$EVIDENCE/signed-out.png"
 
 step "Log in from Messages" "Tap Log in and log in with an account that has no conversation; Messages says conversations start with a booking request."
 maestro.sh flow log-in-from-messages <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: 'Log in'
 - tapOn:
     text: 'Email'
-- eraseText: 50
 - inputText: '$client'
 - runFlow:
     when:
@@ -72,7 +59,6 @@ maestro.sh flow log-in-from-messages <<EOF
       - hideKeyboard
 - tapOn:
     text: 'Password'
-- eraseText: 50
 - inputText: '$PASSWORD'
 - runFlow:
     when:
@@ -114,12 +100,6 @@ time=$(adb shell "date -d @$(date -d "$(jq -er .lastMessage.insertedAt <<< "$tea
 step "Pull to refresh" "Pull Messages down after a booking started a conversation; it comes first, marked Unread, with the owner's name, the reply, its time and the booked dates."
 fault.sh start
 maestro.sh flow pull-to-refresh <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - extendedWaitUntil:
     visible:
       text: 'No messages yet\\. Conversations start when a booking is requested\\.'
@@ -154,12 +134,6 @@ api.sh --as "$client" GET '/api/conversations?page=0' | jq -e --argjson id "$con
 
 step "Open and come back" "Open the unread card and go back; the card is no longer Unread and the owner's reply is stored as READ."
 maestro.sh flow open-and-come-back <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: '$name, Unread'
 - extendedWaitUntil:
@@ -177,6 +151,10 @@ maestro.sh flow open-and-come-back <<EOF
 - back
 - extendedWaitUntil:
     visible:
+      text: 'Messages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$name'
     timeout: 20000
 - extendedWaitUntil:
@@ -190,17 +168,10 @@ mv "$VERIFY_DIR/read.png" "$EVIDENCE/read.png"
 
 step "Last message mine" "Send a reply from the chat and go back; the card shows the reply and is not marked Unread."
 maestro.sh flow last-message-mine <<EOF
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - tapOn:
     text: '$name'
 - tapOn:
     text: 'Write a message'
-- eraseText: 50
 - inputText: 'Thanks, see you'
 - runFlow:
     when:
@@ -217,6 +188,10 @@ maestro.sh flow last-message-mine <<EOF
 - back
 - extendedWaitUntil:
     visible:
+      text: 'Messages'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: '$name'
     timeout: 20000
 - extendedWaitUntil:
@@ -227,30 +202,8 @@ maestro.sh flow last-message-mine <<EOF
 EOF
 mv "$VERIFY_DIR/mine.png" "$EVIDENCE/mine.png"
 
-step "Next page" "Fling to the end of the list; the eleventh, oldest conversation came with the second page and no third page was asked for."
+step "Next page" "Scroll to the end of the list; the eleventh, oldest conversation came with the second page and no third page was asked for."
 maestro.sh flow next-page <<EOF
-- swipe:
-    start: '50%,80%'
-    end: '50%,15%'
-    duration: 100
-- swipe:
-    start: '50%,80%'
-    end: '50%,15%'
-    duration: 100
-- swipe:
-    start: '50%,80%'
-    end: '50%,15%'
-    duration: 100
-- swipe:
-    start: '50%,80%'
-    end: '50%,15%'
-    duration: 100
-- runFlow:
-    when:
-      visible:
-        id: '.*keyboard_holder'
-    commands:
-      - hideKeyboard
 - scrollUntilVisible:
     element:
       text: 'Conversation 1, message 1'

@@ -151,6 +151,10 @@ maestro.sh flow delete-the-company <<EOF
     text: 'Delete Ionian Sailing Ltd'
 - extendedWaitUntil:
     visible:
+      text: 'DELETE'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       text: 'Delete Ionian Sailing Ltd'
     timeout: 20000
 - takeScreenshot: confirm-delete
