@@ -8,6 +8,7 @@ export PATH="$VERIFY_SKILL/bin:$PATH"
 verify_step=Start verify_step_since=$EPOCHSECONDS
 
 step() {
+  [[ -z ${VERIFY_UNTIL:-} || $verify_step != "$VERIFY_UNTIL" ]] || exit 0
   [[ -z ${VERIFY_TIMING:-} ]] || printf 'step %s\n' "${EPOCHREALTIME/,/.}" >> "$VERIFY_TIMING" || true
   verify_step=$1 verify_step_since=$EPOCHSECONDS
   printf '%s\n' "$1" > "$VERIFY_DIR/step"
@@ -15,68 +16,20 @@ step() {
   printf '\n== %s: %s (at %ss)\n' "$1" "${2:-}" "$SECONDS"
 }
 
+# Runs Maestro commands on stdin that are split into steps by `step "<label>" "<what it proves>"` lines.
 maestro_batch() {
-  : "${MAESTRO_APP_ID:?maestro_batch: env.sh must export the app id}"
-  local batch line part labels=() intents=() count=0 commands=0
+  local line flow=""
   local header='^step "([^"]+)" "([^"]+)"$'
-  batch=$(mktemp -d "$VERIFY_DIR/batch.XXXXXX")
-  printf 'appId: %s\n---\n' "$MAESTRO_APP_ID" > "$batch/main.yaml"
   while IFS= read -r line; do
-    if [[ $line =~ $header ]]; then
-      labels[count]=${BASH_REMATCH[1]}
-      intents[count]=${BASH_REMATCH[2]}
-    elif [[ $line == step\ * || ( $count == 0 && ! -s $VERIFY_DIR/step ) ]]; then
-      echo 'maestro_batch: expected step "<label>" "<what it proves>"' >&2
-      return 2
+    if [[ ! $line =~ $header ]]; then
+      flow+=$line$'\n'
+      continue
     fi
-    if ((!count)) || [[ $line == step\ * ]]; then
-      if ((count && !commands)); then
-        echo "maestro_batch: no commands for step $count" >&2
-        return 2
-      fi
-      count=$((count + 1)) commands=0
-      part=step-$count.yaml
-      printf -- '- runFlow: %s\n' "$part" >> "$batch/main.yaml"
-      printf 'appId: %s\n---\n' "$MAESTRO_APP_ID" > "$batch/$part"
-      [[ $line == step\ * ]] && continue
-    fi
-    [[ $line =~ ^[[:space:]]*-[[:space:]] ]] && commands=1
-    printf '%s\n' "$line" >> "$batch/$part"
+    [[ -z $flow ]] || maestro.sh flow <<< "$flow"
+    flow=""
+    step "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
   done
-  if ((!commands)); then
-    echo "maestro_batch: no commands for step $count" >&2
-    return 2
-  fi
-
-  local output pid status=0 started=0 completed=0 failure=""
-  if [[ -n ${labels[0]:-} ]]; then
-    step "${labels[0]}" "${intents[0]}"
-  fi
-  exec {output}< <(maestro.sh batch "$batch/main.yaml")
-  pid=$!
-  while IFS= read -r line; do
-    if [[ $line == "Run step-$((started + 1)).yaml..." ]] && ((started < count)); then
-      if ((started)); then
-        step "${labels[started]}" "${intents[started]}"
-      fi
-      started=$((started + 1))
-    elif [[ $line == "Run step-$started.yaml... COMPLETED" ]] && ((completed + 1 == started)); then
-      completed=$((completed + 1))
-    elif [[ $line == *"... FAILED" && -z $failure ]]; then
-      failure=$line
-    fi
-    printf '%s\n' "$line"
-  done <&"$output"
-  exec {output}<&-
-  wait "$pid" || status=$?
-  if ((status)); then
-    echo "maestro_batch: ${failure:-Maestro exited $status after starting $started of $count steps}" >&2
-    return "$status"
-  fi
-  if ((started != count || completed != count)); then
-    echo "maestro_batch: Maestro did not report all $count steps" >&2
-    return 1
-  fi
+  maestro.sh flow <<< "$flow"
 }
 
 known_failure() {

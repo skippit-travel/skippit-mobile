@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""maestro-server <maestro> <test <file> | hierarchy>: what maestro.sh calls. Maestro stays running between calls.
+
+Starting Maestro takes about four seconds, so the first call starts one `maestro mcp` for the emulator and later calls,
+from any recipe, send their flow to it. It stops when the emulator disconnects or a caller is killed in the middle of a
+flow, and the next call starts another. Its log is .cache/maestro-<adb port>-<serial>.log.
+Maestro always uses the ADB server on port 5037 and forwards its driver through port 7001. It runs in a private network
+namespace whose port 5037 leads to the run's ADB server and whose emulator ports lead to the run's emulator, so it never
+starts or uses another ADB server.
+Shipped by create-project-verification-skill; never edit it in the project.
+"""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import traceback
+
+SKILL = Path(os.environ['VERIFY_SKILL'])
+SERIAL = os.environ['ANDROID_SERIAL']
+ADB_PORT = int(os.environ['ANDROID_ADB_SERVER_PORT'])
+NAME = f'maestro-{ADB_PORT}-{SERIAL}'
+HOME = Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp')) / f'verify-{NAME}'
+DRIVER_LOST = re.compile(r'Device server died|is not connected|MaestroDriverStartupException|AndroidDriverTimeoutException'
+                         r'|deviceInfo.*(UNAVAILABLE|INTERNAL)')
+IN_NAMESPACE = '''
+ip link set lo up
+for socket in "$1"/[0-9]*; do
+  socat TCP-LISTEN:"${socket##*/}",bind=127.0.0.1,fork,reuseaddr UNIX-CONNECT:"$socket" &
+done
+for socket in "$1"/[0-9]*; do
+  until (exec 3<> "/dev/tcp/127.0.0.1/${socket##*/}") 2> /dev/null; do sleep 0.05; done
+done
+exec "$2" mcp --no-viewer'''
+
+
+class Maestro:
+    def __init__(self, binary, watched):
+        emulator = int(SERIAL.removeprefix('emulator-'))
+        for inside, outside in ((5037, ADB_PORT), (emulator, emulator), (emulator + 1, emulator + 1)):
+            subprocess.Popen(['socat', f'UNIX-LISTEN:{HOME}/{inside},fork', f'TCP:127.0.0.1:{outside}'])
+            while not (HOME / str(inside)).exists():
+                time.sleep(0.02)
+        self.shots = HOME / 'shots'
+        self.shots.mkdir()
+        # Inside the namespace the process is root, so Java would use /root as its home.
+        java = f'-Duser.home={SKILL}/.cache/maestro-home -Xmx512m'
+        self.process = subprocess.Popen(
+            ['unshare', '--user', '--map-root-user', '--net', 'bash', '-c', IN_NAMESPACE, 'maestro', str(HOME), binary],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=self.shots,
+            env={**os.environ, 'JAVA_TOOL_OPTIONS': java, 'MAESTRO_CLI_NO_ANALYTICS': '1',
+                 'MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED': 'true'})
+        self.watched = watched
+        self.buffer = b''
+        self.calls = 0
+        self.request('initialize', {'protocolVersion': '2024-11-05', 'capabilities': {},
+                                    'clientInfo': {'name': 'verify', 'version': '1'}})
+        self.send({'method': 'notifications/initialized', 'params': {}})
+
+    def send(self, message):
+        self.process.stdin.write(json.dumps({'jsonrpc': '2.0', **message}).encode() + b'\n')
+        self.process.stdin.flush()
+
+    def request(self, method, params, caller=None):
+        self.calls += 1
+        self.send({'id': self.calls, 'method': method, 'params': params})
+        output = self.process.stdout.fileno()
+        while True:
+            line, found, rest = self.buffer.partition(b'\n')
+            if found:
+                self.buffer = rest
+                if line.startswith(b'{') and (reply := json.loads(line)).get('id') == self.calls:
+                    return reply
+                continue
+            ready = select.select([output, self.watched, *([caller] if caller else [])], [], [])[0]
+            if self.watched in ready or caller in ready:
+                sys.exit('the emulator disconnected or the caller was stopped')
+            data = os.read(output, 65536)
+            if not data:
+                sys.exit('Maestro exited')
+            self.buffer += data
+
+    def answer(self, caller):
+        call = json.loads(caller.makefile('r').readline() or 'null')
+        if not call:
+            return
+        if self.process.poll() is not None:
+            sys.exit('Maestro exited')
+        caller.sendall(b'started\n')
+        reply = self.request('tools/call', {'name': call['tool'], 'arguments': {'device_id': SERIAL, **call['arguments']}},
+                             caller)
+        for shot in self.shots.rglob('*.png'):
+            shutil.move(shot, Path(call['folder']) / shot.name)
+        result = reply.get('result') or {'isError': True, 'content': [{'text': json.dumps(reply)}]}
+        failed, text = result.get('isError', False), result['content'][0]['text']
+        caller.sendall(json.dumps({'failed': failed, 'text': text}).encode())
+        # Maestro never recovers a driver it lost.
+        if failed and DRIVER_LOST.search(text):
+            sys.exit(text)
+
+
+def device_watch():
+    """A connection to the ADB server that becomes readable when the emulator disconnects."""
+    watch = socket.create_connection(('127.0.0.1', ADB_PORT))
+    message = f'host-serial:{SERIAL}:wait-for-any-disconnect'
+    watch.sendall(f'{len(message):04x}{message}'.encode())
+    if watch.recv(4) != b'OKAY':
+        sys.exit(f'the ADB server on port {ADB_PORT} does not know {SERIAL}')
+    return watch
+
+
+def serve(binary):
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))
+    # Every child inherits this lock on the log, so a new server starts only once the last one is completely gone.
+    fcntl.flock(sys.stdout, fcntl.LOCK_EX)
+    shutil.rmtree(HOME, ignore_errors=True)
+    HOME.mkdir(mode=0o700)
+    try:
+        watch = device_watch()
+        maestro = Maestro(binary, watch)
+        listener = socket.socket(socket.AF_UNIX)
+        listener.bind(str(HOME / 'server'))
+        listener.listen(64)
+        while watch not in (ready := select.select([listener, watch], [], [])[0]):
+            with listener.accept()[0] as caller:
+                maestro.answer(caller)
+    except BaseException:
+        traceback.print_exc()
+    finally:
+        shutil.rmtree(HOME, ignore_errors=True)
+        sys.stderr.flush()
+        os.killpg(0, signal.SIGKILL)
+
+
+def connect(binary):
+    cache = SKILL / '.cache'
+    log = cache / f'{NAME}.log'
+    with open(cache / f'{NAME}.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        server, deadline = None, time.monotonic() + 60
+        while time.monotonic() < deadline:
+            connection = socket.socket(socket.AF_UNIX)
+            try:
+                connection.connect(str(HOME / 'server'))
+                return connection
+            except OSError:
+                connection.close()
+            if server and server.poll() is not None:
+                break
+            if not server:
+                with log.open('a') as output:
+                    server = subprocess.Popen([SKILL / 'bin/detach', sys.executable, __file__, binary, 'serve'],
+                                              stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            time.sleep(0.05)
+    sys.exit(f'maestro.sh: Maestro did not start: {log.read_text().splitlines()[-1]}')
+
+
+def call(binary, request):
+    while True:
+        started = answer = ''
+        with connect(binary) as connection:
+            try:
+                connection.sendall(json.dumps(request).encode() + b'\n')
+                reply = connection.makefile('r')
+                started = reply.readline()
+                answer = reply.read()
+            except ConnectionError:
+                pass
+        # A server that was stopping took the connection and never read the request.
+        if started:
+            return json.loads(answer) if answer else {'failed': True, 'text': 'Maestro stopped during the flow'}
+
+
+def expand(node, names, defaults):
+    """An element of inspect_screen in the format of `maestro hierarchy`."""
+    attributes = {**defaults, **{names.get(key, key): value for key, value in node.items() if key != 'c'}}
+    attributes['accessibilityText'] = attributes.pop('content-desc', '')
+    return {'attributes': {key: str(value).lower() if isinstance(value, bool) else value for key, value in attributes.items()},
+            'children': [expand(child, names, defaults) for child in node.get('c', [])]}
+
+
+def main():
+    binary, command, *arguments = sys.argv[1:]
+    if command == 'serve':
+        return serve(binary)
+    folder = Path(os.environ['VERIFY_DIR'])
+    request = {'tool': 'inspect_screen', 'arguments': {}, 'folder': str(folder)}
+    if command == 'test':
+        request.update(tool='run', arguments={
+            'files': [str(Path(arguments[0]).resolve())],
+            'env': {key: value for key, value in os.environ.items() if key.startswith('MAESTRO_')}})
+    started = time.monotonic()
+    answer = call(binary, request)
+    if answer['failed'] and DRIVER_LOST.search(answer['text']):
+        answer = call(binary, request)
+    elapsed = time.monotonic() - started
+    if timing := os.environ.get('VERIFY_TIMING'):
+        with open(timing, 'a') as log:
+            log.write(f'maestro {elapsed * 1000:.0f}\n')
+    with open(folder / 'maestro-calls.log', 'a') as log:
+        log.write(f'{time.strftime("%T")} {elapsed:.1f}s {command} {" ".join(arguments)}\n')
+    if command == 'hierarchy' and not answer['failed']:
+        screen = json.loads(answer['text'])
+        schema = screen['ui_schema']
+        defaults = {schema['abbreviations'].get(key, key): value for key, value in schema['defaults'].items()}
+        nodes = [expand(node, schema['abbreviations'], defaults) for node in screen['elements']]
+        print(json.dumps({'attributes': {}, 'children': nodes}, indent=2, ensure_ascii=False))
+    elif answer['failed']:
+        text = answer['text']
+        if text.startswith('{'):
+            text = json.loads(text)['results'][0]['error']
+        sys.exit(f'maestro.sh: {text} ({" ".join([command, *arguments])})')
+
+
+if __name__ == '__main__':
+    main()
